@@ -11,7 +11,10 @@ encabezado:
   es:
     id: "WWST01 SABM"
     lineas_fijas_1: ["1:31:06:01:00", "SEGURIDAD", "BOLETIN METEOROLOGICO PARA NAVEGANTES - METAREA 6 -"]
-    lineas_fijas_2: ["SERVICIO METEOROLOGICO NACIONAL", "HORA Y FECHA EN REFERENCIA AL TIEMPO UNIVERSAL COORDINADO (UTC),", "PRESION EN HPA, ESCALA BEAUFORT PARA VIENTO Y ALTURA DE OLAS EN METROS."]
+    # Fecha de emisión y fecha final de validez: {d} día, {dd} día con cero, {mm} mes con cero, {aaaa} año
+    linea_fecha: "{dd}-{mm}-{aaaa}, {hora} UTC."
+    fecha_fin: "{d}-{mm}-{aaaa}"
+    lineas_fijas_2: ["SERVICIO METEOROLOGICO NACIONAL", "INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "PRESION EN HPA, ESCALA BEAUFORT PARA VIENTO."]
     parte1_con_avisos: "1 PARTE AVISO DE TEMPORAL:"
     parte1_sin_avisos: ["1 PARTE", "NO HAY AVISOS"]
     parte2: "2 PARTE SINOPSIS GENERAL A LAS {hora}UTC"
@@ -21,7 +24,9 @@ encabezado:
   en:
     id: "WWST02 SABM"
     lineas_fijas_1: ["1:31:06:01:00", "SECURITE", "WEATHER BULLETIN FOR SHIPPING - METAREA 6-"]
-    lineas_fijas_2: ["NATIONAL WEATHER SERVICE", "DATE AND TIME UNIVERSAL TIME COORDINATED - UTC", "PRESSURE HPA", "BEAUFORT SCALE WINDS AND WAVE HEIGHT IN METERS"]
+    linea_fecha: "{aaaa}-{mm}-{dd}, {hora} UTC."
+    fecha_fin: "{aaaa}-{mm}-{d}"
+    lineas_fijas_2: ["NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
     parte1_con_avisos: "PART 1 GALE WARNING:"
     parte1_sin_avisos: ["PART 1", "NO WARNINGS"]
     parte2: "PART 2 GENERAL SYNOPSIS AT {hora}UTC"
@@ -30,12 +35,21 @@ encabezado:
     oceanicas: "OCEANIC AREAS:"
   pie: ["-----------------------------------------------------------------", "NNNN="]
   separador_combinado: "%"
-  # Renglones en blanco entre secciones (como en los boletines emitidos).
+  # Formato de referencia: boletines emitidos el 30/11/2026 12 UTC
+  # (tests/ejemplos/modelo_*). Los lee otro programa para transmitirlos:
+  # no cambiar renglones en blanco, espacios ni separadores sin revisarlo.
+  # Renglones en blanco entre secciones (el inglés no deja renglón antes del pie).
   renglones_en_blanco:
     antes_parte2: 2
     antes_parte3: 2
     antes_oceanicas: 1
-    antes_pie: 1
+    antes_pie: {es: 1, en: 0}
+  # Zona dividida: el primer renglón lleva el nombre de la zona; los demás
+  # arrancan con este prefijo y solo la parte («␣RESTO DEL AREA: …»).
+  prefijo_continuacion: " "
+  # Hielos en la parte 2: el informe tal como llega (renglón por renglón, con
+  # título) y después todo en un renglón. Si se pega en un solo renglón, va solo ese.
+  hielos_tal_cual: true
   # Caracteres de control de telecomunicaciones (SOH al inicio, ETX después
   # de NNNN=) que agregaba el sistema anterior. Activar solo si el canal de
   # transmisión los necesita.
@@ -104,7 +118,7 @@ viento:
   tempo: "TEMPO"
   rafagas:
     con: {es: "CON RAFAGAS", en: "WITH GUSTS"}
-    intensidad: {es: "RAFAGAS CON INTENSIDAD {n}", en: "GUSTS FORCE {n}"}
+    intensidad: {es: "RAFAGAS CON INTENSIDAD {n}", en: "GUST WITH {n} INTENSITY"}
   hora: {es: "EL {h}", en: "BY {h}"}
 
 # ---------------------------------------------------------------------
@@ -117,9 +131,9 @@ fenomenos:
     SH:          {es: "SH", en: "SH"}
     LLUVIAS:     {es: "LLUVIAS", en: "RAIN"}
     LLOVIZNAS:   {es: "LLOVIZNAS", en: "DRIZZLE"}
-    TORMENTAS:   {es: "TORMENTAS", en: "TSTM"}
-    NEVADAS:     {es: "NEVADAS", en: "SNOW"}
-    AGUANIEVE:   {es: "LLUVIA Y NIEVE MEZCLADA", en: "SLEET"}
+    TORMENTAS:   {es: "TORMENTAS", en: "STORMS"}
+    NEVADAS:     {es: "NEVADAS", en: "SNOW FALL"}
+    AGUANIEVE:   {es: "LLUVIA Y NIEVE MEZCLADA", en: "RAIN AND SNOW MIXTURE"}
     GRANIZO:     {es: "GRANIZO", en: "HAIL"}
     SH_NIEVE:    {es: "SH DE NIEVE", en: "SNOW SH"}           # REVISAR
     SH_GRANIZO:  {es: "SH DE GRANIZO", en: "HAIL SH"}         # REVISAR
@@ -128,8 +142,8 @@ fenomenos:
     BANCOS_NIEBLA: {es: "BANCOS DE NIEBLA", en: "FOG PATCHES"}  # REVISAR
     INESTABLE:   {es: "INESTABLE", en: "UNSTABLE"}
     PRECIPITACIONES: {es: "PRECIPITACIONES", en: "PRECIPITATION"}
-  # Cómo se unen dos o más fenómenos del mismo grupo: «LLUVIAS TORMENTAS» / «RAIN AND TSTM»
-  union: {es: " ", en: " AND "}
+  # Cómo se unen dos o más fenómenos del mismo grupo: «LLUVIAS TORMENTAS» / «RAIN STORMS» (como lo emitido)
+  union: {es: " ", en: " "}
   probabilidad:
     "":          {es: "", en: ""}
     PROB:        {es: "PROB DE", en: "PROB OF"}
@@ -148,14 +162,15 @@ fenomenos:
   # (MEJORANDO DURANTE LA TARDE); si no, antes (A PARTIR DE LA MAÑANA MEJORANDO).
   momento:
     "":                {es: "", en: ""}
-    DESDE_MADRUGADA:   {es: "A PARTIR DE LA MADRUGADA", en: "FROM EARLY MORNING"}
+    DESDE_MADRUGADA:   {es: "A PARTIR DE LA MADRUGADA", en: "STARTING EARLY MORNING"}
     DESDE_MANANA:      {es: "A PARTIR DE LA MAÑANA", en: "FROM MORNING"}
-    DESDE_TARDE:       {es: "A PARTIR DE LA TARDE", en: "FROM AFTERNOON"}
-    DESDE_NOCHE:       {es: "A PARTIR DE LA NOCHE", en: "FROM NIGHT"}
-    FINAL_PERIODO:     {es: "HACIA EL FINAL DEL PERIODO", en: "LATER IN PERIOD"}
+    DESDE_TARDE:       {es: "A PARTIR DE LA TARDE", en: "STARTING EVENING"}
+    DESDE_NOCHE:       {es: "A PARTIR DE LA NOCHE", en: "STARTING NIGTH"}   # «NIGTH» así en todo lo emitido
+    FINAL_PERIODO:     {es: "HACIA EL FINAL DEL PERIODO", en: "TOWARDS THE END OF THE PERIOD"}
+    DURANTE_FINAL_PERIODO: {es: "DURANTE EL FINAL DEL PERIODO", en: "DURING THE END OF THE PERIOD", despues: true}
     DURANTE_MADRUGADA: {es: "DURANTE LA MADRUGADA", en: "DURING EARLY MORNING", despues: true}
     DURANTE_MANANA:    {es: "DURANTE LA MAÑANA", en: "DURING THE MORNING", despues: true}
-    DURANTE_TARDE:     {es: "DURANTE LA TARDE", en: "DURING THE AFTERNOON", despues: true}
+    DURANTE_TARDE:     {es: "DURANTE LA TARDE", en: "DURING THE EVENING", despues: true}
     DURANTE_NOCHE:     {es: "DURANTE LA NOCHE", en: "DURING THE NIGHT", despues: true}
     DESDE_MEDIODIA:    {es: "A PARTIR DEL MEDIODIA", en: "FROM MIDDAY"}
     HACIA_MADRUGADA:   {es: "HACIA LA MADRUGADA", en: "BY EARLY MORNING", despues: true}
@@ -167,14 +182,14 @@ fenomenos:
     MEJORANDO:     {es: "MEJORANDO", en: "IMPR"}
     DISIPANDOSE:   {es: "DISIPANDOSE", en: "DISSIPATING"}
     DESMEJORANDO:  {es: "DESMEJORANDO", en: "DETERIORATING"}
-    MEJ_TEMP:      {es: "MEJORAMIENTOS TEMPORARIOS", en: "TEMPORARY IMPROVEMENTS"}
+    MEJ_TEMP:      {es: "MEJORAMIENTOS TEMPORARIOS", en: "SPELLS OF GOOD WEATHER"}
   # Hora de la evolución: «mejorando el 24/1800», «desmejorando a partir del 24/1800»
   hora_evolucion:
     el:    {es: "EL {h}", en: "BY {h}"}
     desde: {es: "A PARTIR DEL {h}", en: "FROM {h}"}
   conector:
     "":     {es: "", en: ""}
-    LUEGO:  {es: "LUEGO", en: "NXT"}
+    LUEGO:  {es: "LUEGO", en: "NEXT"}
     Y:      {es: "Y", en: "AND"}
   # Texto cuando el pronosticador marca "sin fenómenos significativos".
   # Vacío replica los boletines actuales (ej. "VRB 3 VIS BUENA").
@@ -199,17 +214,17 @@ visibilidad:
 # ---------------------------------------------------------------------
 avisos:
   causas:
-    GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {d}", en: "STRONG PRESSURE GRADIENT {d}"}
+    GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {d}", en: "STRONG BARIC GRADIENT {d}"}
     CFNT:         {ui: "Frente frío (posición)", es: "FRENTE FRIO LINEA {d}", en: "COLD FRONT AT {d}"}
     WFNT:         {ui: "Frente cálido (posición)", es: "FRENTE CALIENTE LINEA {d}", en: "WARM FRONT AT {d}"}
     DEPRESION:    {ui: "Depresión (presión y posición)", es: "DEPRESION {d}", en: "LOW {d}"}
     CICLOGENESIS: {ui: "Ciclogénesis (posición)", es: "CICLOGENESIS EN {d}", en: "CYCLOGENESIS AT {d}"}
     OTRA:         {ui: "Otra (texto libre, se traduce con IA)", es: "{d}", en: "{d}"}
   verbo:
-    futuro:   {ui: "Provocará", es: "PROVOCARA", en: "WILL CAUSE"}
-    presente: {ui: "Provoca",   es: "PROVOCA",   en: "CAUSES"}
+    futuro:   {ui: "Provocará", es: "PROVOCARA", en: "WILL PROVOKE"}
+    presente: {ui: "Provoca",   es: "PROVOCA",   en: "PROVOKES"}
   viento: {es: "VIENTO FUERZA {f} DEL {dir}", en: "WINDS FORCE {f} FROM {dir}"}
-  rafagas: {es: "CON RAFAGAS", en: "WITH GUSTS"}
+  rafagas: {es: "CON RAFAGAS", en: "WITH GUST"}       # así en los avisos emitidos (en las zonas, «WITH GUSTS»)
   en_zonas: {es: "EN {z}", en: "IN {z}"}
   entre: {es: "ENTRE {c}", en: "BETWEEN {c}"}
   union_zonas_coords: {es: " Y ", en: " AND "}
@@ -313,8 +328,9 @@ sinopsis:
     OFNT:         {ui: "Frente ocluido", es: "OFNT LINEA {pos}", en: "OFNT AT {pos}"}
     ESTACIONARIO: {ui: "Frente estacionario", es: "FRENTE ESTACIONARIO {pos}", en: "STATIONARY FRONT {pos}"}
     VAGUADA:      {ui: "Vaguada", es: "VAGUADA LINEA {pos}", en: "TROUGH AT {pos}"}
+    CUNA:         {ui: "Eje de cuña", es: "EJE DE CUÑA {pos}", en: "RIDGE {pos}"}
     CICLOGENESIS: {ui: "Ciclogénesis", es: "CICLOGENESIS {pos}", en: "CYCLOGENESIS {pos}", posicion_opcional: true}  # REVISAR
-    GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {pos}", en: "STRONG PRESSURE GRADIENT {pos}", prefijo_pos: {es: "ENTRE", en: "BETWEEN"}, posicion_libre: true}  # REVISAR
+    GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {pos}", en: "STRONG BARIC GRADIENT {pos}", prefijo_pos: {es: "ENTRE", en: "BETWEEN"}, posicion_libre: true}  # REVISAR
   movimientos: ["", "MOV N", "MOV NE", "MOV E", "MOV SE", "MOV S", "MOV SW", "MOV W", "MOV NW", "STNR", "QSTNR"]
   evoluciones: ["DPN", "WKN", "INTSF", "FLN", "BLDN", "NC"]
   esperado: {es: "EXP {pos} EL {h}", en: "EXP {pos} BY {h}"}
@@ -331,29 +347,31 @@ sinopsis:
 # costas agrupado por estación. Formato tomado del WWST03 del 25/11/2026.
 # ---------------------------------------------------------------------
 navtex:
+  # Formato del WWST03 del 30/11/2026 12 UTC (tests/ejemplos/modelo_WWST03_301200.txt).
+  # Lo lee otro programa para transmitirlo: los espacios y renglones en blanco
+  # son parte del formato (incluido el espacio al final de la fecha).
   id: "WWST03 SABM"
   titulo: "WEATHER BULLETIN FOR NAVTEX STATIONS - METAREA 6 -"
-  fecha: "{mes} {dia}, {hora}UTC"
+  fecha: "{mes} {dia}, {hora}UTC "
   lineas_fijas: ["NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
-  avisos_titulo: "GALE WARNING:"
-  sin_avisos: "NO WARNINGS"                    # REVISAR
-  sinopsis_titulo: "GENERAL SYNOPSIS:"         # el sistema anterior decía «SINOPSIS»
+  avisos_titulo: "GALE WARNING:"           # solo si hay avisos para NAVTEX
+  sin_avisos: "NO WARNINGS"
+  sinopsis_titulo: "GENERAL SINOPSIS:"     # así, con «SINOPSIS», como en el emitido
   pronostico: "FORECAST ISSUED {ini} UTC VALID UNTIL {fin} UTC {fecha_fin}"
   estaciones_titulo: "NAVTEX STATIONS FCST:"
-  # Zonas costeras que cubre cada estación. REVISAR: deducido del WWST03,
-  # que en algunas estaciones repite dos pronósticos.
+  # Estación → zona costera, en este orden. «separador» va entre «NOMBRE:» y el
+  # texto, y «final» al terminar el renglón (en el emitido, Buenos Aires va con
+  # dos espacios y sin punto; las demás con cuatro espacios y «. »).
   estaciones:
-    - {nombre: "BUENOS AIRES", zonas: [rdp_int, rdp_ext]}
-    - {nombre: "MAR DEL PLATA", zonas: [uruguay, mdp]}
-    - {nombre: "BAHIA BLANCA", zonas: [bblanca]}
-    - {nombre: "COMODORO RIVADAVIA", zonas: [valdes, sanjorge]}
-    - {nombre: "RIO GALLEGOS", zonas: [patsur]}
-    - {nombre: "USHUAIA", zonas: [findm, malvinas]}
-  separador_zonas: "    "        # entre los pronósticos de dos zonas de una misma estación
+    - {nombre: "BUENOS AIRES", zonas: [rdp_int], separador: "  ", final: ""}
+    - {nombre: "BAHIA BLANCA", zonas: [bblanca], separador: "    ", final: ". "}
+    - {nombre: "MAR DEL PLATA", zonas: [mdp], separador: "    ", final: ". "}
+    - {nombre: "COMODORO RIVADAVIA", zonas: [sanjorge], separador: "    ", final: ". "}
+    - {nombre: "RIO GALLEGOS", zonas: [patsur], separador: "    ", final: ". "}
+    - {nombre: "USHUAIA", zonas: [findm], separador: "    ", final: ". "}
+  separador_zonas: "    "        # si una estación tuviera más de una zona
   repetir_iguales: false         # si dos zonas tienen el mismo texto, se pone una vez
-  ancho: 80                      # largo máximo de línea
-  interlineado_doble: true       # renglón en blanco después de cada línea
-  renglones_extra: {despues_encabezado: 1, despues_avisos: 3, antes_pie: 1}
+  renglones_extra: {despues_encabezado: 4, despues_avisos: 1, antes_pie: 1}
 
 # ---------------------------------------------------------------------
 # HIELOS: reemplazos (expresiones regulares) para pasar al inglés el

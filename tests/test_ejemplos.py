@@ -2,7 +2,8 @@
 datos estructurados que cargaría el pronosticador.
 
 Las únicas diferencias admitidas son correcciones de errores del sistema
-anterior, listadas en CORRECCIONES con su motivo.
+anterior (fechas truncadas, espacios faltantes, «SOBRE» colgado), listadas en
+CORRECCIONES con su motivo. El vocabulario es el emitido.
 """
 import re
 from pathlib import Path
@@ -24,17 +25,35 @@ HIELO_22 = ("221400 UTC 1.LIMITE DE HIELO MARINO 5429S 02000W 5346S 02618W 5648S
             "5500S 05000W 6000S 06716W 6630S 06716W")
 
 
-# El inglés de los boletines emitidos era muy literal; ahora se usan formas de
-# boletín marino. Estos son los únicos cambios respecto de lo emitido.
-INGLES_NUEVO = [
-    (r"GUST WITH (\d+) INTENSITY", r"GUSTS FORCE \1"), (r"WITH GUST\b", "WITH GUSTS"),
-    ("STRONG BARIC GRADIENT", "STRONG PRESSURE GRADIENT"), ("WILL PROVOKE", "WILL CAUSE"), ("PROVOKES", "CAUSES"),
-    ("SPELLS OF GOOD WEATHER", "TEMPORARY IMPROVEMENTS"), ("STARTING EARLY MORNING", "FROM EARLY MORNING"),
-    ("STARTING EVENING", "FROM AFTERNOON"), ("STARTING NIGHT", "FROM NIGHT"), ("RAIN AND SNOW MIXTURE", "SLEET"),
-    ("SNOW FALL", "SNOW"), (r"\bSTORMS\b", "TSTM"), ("DURING THE EVENING", "DURING THE AFTERNOON"),
-    ("TOWARDS THE END OF THE PERIOD", "LATER IN PERIOD"),
-    (r"\b(RAIN|SH|FOG) (TSTM|RAIN|SNOW|MIST)\b", r"\1 AND \2"),
+# Estos boletines son de noviembre (23 y 25/11) y tienen el encabezado de
+# entonces. El formato de referencia ahora es el del 30/11
+# (test_modelo_301200.py): se pasan a ese formato y se compara el contenido.
+FORMATO_30_11 = [
+    ("HORA Y FECHA EN REFERENCIA AL TIEMPO UNIVERSAL COORDINADO (UTC),\n"
+     "PRESION EN HPA, ESCALA BEAUFORT PARA VIENTO Y ALTURA DE OLAS EN METROS.\n",
+     "INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,\nPRESION EN HPA, ESCALA BEAUFORT PARA VIENTO.\n"),
+    ("DATE AND TIME UNIVERSAL TIME COORDINATED - UTC\nPRESSURE HPA\nBEAUFORT SCALE WINDS AND WAVE HEIGHT IN METERS\n",
+     "SEA ICE AND ICEBERGS ISSUED BY SHN\nPRESSURE HPA\nBEAUFORT SCALE WINDS.\n"),
 ]
+MESES = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER",
+         "NOVEMBER", "DECEMBER"]
+
+
+def al_formato_30_11(txt):
+    for viejo, nuevo in FORMATO_30_11:
+        txt = txt.replace(viejo, nuevo)
+    # «12:00 UTC 23, NOVEMBER 2026» → «2026-11-23, 12:00 UTC.»
+    txt = re.sub(r"^(\d\d:\d\d) UTC (\d\d), ([A-Z]+) (\d{4})$",
+                 lambda m: f"{m[4]}-{MESES.index(m[3]) + 1:02d}-{m[2]}, {m[1]} UTC.", txt, flags=re.M)
+    # Zona dividida: desde la segunda parte, el renglón no repite el nombre de la zona
+    nombres = sorted((z[l] for z in catalogo.todas_las_zonas(CAT) for l in ("es", "en")), key=len, reverse=True)
+    lineas, anterior = txt.split("\n"), None
+    for i, l in enumerate(lineas):
+        nombre = next((n for n in nombres if l.startswith(n + " ") and not l.startswith(n + ": ")), None)
+        if nombre and nombre == anterior:
+            lineas[i] = " " + l[len(nombre) + 1:]
+        anterior = nombre or (anterior if l.startswith(" ") else None)
+    return "\n".join(lineas)
 
 
 def leer(nombre, correcciones):
@@ -42,13 +61,7 @@ def leer(nombre, correcciones):
     for viejo, nuevo in correcciones:
         assert viejo in txt, viejo
         txt = txt.replace(viejo, nuevo)
-    es, en = txt.split("%\n\n")
-    for viejo, nuevo in INGLES_NUEVO:
-        en = re.sub(viejo, nuevo, en)
-    # El sistema anterior dejaba un renglón en blanco antes del pie en
-    # castellano pero no en inglés; ahora se deja en los dos.
-    if "\n\n-----" not in en:
-        en = en.replace("\n-----", "\n\n-----", 1)
+    es, en = al_formato_30_11(txt).split("%\n\n")
     return es, en
 
 
@@ -82,9 +95,8 @@ CORRECCIONES_1 = [
     ("PROB OFISOL", "PROB OF ISOL"),
     ("E DE 30 -", "E DE 30W -"),                  # longitud sin W
     ("E OF 30 -", "E OF 30W -"),
-    ("NIGTH", "NIGHT"),                           # errata
-    ("WEATHER NEXT RAIN", "WEATHER NXT RAIN"),    # LUEGO = NXT (OMM), unificado
     ("12:00 UTC  23,", "12:00 UTC 23,"),          # doble espacio (otros boletines tienen uno solo)
+    ("SH RAIN NXT PROB", "SH RAIN NEXT PROB"),    # LUEGO: el resto de lo emitido dice NEXT
 ]
 
 
@@ -154,7 +166,6 @@ CORRECCIONES_3 = [
     ("2026-1--25", "2026-11-25"),
     ("BARICO SOBRE PROVOCA", "BARICO PROVOCA"),   # "SOBRE" quedaba colgado
     ("GRADIENT ON ", "GRADIENT "),
-    ("STORMS NEXT SH", "STORMS NXT SH"),
 ]
 
 

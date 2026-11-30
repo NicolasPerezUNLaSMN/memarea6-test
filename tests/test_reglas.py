@@ -91,3 +91,24 @@ def test_palavecino_letras_y_sinopsis_en_un_renglon():
     assert len(motivos) == 3, motivos
     assert "No se encontró la visibilidad." in motivos              # Malvinas no la trae
     assert any("«ENTERA»" in m for m in motivos)                    # «ENTERA» suelta en el área norte
+
+
+def test_eje_de_cuna_como_sistema():
+    """Modelo del 30/11: «EJE DE CUÑA 48S 70W 47S 64W 44S 59W MOV E» va como sistema propio."""
+    texto = ("SINOPSIS:\nDEP 998 EN 53/36 SE MUEVE AL E, SE DEBILITA, EXTIENDE FF EN 53/36 45/53 39/64 "
+             "EJE DE CUÑA EN 48/70 47/64 44/59 SE MUEVE AL E\n")
+    sis = reglas.interpretar(CAT, texto)["sinopsis"]
+    assert [s["tipo"] for s in sis] == ["DEPRESION", "CUNA"]
+    assert sis[1]["pos"] == "48S 70W 47S 64W 44S 59W" and sis[1]["mov"] == "MOV E"
+    assert render.linea_sistema(CAT, sis[1], "es") == "EJE DE CUÑA 48S 70W 47S 64W 44S 59W MOV E"
+    assert render.linea_sistema(CAT, sis[1], "en") == "RIDGE 48S 70W 47S 64W 44S 59W MOV E"
+
+
+def test_durante_el_final_del_periodo():
+    """Modelo del 30/11: «DURANTE EL FINAL DEL PERIODO» / «DURING THE END OF THE PERIOD»."""
+    items = []
+    reglas.fenomenos(reglas.normalizar("prob de lluvias y tormentas durante el final del período"), items, [], "")
+    assert items[0]["momento"] == "DURANTE_FINAL_PERIODO"
+    items = []
+    reglas.fenomenos(reglas.normalizar("prob de lluvias hacia el final del periodo"), items, [], "")
+    assert items[0]["momento"] == "FINAL_PERIODO"

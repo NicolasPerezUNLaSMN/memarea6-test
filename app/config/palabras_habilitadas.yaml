@@ -94,6 +94,7 @@ secciones:
       - {escribe: "a partir de la madrugada / mañana / tarde / noche · a partir del mediodía", significa: "A PARTIR DE LA …"}
       - {escribe: "durante / en / por la madrugada, mañana, tarde, noche", significa: "DURANTE LA …"}
       - {escribe: "hacia la madrugada, mañana, tarde, noche · hacia el final del período", significa: "HACIA LA … · HACIA EL FINAL DEL PERIODO"}
+      - {escribe: "durante el final del período · en el final del período", significa: "DURANTE EL FINAL DEL PERIODO"}
       - {escribe: "mad · madrug", significa: "madrugada"}
 
   - titulo: Sinopsis

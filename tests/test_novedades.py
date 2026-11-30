@@ -17,7 +17,7 @@ def _zona(texto):
 def test_lluvia_aislada_y_otro_fenomeno():
     es, en = _zona("Leves de direcciones variables. Probabilidad de lluvia aislada y tormentas. Buena a regular.")
     assert es == "VRB 3 PROB DE LLUVIAS AISLADAS Y TORMENTAS VIS BUENA A REGULAR"
-    assert en == "VRB 3 PROB OF ISOL RAIN AND TSTM VIS GOOD TO MODERATE"
+    assert en == "VRB 3 PROB OF ISOL RAIN AND STORMS VIS GOOD TO MODERATE"
     es, _ = _zona("Leves del sector N. Lluvias y tormentas aisladas. Buena.")
     assert es == "SECTOR N 3 LLUVIAS TORMENTAS AISLADAS VIS BUENA"        # el calificativo es de las dos
 
@@ -66,9 +66,9 @@ def test_estilo_una_letra():
 def test_mejorando_y_desmejorando_con_o_sin_tiempo():
     casos = {
         "Regulares del sector W. Probabilidad de lluvias, desmejorando hacia el final del periodo. Regular.":
-            ("PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO", "PROB OF RAIN DETERIORATING LATER IN PERIOD"),
+            ("PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO", "PROB OF RAIN DETERIORATING TOWARDS THE END OF THE PERIOD"),
         "Regulares del sector W. Prob de lluvias des hacia el final del periodo. Regular.":
-            ("PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO", "PROB OF RAIN DETERIORATING LATER IN PERIOD"),
+            ("PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO", "PROB OF RAIN DETERIORATING TOWARDS THE END OF THE PERIOD"),
         "Regulares del sector W. Prob de lluvias mej el 24 a las 18. Regular.":
             ("PROB DE LLUVIAS MEJORANDO EL 24/1800", "PROB OF RAIN IMPR BY 24/1800"),
         "Regulares del sector W. Lluvias aisladas mejorando a partir del 24/1800. Regular.":
@@ -78,10 +78,10 @@ def test_mejorando_y_desmejorando_con_o_sin_tiempo():
         "Regulares del sector W. Lluvias. Desmejorando. Regular.":
             ("LLUVIAS DESMEJORANDO", "RAIN DETERIORATING"),
         "Regulares del sector W. Desmejorando hacia el final del periodo. Regular.":
-            ("DESMEJORANDO HACIA EL FINAL DEL PERIODO", "DETERIORATING LATER IN PERIOD"),
+            ("DESMEJORANDO HACIA EL FINAL DEL PERIODO", "DETERIORATING TOWARDS THE END OF THE PERIOD"),
         "Regulares del sector W. Lluvias mejorando hacia la noche luego desmejorando hacia el final del periodo. Regular.":
             ("LLUVIAS MEJORANDO HACIA LA NOCHE LUEGO DESMEJORANDO HACIA EL FINAL DEL PERIODO",
-             "RAIN IMPR BY NIGHT NXT DETERIORATING LATER IN PERIOD"),
+             "RAIN IMPR BY NIGHT NEXT DETERIORATING TOWARDS THE END OF THE PERIOD"),
     }
     for texto, (es, en) in casos.items():
         r_es, r_en = _zona(texto)

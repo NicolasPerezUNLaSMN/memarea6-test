@@ -52,6 +52,11 @@ def tiempos(b: dict) -> dict:
     }
 
 
+def fecha_txt(formato: str, d, hora: str = "") -> str:
+    """Fecha según el formato del catálogo: {d} día, {dd} día con cero, {mm} mes, {aaaa} año."""
+    return formato.format(d=d.day, dd=f"{d.day:02d}", mm=f"{d.month:02d}", aaaa=d.year, hora=hora)
+
+
 def nombre_archivos(b: dict) -> dict:
     t = tiempos(b)
     return {"es": f"WWST01_SABM_{t['id']}.txt", "en": f"WWST02_SABM_{t['id']}.txt",
@@ -90,7 +95,7 @@ def _item(cat, it, lang):
     fc = cat["fenomenos"]
     nombres = [fc["lista"][f][lang] for f in it.get("fen", []) if f in fc["lista"]]
     union = fc.get("union", {}).get(lang, " ")
-    if union.strip() and len(nombres) > 1:      # inglés: «RAIN AND TSTM», «RAIN, SH AND TSTM»
+    if union.strip() and len(nombres) > 1:      # si la unión fuera « AND »: «RAIN, SH AND STORMS»
         fen = ", ".join(nombres[:-1]) + union + nombres[-1]
     else:
         fen = unir(*nombres)
@@ -144,10 +149,18 @@ def etiqueta_division(cat, d, lang):
                             for c in d.get("conds", []))
 
 
-def linea_subzona(cat, b, zona, sz, dividida, lang):
+def linea_subzona(cat, b, zona, sz, dividida, lang, continuacion=False):
+    """Renglón de una zona o parte de zona.
+
+    continuacion=True: segunda parte en adelante de una zona dividida, que no
+    repite el nombre de la zona (« RESTO DEL AREA: …», como en lo emitido).
+    """
     etiqueta = zona[lang]
     if dividida:
         etiqueta = f"{etiqueta} {etiqueta_division(cat, sz['division'], lang)}"
+        if continuacion:
+            prefijo = cat["encabezado"].get("prefijo_continuacion", " ")
+            etiqueta = f"{prefijo}{etiqueta_division(cat, sz['division'], lang)}"
     obs = ""
     if sz.get("obs", "").strip():
         obs = normalizar(sz["obs"]) if lang == "es" else traduccion(b, sz["obs"])
@@ -163,7 +176,7 @@ def lineas_grupo(cat, b, grupo, lang):
         if not zd or not zd.get("incluir"):
             continue
         dividida = len(zd["subzonas"]) > 1
-        out += [linea_subzona(cat, b, z, sz, dividida, lang) for sz in zd["subzonas"]]
+        out += [linea_subzona(cat, b, z, sz, dividida, lang, continuacion=i > 0) for i, sz in enumerate(zd["subzonas"])]
     return out
 
 
@@ -266,6 +279,38 @@ def lineas_olas(cat, b, lang) -> list[str]:
     return ([oc["titulo"][lang]] if oc["titulo"][lang] else []) + out
 
 
+def hielos_tal_cual(cat, texto, lang) -> list[str]:
+    """Renglones del informe de hielos tal como llegan (con título y espacios), en el idioma pedido.
+
+    Si el informe trae los dos idiomas, se usa el bloque de cada uno; si trae
+    solo el castellano, el inglés se arma con los reemplazos del catálogo.
+    Un informe pegado en un solo renglón no tiene versión «tal cual».
+    """
+    hc = cat["hielos"]
+    renglones = [r.rstrip("\r") for r in texto.replace("\r\n", "\n").split("\n") if r.strip()]
+    if len(renglones) < 2:
+        return []
+    titulos = {lang_: normalizar(t) for lang_, t in hc.get("titulos", {}).items()}
+    bloques, actual = {}, "es"
+    for r in renglones:
+        nuevo = next((l for l, t in titulos.items() if normalizar(r).startswith(t)), None)
+        if nuevo:
+            actual = nuevo
+        bloques.setdefault(actual, []).append(r)
+    for lang_, rs in bloques.items():         # sin el pedido final de informar témpanos
+        corte = next((i for i, r in enumerate(rs) if any(normalizar(f) in normalizar(r) for f in hc.get("quitar_desde", []))), None)
+        bloques[lang_] = rs[:corte]
+    if lang in bloques:
+        return bloques[lang]
+    out = []
+    for r in bloques.get("es", []):
+        r = r.replace(hc["titulos"]["es"], hc["titulos"].get(lang, hc["titulos"]["es"]))
+        for patron, reemplazo in hc["reemplazos"]:
+            r = re.sub(patron, reemplazo, r)
+        out.append(r)
+    return out
+
+
 def hielos(cat, texto, lang):
     bloques = bloques_hielo(cat, texto)
     if lang in bloques:
@@ -281,15 +326,14 @@ def generar(cat: dict, b: dict, lang: str) -> str:
     e = cat["encabezado"][lang]
     t = tiempos(b)
     em = t["emision"]
-    if lang == "es":
-        linea_fecha = f"{em:%d-%m-%Y}, {em:%H:%M} UTC."
-        fecha_fin = f"{t['fin']:%d-%m-%Y}"
-    else:
-        linea_fecha = f"{em:%H:%M} UTC {em:%d}, {MESES_EN[em.month - 1]} {em.year}"
-        fecha_fin = f"{t['fin']:%Y-%m-%d}"
+    linea_fecha = fecha_txt(e["linea_fecha"], em, f"{em:%H:%M}")
+    fecha_fin = fecha_txt(e["fecha_fin"], t["fin"])
 
     enc = cat["encabezado"]
-    blanco = lambda clave: [""] * enc.get("renglones_en_blanco", {}).get(clave, 0)
+
+    def blanco(clave):
+        n = enc.get("renglones_en_blanco", {}).get(clave, 0)
+        return [""] * (n.get(lang, 0) if isinstance(n, dict) else n)
     control = enc.get("caracteres_control", False)
     L = (["\x01"] if control else []) + [f"{e['id']} {t['id']}", *e["lineas_fijas_1"], linea_fecha, *e["lineas_fijas_2"]]
 
@@ -303,6 +347,8 @@ def generar(cat: dict, b: dict, lang: str) -> str:
     L += blanco("antes_parte2")
     L.append(e["parte2"].format(hora=t["sinop"]))
     if b.get("hielos", "").strip():
+        if enc.get("hielos_tal_cual"):
+            L += hielos_tal_cual(cat, b["hielos"], lang)
         L.append(hielos(cat, b["hielos"], lang))
     L += [linea_sistema(cat, s, lang) for s in b["sinopsis"]]
 
@@ -345,9 +391,7 @@ def textos_libres(b: dict) -> list[str]:
 
 # ------------------------------------------------------------------ NAVTEX
 def generar_navtex(cat: dict, b: dict) -> str:
-    """Boletín para estaciones NAVTEX (WWST03), en inglés."""
-    import textwrap
-
+    """Boletín para estaciones NAVTEX (WWST03), en inglés, con el formato del catálogo."""
     nc = cat["navtex"]
     t = tiempos(b)
     em = t["emision"]
@@ -356,14 +400,14 @@ def generar_navtex(cat: dict, b: dict) -> str:
          nc["fecha"].format(mes=MESES_EN[em.month - 1], dia=em.day, hora=f"{em:%H:%M}"), *nc["lineas_fijas"]]
     L += [""] * extra.get("despues_encabezado", 0)
 
-    L.append(nc["avisos_titulo"])
     avisos = [a for a in b["avisos"] if a.get("navtex")]
-    L += [linea_aviso(cat, b, a, "en") for a in avisos] or [nc["sin_avisos"]]
+    L += [nc["avisos_titulo"], *(linea_aviso(cat, b, a, "en") for a in avisos)] if avisos else [nc["sin_avisos"]]
     L += [""] * extra.get("despues_avisos", 0)
 
     L.append(nc["sinopsis_titulo"])
     L += [linea_sistema(cat, s, "en") for s in b["sinopsis"] if s.get("navtex")]
-    L.append(nc["pronostico"].format(ini=t["ini"], fin=t["fin_hora"], fecha_fin=f"{t['fin']:%Y-%m-%d}"))
+    L.append(nc["pronostico"].format(ini=t["ini"], fin=t["fin_hora"],
+                                     fecha_fin=fecha_txt(cat["encabezado"]["en"]["fecha_fin"], t["fin"])))
 
     L.append(nc["estaciones_titulo"])
     zonas = {z["id"]: z for z in todas_las_zonas(cat)}
@@ -378,20 +422,11 @@ def generar_navtex(cat: dict, b: dict) -> str:
                 linea = linea_subzona(cat, b, zonas[zid], sz, dividida, "en").split(": ", 1)[1]
                 if dividida:
                     linea = f"{etiqueta_division(cat, sz['division'], 'en')}: {linea}"
-                linea = linea.rstrip(".") + "."
                 if nc.get("repetir_iguales") or linea not in textos:
                     textos.append(linea)
         if textos:
-            L.append(f"{est['nombre']}:{nc['separador_zonas']}" + nc["separador_zonas"].join(textos))
+            L.append(f"{est['nombre']}:{est.get('separador', '    ')}" + nc["separador_zonas"].join(textos)
+                     + est.get("final", ""))
     L += [""] * extra.get("antes_pie", 0)
     L += cat["encabezado"]["pie"]
-
-    ancho = nc.get("ancho", 80)
-    lineas = []
-    for parrafo in L:
-        if not parrafo:
-            lineas.append("")
-            continue
-        lineas += textwrap.wrap(parrafo, width=ancho, break_long_words=False, break_on_hyphens=False) or [""]
-    sep = "\n\n" if nc.get("interlineado_doble", True) else "\n"
-    return sep.join(lineas) + "\n"
+    return "\n".join(L) + "\n"

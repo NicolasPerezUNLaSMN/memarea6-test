@@ -110,6 +110,7 @@ MOMENTOS = [
     (r"a partir (?:de )?(?:la )?madrugada", "DESDE_MADRUGADA"), (r"a partir (?:de )?(?:la )?mañana", "DESDE_MANANA"),
     (r"a partir (?:de )?(?:la )?tarde", "DESDE_TARDE"), (r"a partir (?:de )?(?:la )?noche", "DESDE_NOCHE"),
     (r"a partir del mediodia", "DESDE_MEDIODIA"),
+    (r"(?:durante|en) el final del periodo", "DURANTE_FINAL_PERIODO"),
     (r"(?:hacia|al) (?:el )?final del periodo", "FINAL_PERIODO"),
     (r"(?:durante|en|por) la madrugada", "DURANTE_MADRUGADA"), (r"(?:durante|en|por) la mañana", "DURANTE_MANANA"),
     (r"(?:durante|en|por) la tarde", "DURANTE_TARDE"), (r"(?:durante|en|por) la noche", "DURANTE_NOCHE"),
@@ -160,7 +161,7 @@ TIPOS_SIN = [(r"anticiclon|\banti\b|\balta\b", "ANTICICLON"), (r"depresion|\bdep
              (r"ciclogenesis", "CICLOGENESIS"), (r"fuerte gradiente barico", "GRADIENTE"),
              (r"frente fri[oa]|\bcfnt\b", "CFNT"), (r"frente (?:calido|caliente)|\bwfnt\b", "WFNT"),
              (r"frente ocluido|oclusion|\bofnt\b", "OFNT"), (r"frente estacionario", "ESTACIONARIO"),
-             (r"vaguada", "VAGUADA")]
+             (r"vaguada", "VAGUADA"), (r"eje de cu[ñn]a|\bcu[ñn]a\b", "CUNA")]
 TIPOS_EXT = [(r"frente fri[oa]|\bcfnt\b", "CFNT"), (r"frente (?:calido|caliente)|\bwfnt\b", "WFNT"),
              (r"frente ocluido|\bofnt\b", "OFNT"), (r"eje de cu[ñn]a|\bcu[ñn]a\b", "CUNA")]
 EVOL_SIN = [(r"intensific", "INTSF"), (r"debilit", "WKN"), (r"profundiz", "DPN"), (r"rellen|colma", "FLN"),
@@ -842,7 +843,7 @@ def avisos(lineas, alias_todos, dudas):
 # ====================================================================== sinopsis
 # Palabras que arrancan un sistema nuevo aunque vengan en el mismo renglón que otro
 # («… SIN POS FINAL FF 53/38 40/46 …»). No incluye «alta»/«baja» (ambiguas a mitad de frase).
-NUEVO_SISTEMA = re.compile(r"\b(?:anticiclon|depresion|depre|ciclogenesis|fuerte gradiente barico|vaguada|"
+NUEVO_SISTEMA = re.compile(r"\b(?:anticiclon|depresion|depre|ciclogenesis|fuerte gradiente barico|vaguada|eje de cu[ñn]a|"
                            r"frente (?:fri[oa]|calido|caliente|ocluido|estacionario)|cfnt|wfnt|ofnt)\b")
 # Si el sistema viene después de estas palabras, es parte del anterior («extiende un frente frío»)
 ATADO_AL_ANTERIOR = re.compile(r"\b(?:extiende|extendiendo|asocia\w*|con|un|una|y|de|del|el|al|en|su|sus|navtex)\s*$")

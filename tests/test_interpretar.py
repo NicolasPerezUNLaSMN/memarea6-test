@@ -29,7 +29,7 @@ def test_borrador_24_7_genera_boletin():
     assert "RIO DE LA PLATA EXTERIOR: SECTOR N 5/4 CON RAFAGAS BAJA PROB DE LLOVIZNAS AISLADAS " \
            "PROB DE NEBLINAS DURANTE LA MAÑANA VIS REGULAR OCNL BUENA" in es
     assert "AREA NORTE (35S- 40S Y 20W- 55W) E DE 35W: SECTOR S 5/6 CON RAFAGAS PROB DE LLOVIZNAS VIS REGULAR" in es
-    assert "SOUTH WEST AREA (50S- 60S AND 40W- 60W): SECTOR W 6 GUSTS FORCE 8 DECR 4 BY 26/0600" in en
+    assert "SOUTH WEST AREA (50S- 60S AND 40W- 60W): SECTOR W 6 GUST WITH 8 INTENSITY DECR 4 BY 26/0600" in en
     errores, advertencias = validar.validar(CAT, b)
     assert errores == ["AREA CENTRO ESTE (40S- 50S Y 20W- 40W): falta la visibilidad."]
     assert any("26/0600" in a for a in advertencias)
