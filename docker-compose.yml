@@ -5,13 +5,17 @@ services:
     container_name: memareavi
     restart: unless-stopped
     ports:
-      - "8501:8501"
-    env_file: .env
+      # Puerto en la máquina: 8501 salvo que se indique otro (PUERTO=8502 docker compose up -d)
+      - "${PUERTO:-8501}:8501"
+    # Configuración opcional (ver .env.example); sin .env usa los valores por defecto
+    env_file:
+      - path: .env
+        required: false
     volumes:
-      # Historial de boletines (json + txt). Hacer backup de esta carpeta.
+      # Archivo de boletines, numeración de avisos y estadísticas. Hacer copia de esta carpeta.
       - ./data:/data
       # Catálogo de términos: se puede editar sin reconstruir la imagen
-      # (reiniciar el contenedor después de editar).
+      # (la app lo vuelve a leer sola cuando cambia).
       - ./app/config/catalogo.yaml:/app/config/catalogo.yaml:ro
       # Credenciales del ingreso con Microsoft/Google: descomentar SOLO cuando
       # exista .streamlit/secrets.toml (ver secrets.toml.example). Si el archivo

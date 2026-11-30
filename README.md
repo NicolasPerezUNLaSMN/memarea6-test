@@ -74,22 +74,37 @@ Sin `.streamlit/secrets.toml` la app no pide ingreso (ver «Ingreso con cuenta
 Microsoft o Google»). En Streamlit Cloud se puede, además, dejar la app
 privada e invitar por correo desde *Share*.
 
-`Dockerfile` y `docker-compose.yml` quedan listos por si más adelante se
-instala en un servidor (`docker compose up -d --build`, con `data/` montada).
+- **Docker**, en la misma máquina o en un servidor (requiere Docker Desktop
+  o Docker Engine con Compose):
+
+  ```bash
+  docker compose up -d --build              # construye y levanta en http://localhost:8501
+  PUERTO=8502 docker compose up -d --build  # en otro puerto, si el 8501 está ocupado
+  docker compose logs -f                    # ver qué pasa
+  docker compose down                       # detener
+  ```
+
+  Usa la misma carpeta `./data/` (montada en `/data`) y el `catalogo.yaml` del
+  repositorio. El `.env` es opcional (ver `.env.example`). Arranca solo
+  cuando se abre Docker (`restart: unless-stopped`). Después de cambiar el
+  código hay que volver a construir (`--build`); el catálogo no.
+  No conviene correr a la vez la app local y el contenedor: los dos escriben en
+  `./data/` (numeración de avisos).
 
 ## Boletín NAVTEX (WWST03)
 
 Además de WWST01 y WWST02, la app arma el boletín para estaciones NAVTEX en
-inglés, con el formato del WWST03 emitido (renglón en blanco entre líneas,
-líneas de hasta 80 caracteres). Lleva:
+inglés, con el formato del WWST03 emitido el 30/11/2026 (ver «Formato del
+texto»). Lleva:
 
 - los avisos y sistemas marcados para NAVTEX. Se toman del borrador si dice
   «NAVTEX» al principio o «(NAVTEX)» al final, si está **resaltado en el Word**,
   o si se repite en una sección «NAVTEX» al final. Se pueden tildar o destildar
   en la pestaña «WWST03 · NAVTEX» del resultado;
-- el pronóstico de las costas agrupado por estación (Buenos Aires, Mar del
-  Plata, Bahía Blanca, Comodoro Rivadavia, Río Gallegos, Ushuaia). Qué zonas
-  cubre cada estación está en `navtex.estaciones` del catálogo (REVISAR).
+- el pronóstico de una zona costera por estación, en este orden: Buenos Aires
+  (Río de la Plata interior), Bahía Blanca, Mar del Plata, Comodoro Rivadavia
+  (Golfo San Jorge), Río Gallegos (Patagonia Sur) y Ushuaia (Fin del Mundo).
+  Está en `navtex.estaciones` del catálogo.
 
 ## Posiciones en la sinopsis
 
@@ -152,9 +167,12 @@ SMN (`catalogo.yaml` → `mapa`). La costa es de Natural Earth (dominio público
 
 Se adjunta el archivo del Servicio de Hidrografía Naval (por ejemplo
 `NAVAREAVI_20260922_SMN.txt`, que trae el informe en inglés y en castellano)
-o se pega el texto. Cada idioma del boletín toma su bloque, en una sola línea,
-sin el título (se conserva la hora) y sin el pedido final de informar
-témpanos. Si se pega solo el castellano, el inglés se arma por reemplazos.
+o se pega el texto. Cada idioma del boletín toma su bloque y lo pone dos
+veces al principio de la parte 2, como en lo emitido: primero tal como llega
+(renglón por renglón, con título y espacios) y después todo en una sola línea,
+sin el título (se conserva la hora). En los dos casos se quita el pedido final
+de informar témpanos. Si se pega en un solo renglón, va solo esa línea. Si se
+pega solo el castellano, el inglés se arma por reemplazos.
 
 ## Avisos de olas
 
@@ -176,11 +194,27 @@ no había boletines emitidos con avisos de olas para tomar como modelo).
 
 ## Formato del texto
 
-Replica los boletines emitidos: encabezado en varias líneas, dos renglones en
-blanco antes de la 2.ª y la 3.ª parte, uno antes de «AREAS OCEANICAS» y uno
-antes del pie. Se ajusta en `encabezado.renglones_en_blanco` del catálogo.
-Los caracteres de control SOH/ETX que agregaba el sistema anterior están
-desactivados (`encabezado.caracteres_control`).
+Los boletines los lee otro programa para transmitirlos, así que el formato
+tiene que ser **idéntico** al emitido el 30/11/2026 12 UTC. Los tres modelos
+están en `tests/ejemplos/modelo_WWST0*_301200.txt` y
+`tests/test_modelo_301200.py` comprueba renglón por renglón que la app los
+reproduzca (solo admite las diferencias de vocabulario listadas ahí).
+
+- **WWST01 y WWST02**: encabezado de varias líneas, dos renglones en blanco
+  antes de la 2.ª y la 3.ª parte y uno antes de «AREAS OCEANICAS». Antes del
+  pie, un renglón en blanco en castellano y ninguno en inglés. La fecha final
+  de validez va sin cero adelante en el día («1-12-2026», «2026-12-1»). En una
+  zona dividida, solo el primer renglón lleva el nombre; los demás arrancan con
+  un espacio («␣RESTO DEL AREA: …»).
+- **WWST03**: sin cortes de renglón, cuatro renglones en blanco después del
+  encabezado, «NO WARNINGS» o «GALE WARNING:» con los avisos, «GENERAL
+  SINOPSIS:» (así, como en lo emitido), y cada estación con su separador y
+  terminación: Buenos Aires con dos espacios y sin punto, las demás con
+  cuatro espacios y «.␣» al final. La fecha termina con un espacio.
+
+Todo se ajusta en `encabezado` y `navtex` del catálogo. Los caracteres de
+control SOH/ETX que agregaba el sistema anterior están desactivados
+(`encabezado.caracteres_control`).
 
 ## Uso diario (pronosticador)
 
@@ -273,19 +307,22 @@ aceptadas son las correcciones listadas abajo.
 
 ## Diferencias con los boletines anteriores
 
+El vocabulario en castellano y en inglés es el de lo emitido, incluso donde el
+inglés es literal o tiene erratas (`WITH GUST` en los avisos, `STRONG BARIC
+GRADIENT … WILL PROVOKE`, `SPELLS OF GOOD WEATHER`, `RAIN AND SNOW MIXTURE`,
+`STARTING NIGTH`, «RAIN STORMS»), porque el formato tiene que ser idéntico.
+
 Correcciones de errores del sistema anterior:
 
 - Fecha de validez truncada (`24-1--2026`, `2026-1--24`) → `24-11-2026`, `2026-11-24`.
 - «FUERTE GRADIENTE BARICO SOBRE PROVOCARA…»: se quita el «SOBRE» / «ON» colgado.
-- Espacios faltantes (`LUEGOPROB`, `PROB OFISOL`), errata `NIGTH` y longitud sin `W` (`E DE 30`).
-- «LUEGO» se traduce siempre `NXT` (abreviatura OMM); antes alternaba NXT y NEXT.
+- Espacios faltantes (`LUEGOPROB`, `PROB OFISOL`) y longitud sin `W` (`E DE 30`).
+- «LUEGO» se traduce siempre `NEXT`; antes alternaba NXT y NEXT.
 - Encabezado de hielos en inglés con texto sobrante (`EA ICE AND ICEBERGS`).
 
 Decisiones a confirmar con el área de pronóstico (marcadas `REVISAR` en el catálogo):
 
 - «A PARTIR DE LA MAÑANA» se traduce `FROM MORNING` (antes `EARLY MORNING`, igual que «madrugada»).
-- El inglés se hizo menos literal: GUSTS FORCE 8, STRONG PRESSURE GRADIENT WILL CAUSE, TEMPORARY
-  IMPROVEMENTS, SLEET, TSTM, FROM AFTERNOON, «RAIN AND TSTM». Conviene que lo revise alguien del área.
 - La tabla de palabras de viento → Beaufort (ver arriba).
 - Textos de avisos actualizados, cesados y fuera del área, y «HASTA EL».
 - Fenómenos nuevos vistos en los borradores: chaparrones de nieve y de

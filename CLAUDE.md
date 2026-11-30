@@ -16,7 +16,7 @@ pip install -r requirements.txt pytest
 pytest tests                       # tienen que pasar todos antes de cualquier commit
 streamlit run app/app.py           # app local en http://localhost:8501
 python scripts/probar_borradores.py --fecha 2026-07-24 tests/borradores/navegante_24-7.docx
-docker compose up -d --build       # solo si algún día hay servidor (hoy no se usa)
+docker compose up -d --build       # en contenedor (PUERTO=8502 si el 8501 está ocupado)
 ```
 
 ## Arquitectura
@@ -55,13 +55,13 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 - **Entrada libre.** El pronosticador escribe como siempre (Word, PDF, .txt o en pantalla); el formulario quedó solo como «Ajuste fino».
 - **Numeración**: temporal correlativo anual como el sistema viejo; olas con serie propia («AVISO DE OLAS N»), numeradas solas por área; las dos series vuelven a 1 el 1 de enero. Un aviso nuevo sin número toma el siguiente; «actualizar N» conserva el número.
 - **Olas**: solo las líneas WARNING. Áreas A–G del archivo = Mar del Plata, Bahía Blanca, Península Valdés, Golfo San Jorge, Patagonia Sur, Fin del Mundo, Malvinas (mapa de referencia del SMN). Zona 1–5, Weddell y Bellingshausen son subáreas antárticas fuera del boletín (destildadas por defecto).
-- **Inglés**: estilo de boletín marino, no literal (GUSTS FORCE 8, STRONG PRESSURE GRADIENT WILL CAUSE, TEMPORARY IMPROVEMENTS, SLEET, TSTM, FROM AFTERNOON, «RAIN AND TSTM»).
-- **Formato**: replica los boletines emitidos (renglones en blanco, encabezado partido). Errores del sistema viejo corregidos a propósito (fechas truncadas, «SOBRE» colgado, NIGTH, LUEGOPROB…).
+- **Inglés**: el vocabulario de lo emitido, aunque sea literal o tenga erratas (WITH GUST en avisos y WITH GUSTS en zonas, GUST WITH 8 INTENSITY, STRONG BARIC GRADIENT … WILL PROVOKE, SPELLS OF GOOD WEATHER, RAIN AND SNOW MIXTURE, STORMS, «RAIN STORMS», STARTING NIGTH, TOWARDS THE END OF THE PERIOD, NEXT). Se cambió el 30/11/2026: antes se usaba un inglés de boletín marino (GUSTS FORCE 8, SLEET, TSTM…), que se descartó.
+- **Formato**: idéntico a los boletines emitidos el 30/11/2026 12 UTC (`tests/ejemplos/modelo_WWST0*_301200.txt`, comprobado en `tests/test_modelo_301200.py`), porque los transmite otro programa: encabezados, renglones en blanco, espacios (también al final de renglón), separadores y nombres de zonas. Errores de contenido del sistema viejo siguen corregidos a propósito («SOBRE» colgado, NIGTH, LUEGOPROB…).
 - **Estadísticas**: CSV por año en `DATA_DIR/estadisticas/`, sin base de datos; la pestaña «Estadísticas» los resume entre fechas (`core/tablero.py`).
 - **Archivo**: se guardan solo los boletines finales (WWST01/02/03 + datos .json), nunca el borrador en texto claro (`almacen.NO_SE_GUARDA`).
 - **Vocabulario**: las formas nuevas (tablas de `reglas.py`, catálogo, `palabras_habilitadas.yaml`) las agrega el equipo de desarrollo, con test. Los pronosticadores solo consultan la lista desde la app.
 - **Ingreso**: login nativo de Streamlit con Microsoft y/o Google (`core/acceso.py`), activo solo si hay `.streamlit/secrets.toml`; acceso limitado por dominio/correo en `[acceso]`.
-- **Dónde corre**: no hay servidor del SMN ni está previsto por ahora. Corre en la máquina personal del desarrollador (`streamlit run`, datos en `./data`) y en Streamlit Cloud (repo personal `memarea6-test`, se actualiza con cada push a `master`; su `data/` se borra en cada reinicio, solo para pruebas). `Dockerfile` y `docker-compose.yml` quedan para un eventual servidor; no proponer pasos de despliegue en servidor.
+- **Dónde corre**: no hay servidor del SMN ni está previsto por ahora. Corre en la máquina personal del desarrollador (`streamlit run`, datos en `./data`) y en Streamlit Cloud (repo personal `memarea6-test`, se actualiza con cada push a `master`; su `data/` se borra en cada reinicio, solo para pruebas). También se puede correr en Docker en la misma máquina (`docker compose up -d --build`, usa `./data`); no proponer pasos de despliegue en un servidor del SMN.
 
 ## Documentación
 

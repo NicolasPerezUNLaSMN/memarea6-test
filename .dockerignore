@@ -4,3 +4,8 @@ tests/
 **/__pycache__
 **/.pytest_cache
 .streamlit/secrets.toml
+.venv/
+.git/
+.devcontainer/
+.claude/
+prueba_ia/
