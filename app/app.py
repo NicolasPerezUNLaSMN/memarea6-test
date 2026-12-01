@@ -16,7 +16,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from core import (acceso, almacen, catalogo, estadisticas, ia, interpretar, modelo, palabras, plantilla,  # noqa: E402
+from core import (acceso, almacen, catalogo, envio, estadisticas, ia, interpretar, modelo, palabras, plantilla,  # noqa: E402
                   registro, render, tablero, validar)
 
 ESTATICO = Path(__file__).resolve().parent / "static"
@@ -793,6 +793,22 @@ with tab_arch:
         if st.button("Abrir en el editor", help="Carga los datos de este boletín en «Boletín» y «Ajuste fino» "
                                                 "(por ejemplo, para corregirlo y volver a emitirlo)."):
             recargar(almacen.cargar(elegido))
+
+        with st.expander("Envío por FTP (en preparación: todavía no envía)"):
+            st.caption("Lo que se mandaría de este boletín a cada destino, con el nombre de archivo que espera "
+                       "cada servidor. Destinos en config/envio.yaml; no se conecta a ningún servidor.")
+            for d in envio.plan(envio.cargar(), elegido):
+                st.markdown(f"**{d['nombre']}** · `{d['usuario']}@{d['host']}:{d['puerto']}{d['ruta']}`"
+                            f"{' · modo pasivo' if d['pasivo'] else ''} · "
+                            + ("✅ listo" if d["listo"] else f"⏳ falta {len(d['faltan'])}"))
+                st.dataframe([{"Archivo": a["nombre"], "Sale de": a["origen"],
+                               "Tamaño": f"{len(a['datos']) / 1000:.1f} KB" if a["datos"] else "—",
+                               "Estado": "listo" if a["datos"] else a["motivo"]} for a in d["archivos"]],
+                             hide_index=True, width="stretch")
+                otros = [f for f in d["faltan"] if not any(f.startswith(a["nombre"]) for a in d["archivos"])]
+                if otros:
+                    st.caption(" · ".join(otros))
+            st.button("Enviar", disabled=True, help="Se habilita cuando se implemente el envío (core/envio.py).")
 
 # ======================================================================
 # ESTADÍSTICAS

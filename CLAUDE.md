@@ -38,6 +38,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/almacen.py` | Archivo de boletines finales (sin borradores) |
 | `app/core/acceso.py` | Ingreso con Microsoft/Google y quién puede entrar |
 | `app/core/palabras.py` | Palabras habilitadas (`config/palabras_habilitadas.yaml`) |
+| `app/core/envio.py` | Envío por FTP preparado: paquete y plan por destino (`config/envio.yaml`); el envío no está implementado |
 | `app/core/plantilla.py` | Template de Word para el borrador (renglones de ayuda con «»», que el intérprete ignora) |
 | `app/config/catalogo.yaml` | Todo el vocabulario, traducciones, zonas, estaciones NAVTEX, geometría del mapa |
 
@@ -71,5 +72,5 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 
 ## Pendiente
 
-- Envío por FTP a la web del SMN, INTRAMET y el envío internacional (enganche: `generar_salida()` en `app.py`; propuesta: `core/envio.py` + botón «Enviar»).
+- Envío por FTP (web pública www3, WMO/WIS wis1, INTRAMET): **preparado, sin implementar**. Destinos y archivos en `app/config/envio.yaml` (contraseñas en variables `ENVIO_*_CLAVE`, nunca en el repo); `core/envio.py` arma el paquete desde el archivo de boletines y el plan por destino (panel en «Archivo»); `enviar()` tiene la especificación y lanza NotImplementedError. Faltan: formato de navegae.htm, navegai.htm y los mapas HTML, archivos de INTRAMET, codificación/CRLF/SOH-ETX de WIS y las contraseñas (ver los PHP viejos transmitir_htm.php, transmitir_txt.php, ftpfunc.php). No implementar el envío sin pedido explícito.
 - Confirmar con pronóstico los puntos marcados `REVISAR` en `catalogo.yaml` (escala de viento, estaciones NAVTEX, redacción de avisos de olas, inglés).

@@ -1,0 +1,68 @@
+# =====================================================================
+# ENVÍO POR FTP (etapa siguiente; HOY NO SE ENVÍA NADA)
+#
+# Destinos tomados del mail de Diego Villca (sistema anterior: scripts
+# transmitir_htm.php, transmitir_txt.php y ftpfunc.php). La app arma el
+# paquete de cada destino y muestra qué falta (core/envio.py), pero no se
+# conecta a ningún servidor hasta que se implemente core/envio.enviar().
+#
+# Las CONTRASEÑAS no van acá ni en el repositorio: se leen de la variable
+# de entorno indicada en «clave_env» (en el .env, o en los secrets de
+# Streamlit). Hosts y usuarios son datos internos del SMN: el repositorio
+# tiene que ser privado.
+# =====================================================================
+
+# Archivos que se pueden enviar: nombre en el destino → de dónde sale.
+# «origen» = un texto del archivo de boletines (es, en, navtex) o una
+# salida que todavía no existe (html_*, PENDIENTE).
+archivos:
+  BOLETINNAV.txt:     {origen: es,      descripcion: "WWST01, castellano"}
+  BULLETINNAV.txt:    {origen: en,      descripcion: "WWST02, inglés"}
+  BULLETINNAVTEX.txt: {origen: navtex,  descripcion: "WWST03, NAVTEX"}
+  BOLNAVTEX.TXT:      {origen: navtex,  descripcion: "NAVTEX con otro nombre (REVISAR: ¿es el mismo archivo?)"}
+  navegae.htm:        {origen: html_es, descripcion: "Página web en castellano (PENDIENTE: falta el formato)"}
+  navegai.htm:        {origen: html_en, descripcion: "Página web en inglés (PENDIENTE: falta el formato)"}
+  pronostico_navegante_mapa.html:  {origen: html_mapa,  descripcion: "Mapa de avisos para la web (PENDIENTE)"}
+  pronostico_navegante_mapa2.html: {origen: html_mapa2, descripcion: "Segundo mapa para la web (PENDIENTE: ¿qué muestra?)"}
+
+# Valores por defecto de cada destino (un destino los puede cambiar).
+# null = usar los generales de la app (TXT_ENCODING / TXT_NEWLINE del .env).
+por_defecto:
+  puerto: 21
+  pasivo: true
+  codificacion: null        # REVISAR: ¿WIS pide latin-1 / ASCII?
+  fin_de_linea: null        # REVISAR: ¿WIS pide CRLF?
+  activo: false             # nada se envía mientras sea false
+
+destinos:
+  web:
+    nombre: "Web pública SMN"
+    host: "www3.smn.gob.ar"
+    ruta: "/var/www/htdocs/pronosticos/"
+    usuario: "interdpd"
+    clave_env: "ENVIO_WEB_CLAVE"
+    pasivo: true            # REVISAR: el mail no lo dice
+    archivos: [navegae.htm, navegai.htm, pronostico_navegante_mapa.html, pronostico_navegante_mapa2.html]
+    referencia: "transmitir_htm.php"
+
+  wis:
+    nombre: "WMO/WIS internacional"
+    host: "wis1.smn.gob.ar"
+    ruta: "/"
+    usuario: "crtba"
+    clave_env: "ENVIO_WIS_CLAVE"
+    pasivo: true            # REVISAR: el mail no lo dice
+    archivos: [BULLETINNAVTEX.txt, BULLETINNAV.txt, BOLETINNAV.txt]
+    referencia: "transmitir_txt.php"
+
+  intramet:
+    nombre: "Intranet SMN (INTRAMET)"
+    host: "intramet.smn.gob.ar"
+    ruta: "/"               # REVISAR: el mail no la dice
+    usuario: "navegante"
+    clave_env: "ENVIO_INTRAMET_CLAVE"
+    pasivo: true            # el mail dice «modo pasivo»
+    # REVISAR: el mail dice «varios (HTML y TXT)»; se pusieron todos hasta ver ftpfunc.php
+    archivos: [BOLETINNAV.txt, BULLETINNAV.txt, BULLETINNAVTEX.txt, BOLNAVTEX.TXT,
+               navegae.htm, navegai.htm, pronostico_navegante_mapa.html]
+    referencia: "ftpfunc.php"

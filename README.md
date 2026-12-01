@@ -264,6 +264,21 @@ Streamlit Cloud se carga en *Settings → Secrets* (con `redirect_uri =
 "https://<app>.streamlit.app/oauth2callback"`). Si algún día se usa Docker,
 tampoco entra en la imagen: se monta (descomentar la línea en `docker-compose.yml`).
 
+## Envío por FTP (preparado, todavía no envía)
+
+Los destinos del sistema anterior están en `app/config/envio.yaml`: la web
+pública (`navegae.htm`, `navegai.htm` y dos mapas HTML), WMO/WIS
+(`BULLETINNAVTEX.txt`, `BULLETINNAV.txt`, `BOLETINNAV.txt`) e INTRAMET. La
+pestaña «Archivo» → «Envío por FTP (en preparación)» muestra, para el boletín
+elegido, qué archivo iría a cada destino y qué falta. Lo enviado sale del
+archivo de boletines (lo emitido, con los retoques). Las contraseñas irán en
+variables de entorno (`ENVIO_WEB_CLAVE`, `ENVIO_WIS_CLAVE`,
+`ENVIO_INTRAMET_CLAVE`), nunca en el repositorio, y cada destino tiene
+`activo: false` hasta que se implemente `core/envio.enviar()`.
+
+Falta: el formato de los HTML, qué recibe exactamente INTRAMET, la
+codificación y el fin de línea que espera WIS, y las contraseñas.
+
 ## Probar la interpretación con borradores reales
 
 ```bash
