@@ -88,6 +88,10 @@ privada e invitar por correo desde *Share*.
   repositorio. El `.env` es opcional (ver `.env.example`). Arranca solo
   cuando se abre Docker (`restart: unless-stopped`). Después de cambiar el
   código hay que volver a construir (`--build`); el catálogo no.
+  Los logs del contenedor rotan solos (máximo 3 archivos de 10 MB). Cada
+  reconstrucción deja la imagen anterior: se borran con `docker image prune`.
+  Espacio en disco: unos 46 MB de datos por año (documento «meMareaVI —
+  Proyección de almacenamiento»).
   No conviene correr a la vez la app local y el contenedor: los dos escriben en
   `./data/` (numeración de avisos).
 
