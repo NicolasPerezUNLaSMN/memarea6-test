@@ -209,9 +209,10 @@ def _hhmm(dia, hh, mm=None):
 
 
 HORA_PATRONES = [
-    re.compile(r"\b(?P<pre>el|del|desde el|hasta el|hasta|a partir del?)\s+(?P<d>\d{1,2})\s*/\s*(?P<h>\d{2})(?P<m>\d{2})?(?!\d)"
+    # «el 01/15», «a partir del 01/1500», «a partir 01/15» (sin «del»)
+    re.compile(r"\b(?P<pre>el|del|desde el|hasta el|hasta|a partir(?: del?)?)\s+(?P<d>\d{1,2})\s*/\s*(?P<h>\d{2})(?P<m>\d{2})?(?!\d)"
                r"(?:\s*(?:z|utc|hs)\b)?"),
-    re.compile(r"\b(?P<pre>el|del|desde el|hasta el|hasta|a partir del?)\s+(?P<d>\d{1,2})\s+a\s+las?\s+(?P<h>\d{1,2})"
+    re.compile(r"\b(?P<pre>el|del|desde el|hasta el|hasta|a partir(?: del?)?)\s+(?P<d>\d{1,2})\s+a\s+las?\s+(?P<h>\d{1,2})"
                r"(?::(?P<m>\d{2}))?(?:\s*(?:hs|horas|utc|z)\b)?"),
     re.compile(r"\b(?P<pre>el|del|desde el|hasta el|hasta|a partir(?: del?)?)\s+(?P<d>\d{1,2})\s+(?P<h>\d{1,2})\s*z\b"),
     re.compile(r"(?P<pre>)\b(?P<d>\d{1,2})\s+(?P<h>\d{2})\s*z\b"),
@@ -461,7 +462,7 @@ def _fuerzas(texto):
             t = t[:m.start()] + " " * (m.end() - m.start()) + t[m.end():]
     out = [c for _, c in sorted(encontrados)]
     for n in re.findall(r"\b(\d{1,2})\s*/\s*(\d{1,2})\b|\bfuerza\s+(\d{1,2})\b", sin_horas(texto)):
-        out += [x for x in n if x]
+        out += [x for x in n if x and int(x) <= 12]       # «01/15» que no se leyó como hora no es fuerza 15
     return out
 
 
@@ -849,6 +850,11 @@ NUEVO_SISTEMA = re.compile(r"\b(?:anticiclon|depresion|depre|ciclogenesis|fuerte
 ATADO_AL_ANTERIOR = re.compile(r"\b(?:extiende|extendiendo|asocia\w*|con|un|una|y|de|del|el|al|en|su|sus|navtex)\s*$")
 
 
+# Sistema ubicado en una zona: lo que sigue a «en»/«sobre», hasta el movimiento o la evolución
+ZONA_SIN = re.compile(r"\b(?:en|sobre)\s+(.+?)(?=\s*(?:[,.]|\bmov\b|\bse mueve\b|\bmoviendose\b|\bse desplaza|"
+                      r"\bsin\b|\bse (?:debilita|intensifica|profundiza|rellena)\b|\bnc\b|$))")
+
+
 def separar_sistemas(linea: str) -> list[str]:
     """Corta un renglón con varios sistemas seguidos en un renglón por sistema."""
     cortes = [0]
@@ -890,7 +896,7 @@ def _posiciones_y_final(texto):
     return ini, fin, hs[0][2] if hs else ""
 
 
-def sinopsis(lineas, dudas):
+def sinopsis(lineas, dudas, alias_todos=()):
     lineas = [p for l in lineas for p in separar_sistemas(l)]
     bloques = []
     for l in lineas:
@@ -923,6 +929,9 @@ def sinopsis(lineas, dudas):
             s["pos"], _ = _area_coords(principal)
         else:
             s["pos"], s["exp_pos"], s["exp_hora"] = _posiciones_y_final(principal)
+        if not s["pos"] and alias_todos:      # «FRENTE FRIO EN AREA PASAJE DE DRAKE MOV E»: posición = zona
+            m = ZONA_SIN.search(principal)
+            s["zonas"] = zonas_mencionadas(m.group(1), alias_todos) if m else []
         if tipo == "CICLOGENESIS" and not s["exp_pos"]:
             s["pos"], s["exp_pos"] = "", s["pos"]
         if len(partes) > 1:
@@ -1049,7 +1058,7 @@ def interpretar(cat: dict, texto: str) -> dict:
                               "parte del área corresponde."})
             zonas.append(z)
 
-    sistemas = sinopsis(sec["sinopsis"], dudas)
+    sistemas = sinopsis(sec["sinopsis"], dudas, alias_todos)
     lista_avisos = avisos(sec["avisos"], alias_todos, dudas)
     marcar_navtex(sistemas, lista_avisos, sec["navtex"], dudas)
     return {"avisos": lista_avisos, "sinopsis": sistemas,

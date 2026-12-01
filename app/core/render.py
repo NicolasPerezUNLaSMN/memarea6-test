@@ -169,15 +169,36 @@ def linea_subzona(cat, b, zona, sz, dividida, lang, continuacion=False):
     return f"{etiqueta}: {cuerpo}"
 
 
-def lineas_grupo(cat, b, grupo, lang):
+def bloques_grupo(cat, b, grupo, lang) -> list[list[str]]:
+    """Un bloque de renglones por zona incluida (las partes de una zona dividida van juntas)."""
     out = []
     for z in cat["zonas"][grupo]:
         zd = b["zonas"].get(z["id"])
         if not zd or not zd.get("incluir"):
             continue
         dividida = len(zd["subzonas"]) > 1
-        out += [linea_subzona(cat, b, z, sz, dividida, lang, continuacion=i > 0) for i, sz in enumerate(zd["subzonas"])]
+        out.append([linea_subzona(cat, b, z, sz, dividida, lang, continuacion=i > 0)
+                    for i, sz in enumerate(zd["subzonas"])])
     return out
+
+
+def intercalar(bloques: list[list[str]], blancos: int) -> list[str]:
+    """Une bloques de renglones dejando `blancos` renglones en blanco entre uno y otro."""
+    out = []
+    for i, bloque in enumerate(bloques):
+        out += ([""] * blancos if i else []) + bloque
+    return out
+
+
+def avisos_visibles(cat, b) -> list[dict]:
+    """Avisos de temporal que van al texto: los cesados no se escriben (siguen en los datos para la numeración)."""
+    if cat["avisos"].get("mostrar_ceses", False):
+        return list(b["avisos"])
+    return [a for a in b["avisos"] if a.get("estado") != "cese"]
+
+
+def lineas_grupo(cat, b, grupo, lang):
+    return [l for bloque in bloques_grupo(cat, b, grupo, lang) for l in bloque]
 
 
 # ------------------------------------------------------------------ avisos
@@ -219,7 +240,14 @@ def linea_sistema(cat, s, lang):
     pos = normalizar(s.get("pos", ""))
     if pos and t.get("prefijo_pos"):
         pos = f"{t['prefijo_pos'][lang]} {pos}"
-    partes = [t[lang].format(p=s.get("presion", "").strip(), pos=pos), s.get("mov", ""), *s.get("evol", [])]
+    zonas_cat = {z["id"]: z for z in todas_las_zonas(cat)}
+    zonas = [zonas_cat[z] for z in s.get("zonas") or [] if z in zonas_cat]
+    if zonas and not pos and s["tipo"] in sc.get("en_zona", {}):     # «CFNT EN AREA PASAJE DE DRAKE …»
+        nombres = " ".join(z.get(f"aviso_{lang}", z[lang]) for z in zonas)
+        base = sc["en_zona"][s["tipo"]][lang].format(p=s.get("presion", "").strip(), z=nombres)
+    else:
+        base = t[lang].format(p=s.get("presion", "").strip(), pos=pos)
+    partes = [base, s.get("mov", ""), *s.get("evol", [])]
     if s.get("exp_pos", "").strip() or s.get("exp_hora", "").strip():
         partes.append(sc["esperado"][lang].format(pos=normalizar(s.get("exp_pos", "")), h=s.get("exp_hora", "").strip()))
     if s.get("ext_tipo"):
@@ -337,9 +365,10 @@ def generar(cat: dict, b: dict, lang: str) -> str:
     control = enc.get("caracteres_control", False)
     L = (["\x01"] if control else []) + [f"{e['id']} {t['id']}", *e["lineas_fijas_1"], linea_fecha, *e["lineas_fijas_2"]]
 
-    if b["avisos"]:
+    avisos = avisos_visibles(cat, b)
+    if avisos:
         L.append(e["parte1_con_avisos"])
-        L += [linea_aviso(cat, b, a, lang) for a in b["avisos"]]
+        L += [linea_aviso(cat, b, a, lang) for a in avisos]
     else:
         L += e["parte1_sin_avisos"]
     L += lineas_olas(cat, b, lang)
@@ -350,12 +379,15 @@ def generar(cat: dict, b: dict, lang: str) -> str:
         if enc.get("hielos_tal_cual"):
             L += hielos_tal_cual(cat, b["hielos"], lang)
         L.append(hielos(cat, b["hielos"], lang))
-    L += [linea_sistema(cat, s, lang) for s in b["sinopsis"]]
+        if b["sinopsis"]:
+            L += blanco("despues_hielos")
+    L += intercalar([[linea_sistema(cat, s, lang)] for s in b["sinopsis"]], len(blanco("entre_sistemas")))
 
     L += blanco("antes_parte3")
     L.append(e["parte3"].format(ini=t["ini"], fin=t["fin_hora"], fecha_fin=fecha_fin))
-    costeras = lineas_grupo(cat, b, "costeras", lang)
-    oceanicas = lineas_grupo(cat, b, "oceanicas", lang)
+    entre_zonas = len(blanco("entre_zonas"))
+    costeras = intercalar(bloques_grupo(cat, b, "costeras", lang), entre_zonas)
+    oceanicas = intercalar(bloques_grupo(cat, b, "oceanicas", lang), entre_zonas)
     if costeras:
         L += [e["costas"], *costeras]
     if oceanicas:
@@ -400,7 +432,7 @@ def generar_navtex(cat: dict, b: dict) -> str:
          nc["fecha"].format(mes=MESES_EN[em.month - 1], dia=em.day, hora=f"{em:%H:%M}"), *nc["lineas_fijas"]]
     L += [""] * extra.get("despues_encabezado", 0)
 
-    avisos = [a for a in b["avisos"] if a.get("navtex")]
+    avisos = [a for a in avisos_visibles(cat, b) if a.get("navtex")]
     L += [nc["avisos_titulo"], *(linea_aviso(cat, b, a, "en") for a in avisos)] if avisos else [nc["sin_avisos"]]
     L += [""] * extra.get("despues_avisos", 0)
 

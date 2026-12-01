@@ -474,6 +474,10 @@ def ui_sinopsis():
                         t_in("Posición final del frente", s, "ext_exp_pos", K(sid, "eep"), placeholder="38S 44W 48S 24W")
                     with c[1]:
                         t_in("El (DD/HHMM) ", s, "ext_exp_hora", K(sid, "eeh"), placeholder="02/1200")
+            if not s.get("pos", "").strip():
+                multi("Zonas (si no hay posición)", list(ZONAS), s, "zonas", K(sid, "zonas"),
+                      fmt=lambda z: ZONAS[z]["es"], help="«FRENTE FRIO EN AREA PASAJE DE DRAKE»: el sistema se ubica "
+                      "en zonas del METAREA en vez de coordenadas.")
             vista_previa(lambda lang: render.linea_sistema(CAT, s, lang))
     if st.button("➕ Agregar sistema"):
         B["sinopsis"].append(modelo.nuevo_sistema())

@@ -51,7 +51,7 @@ secciones:
       - {escribe: "cambiando / rotando horario · H", significa: "VEER"}
       - {escribe: "cambiando a … (sin sentido)", significa: "VEER, y queda como duda para revisar"}
       - {escribe: "temporariamente · temporalmente", significa: "TEMPO"}
-      - {escribe: "el 27/15Z · el 2800Z · el 27 a las 15", significa: "EL 27/1500 · EL 28/0000"}
+      - {escribe: "el 27/15Z · el 2800Z · el 27 a las 15 · a partir 01/15", significa: "EL 27/1500 · EL 28/0000 · EL 01/1500"}
 
   - titulo: Visibilidad
     filas:
@@ -115,13 +115,14 @@ secciones:
       - {escribe: "se intensifica · se debilita · se profundiza · se rellena · sin cambios", significa: "INTSF · WKN · DPN · FLN · NC"}
       - {escribe: "sin pos final · SPF · con pos final · CPF", significa: "Con o sin posición esperada (EXP)"}
       - {escribe: "32-45 · 53/38 · 32S 45W · 5338", significa: "32S 45W (latitud S, longitud W)"}
+      - {escribe: "en / sobre + zona (frente frío en área pasaje de Drake, depresión sobre Malvinas)", significa: "CFNT EN AREA PASAJE DE DRAKE (…) · DEPRESION … EN COSTA DE ISLAS MALVINAS"}
 
   - titulo: Avisos de temporal
     filas:
       - {escribe: "489: … · aviso 489 …", significa: "Aviso con número"}
       - {escribe: "nuevo: … · aviso nuevo", significa: "Aviso nuevo: toma el número siguiente"}
       - {escribe: "actualiza · se actualiza · sigue vigente · se mantiene · continúa · ratifica · renueva", significa: "Actualización (conserva el número)"}
-      - {escribe: "cese · cesa", significa: "CESE"}
+      - {escribe: "cese · cesa", significa: "No se escribe en el boletín (queda para la numeración)"}
       - {escribe: "fuera · afuera", significa: "FUERA DEL AREA"}
       - {escribe: "provoca · provocará", significa: "PROVOCA · PROVOCARA"}
       - {escribe: "en 35-40S 20-30W · entre … · nombre de la zona", significa: "Área afectada"}

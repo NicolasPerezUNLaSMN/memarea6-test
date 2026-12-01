@@ -201,7 +201,11 @@ están en `tests/ejemplos/modelo_WWST0*_301200.txt` y
 reproduzca (solo admite las diferencias de vocabulario listadas ahí).
 
 - **WWST01 y WWST02**: encabezado de varias líneas, dos renglones en blanco
-  antes de la 2.ª y la 3.ª parte y uno antes de «AREAS OCEANICAS». Antes del
+  antes de la 2.ª y la 3.ª parte y uno antes de «AREAS OCEANICAS». Además
+  (pedido del 01/12, para que se lea mejor), un renglón en blanco después de
+  los hielos, entre los sistemas de la sinopsis y entre las zonas.
+  Los avisos cesados no se escriben; si no queda ninguno, «1 PARTE / NO HAY
+  AVISOS» y «PART 1 / NO WARNINGS» (en el NAVTEX, «NO WARNINGS»). Antes del
   pie, un renglón en blanco en castellano y ninguno en inglés. La fecha final
   de validez va sin cero adelante en el día («1-12-2026», «2026-12-1»). En una
   zona dividida, solo el primer renglón lleva el nombre; los demás arrancan con

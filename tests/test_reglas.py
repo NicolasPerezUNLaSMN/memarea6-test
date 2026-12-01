@@ -25,8 +25,9 @@ def test_24_7_igual_a_lo_esperado():
 
 def test_01_7_avisos_copias_y_sinopsis():
     b, dudas, es = boletin("navegante_01-07.docx", "2026-07-01")
+    assert any(a["numero"] == "298" and a["estado"] == "cese" for a in b["avisos"])   # queda en los datos…
+    assert "AVISO 298" not in es                                                       # …pero no se escribe
     for linea in [
-        "AVISO 298: CESE",
         "AVISO 300: FUERA DEL AREA",
         "AVISO 302: DEPRESION 997HPA 52S 43W PROVOCA VIENTO FUERZA 8 DEL SECTOR W CON RAFAGAS ENTRE 45S-50S 40W-30W HASTA EL 01/1800",
         "DEPRESION 997HPA 52S 43W MOV SE WKN EXP 57S 21W EL 02/1200 EXTIENDE CFNT EN 48S 42W 41S 51W 36S 62W MOV E "

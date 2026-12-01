@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from core import catalogo, modelo, render, validar
-from ayudas import C, COND, F, RESTO, SZ, V, W
+from ayudas import C, COND, F, RESTO, SZ, V, W, con_espaciado
 
 CAT = catalogo.cargar()
 EJ = Path(__file__).parent / "ejemplos"
@@ -61,7 +61,7 @@ def leer(nombre, correcciones):
     for viejo, nuevo in correcciones:
         assert viejo in txt, viejo
         txt = txt.replace(viejo, nuevo)
-    es, en = al_formato_30_11(txt).split("%\n\n")
+    es, en = map(con_espaciado, al_formato_30_11(txt).split("%\n\n"))
     return es, en
 
 

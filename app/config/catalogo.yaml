@@ -44,6 +44,12 @@ encabezado:
     antes_parte3: 2
     antes_oceanicas: 1
     antes_pie: {es: 1, en: 0}
+    # Pedido del 01/12/2026, para que no quede un bloque ilegible: después de
+    # los hielos, entre sistemas de la sinopsis y entre zonas (las partes de
+    # una zona dividida quedan juntas).
+    despues_hielos: 1
+    entre_sistemas: 1
+    entre_zonas: 1
   # Zona dividida: el primer renglón lleva el nombre de la zona; los demás
   # arrancan con este prefijo y solo la parte («␣RESTO DEL AREA: …»).
   prefijo_continuacion: " "
@@ -213,6 +219,9 @@ visibilidad:
 # AVISOS DE TEMPORAL
 # ---------------------------------------------------------------------
 avisos:
+  # Un aviso cesado no se escribe en el boletín (queda en los datos para la
+  # numeración y las estadísticas). Si no queda ninguno: «NO HAY AVISOS» / «NO WARNINGS».
+  mostrar_ceses: false
   causas:
     GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {d}", en: "STRONG BARIC GRADIENT {d}"}
     CFNT:         {ui: "Frente frío (posición)", es: "FRENTE FRIO LINEA {d}", en: "COLD FRONT AT {d}"}
@@ -333,6 +342,20 @@ sinopsis:
     GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {pos}", en: "STRONG BARIC GRADIENT {pos}", prefijo_pos: {es: "ENTRE", en: "BETWEEN"}, posicion_libre: true}  # REVISAR
   movimientos: ["", "MOV N", "MOV NE", "MOV E", "MOV SE", "MOV S", "MOV SW", "MOV W", "MOV NW", "STNR", "QSTNR"]
   evoluciones: ["DPN", "WKN", "INTSF", "FLN", "BLDN", "NC"]
+  # Sistema ubicado en zonas del METAREA en vez de coordenadas
+  # («FRENTE FRIO EN AREA PASAJE DE DRAKE MOV E»). {z} = nombres de las zonas
+  # como en los avisos. REVISAR: redacción (no hay ejemplos emitidos).
+  en_zona:
+    DEPRESION:    {es: "DEPRESION {p}HPA EN {z}", en: "LOW {p}HPA IN {z}"}
+    ANTICICLON:   {es: "ANTICICLON {p}HPA EN {z}", en: "HIGH {p}HPA IN {z}"}
+    CFNT:         {es: "CFNT EN {z}", en: "CFNT IN {z}"}
+    WFNT:         {es: "WFNT EN {z}", en: "WFNT IN {z}"}
+    OFNT:         {es: "OFNT EN {z}", en: "OFNT IN {z}"}
+    ESTACIONARIO: {es: "FRENTE ESTACIONARIO EN {z}", en: "STATIONARY FRONT IN {z}"}
+    VAGUADA:      {es: "VAGUADA EN {z}", en: "TROUGH IN {z}"}
+    CUNA:         {es: "EJE DE CUÑA EN {z}", en: "RIDGE IN {z}"}
+    CICLOGENESIS: {es: "CICLOGENESIS EN {z}", en: "CYCLOGENESIS IN {z}"}
+    GRADIENTE:    {es: "FUERTE GRADIENTE BARICO EN {z}", en: "STRONG BARIC GRADIENT IN {z}"}
   esperado: {es: "EXP {pos} EL {h}", en: "EXP {pos} BY {h}"}
   extiende: {es: "EXTIENDE {f} EN {pos}", en: "EXTENDS {f} AT {pos}"}
   frentes_extiende:

@@ -37,3 +37,42 @@ def COND(*pares):
 
 
 RESTO = {"tipo": "resto", "conds": []}
+
+
+def con_espaciado(txt):
+    """Aplica a un boletín emitido (WWST01/02) el espaciado pedido el 01/12/2026.
+
+    Un renglón en blanco después de los hielos, entre los sistemas de la
+    sinopsis y entre las zonas (las partes de una zona dividida, que arrancan
+    con espacio, quedan pegadas a su zona).
+    """
+    import re
+    L = txt.split("\n")
+    out, seccion = [], None
+    for i, l in enumerate(L):
+        if re.match(r"^(2 PARTE|PART 2) ", l):
+            seccion, previo = "sinopsis", "titulo"
+        elif re.match(r"^(3 PARTE|PART 3) ", l):
+            seccion = None
+        elif l in ("ZONAS COSTERAS:", "AREAS OCEANICAS:", "COASTAL AREAS:", "OCEANIC AREAS:"):
+            seccion, previo = "zonas", "titulo"
+        elif not l or l.startswith("-----"):
+            seccion = None
+        elif seccion == "sinopsis":
+            hielo_linea = bool(re.match(r"^\d{6} UTC ", l))
+            es_sistema = previo in ("sistema", "hielos_fin") or (previo == "titulo" and not _parece_hielo(L, i))
+            if es_sistema and previo != "titulo":
+                out.append("")
+            previo = "hielos_fin" if hielo_linea else ("sistema" if es_sistema else "hielos")
+        elif seccion == "zonas":
+            if previo != "titulo" and not l.startswith(" "):
+                out.append("")
+            previo = "zona"
+        out.append(l)
+    return "\n".join(out)
+
+
+def _parece_hielo(L, i):
+    """¿El renglón i (primero de la parte 2) es el comienzo del informe de hielos?"""
+    import re
+    return bool(re.match(r"^(INFORME DE HIELOS|SEA ICE AND ICEBERGS REPORT|\d{6} UTC )", L[i]))

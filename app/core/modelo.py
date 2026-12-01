@@ -44,7 +44,7 @@ def nuevo_aviso() -> dict:
 def nuevo_sistema() -> dict:
     return {"id": nid(), "tipo": "DEPRESION", "presion": "", "pos": "", "mov": "", "evol": [],
             "exp_pos": "", "exp_hora": "", "ext_tipo": "", "ext_pos": "", "ext_mov": "",
-            "ext_exp_pos": "", "ext_exp_hora": "", "navtex": False}
+            "ext_exp_pos": "", "ext_exp_hora": "", "navtex": False, "zonas": []}
 
 
 def proxima_corrida(ahora: dt.datetime | None = None) -> tuple[dt.date, str]:
