@@ -66,7 +66,8 @@ def leer_archivo(datos: bytes, nombre: str) -> str:
         for p in doc.paragraphs:
             texto = p.text
             # lo resaltado se marca como NAVTEX (salvo la nota que explica el color)
-            if texto.strip() and _resaltado(p) and "navtex" not in texto.lower():
+            # (los renglones de ayuda del template, «» …», tienen un ejemplo resaltado y se ignoran)
+            if texto.strip() and not texto.strip().startswith("»") and _resaltado(p) and "navtex" not in texto.lower():
                 texto = "NAVTEX " + texto
             lineas.append(texto)
         for tabla in doc.tables:

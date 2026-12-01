@@ -117,6 +117,18 @@ secciones:
       - {escribe: "32-45 · 53/38 · 32S 45W · 5338", significa: "32S 45W (latitud S, longitud W)"}
       - {escribe: "en / sobre + zona (frente frío en área pasaje de Drake, depresión sobre Malvinas)", significa: "CFNT EN AREA PASAJE DE DRAKE (…) · DEPRESION … EN COSTA DE ISLAS MALVINAS"}
 
+  - titulo: NAVTEX
+    nota: >-
+      Al NAVTEX (WWST03) van solo los avisos de temporal y los sistemas de la sinopsis
+      que se marquen; el pronóstico por estación sale siempre de las costas. Lo que no
+      se marca no va. Después de generar, la app muestra arriba del resultado qué quedó
+      marcado, y en la pestaña «WWST03 · NAVTEX» se puede tildar o destildar a mano.
+    filas:
+      - {escribe: "Resaltar el renglón con el marcador de Word (cualquier color)", significa: "Va al NAVTEX (alcanza con resaltar una parte del renglón)"}
+      - {escribe: "Cambiar el color de la letra", significa: "NO alcanza: no se toma como NAVTEX"}
+      - {escribe: "NAVTEX al principio o al final del renglón · (NAVTEX)", significa: "Va al NAVTEX (ej.: «NAVTEX DEP 998 EN 53/36 …»)"}
+      - {escribe: "Sección «NAVTEX:» al final con el aviso o el sistema (AVISO 494 · DEPRESION 998)", significa: "Va al NAVTEX"}
+
   - titulo: Avisos de temporal
     filas:
       - {escribe: "489: … · aviso 489 …", significa: "Aviso con número"}

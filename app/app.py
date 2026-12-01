@@ -325,6 +325,14 @@ with tab_bol:
                 with st.expander(f"Otras advertencias ({len(advertencias)})", expanded=not errores):
                     st.markdown("\n".join(f"- {a}" for a in advertencias))
 
+            al_navtex = render.que_va_al_navtex(CAT, B)
+            ayuda_navtex = ("Se marca en el borrador resaltando el renglón con el marcador de Word o escribiendo "
+                            "NAVTEX en el renglón (el color de letra no alcanza). Se cambia en la pestaña «WWST03 · NAVTEX».")
+            if al_navtex:
+                st.info("📡 **Van al NAVTEX:** " + " · ".join(al_navtex), icon=None)
+            else:
+                st.warning("📡 **Nada marcado para el NAVTEX.** Va solo el pronóstico de las estaciones. " + ayuda_navtex)
+
             nombres = render.nombre_archivos(B)
             t_es, t_en, t_nav, t_mapa = st.tabs(["WWST01 · castellano", "WWST02 · inglés", "WWST03 · NAVTEX", "Mapa"])
             es = t_es.text_area("castellano", ss.salida["es"], height=520, key=f"out_es_{ss.gen}",

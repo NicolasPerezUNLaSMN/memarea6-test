@@ -422,6 +422,16 @@ def textos_libres(b: dict) -> list[str]:
 
 
 # ------------------------------------------------------------------ NAVTEX
+def que_va_al_navtex(cat: dict, b: dict) -> list[str]:
+    """Resumen para mostrar: avisos y sistemas marcados para el NAVTEX (sin los avisos cesados)."""
+    out = [f"Aviso {a['numero'] or '(sin número)'}" for a in avisos_visibles(cat, b) if a.get("navtex")]
+    for s in b["sinopsis"]:
+        if s.get("navtex"):
+            linea = linea_sistema(cat, s, "es")
+            out.append(linea if len(linea) <= 45 else linea[:44].rsplit(" ", 1)[0] + " …")
+    return out
+
+
 def generar_navtex(cat: dict, b: dict) -> str:
     """Boletín para estaciones NAVTEX (WWST03), en inglés, con el formato del catálogo."""
     nc = cat["navtex"]

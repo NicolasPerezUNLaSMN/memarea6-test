@@ -100,3 +100,27 @@ def test_template_completado_se_interpreta_sin_dudas():
     assert [a["navtex"] for a in b["avisos"]] == [True]
     assert [(s["tipo"], s["navtex"]) for s in b["sinopsis"]] == [("DEPRESION", True), ("ANTICICLON", False),
                                                                   ("CFNT", False)]
+
+
+def test_ayuda_navtex_con_ejemplo_resaltado_que_no_se_interpreta():
+    doc = docx.Document(io.BytesIO(plantilla.generar(CAT)))
+    resaltados = [p.text for p in doc.paragraphs if interpretar._resaltado(p)]
+    assert len(resaltados) == 1 and resaltados[0].startswith("» Ej. que va al NAVTEX (resaltado")
+    assert any("MARCADOR" in p.text and "NO alcanza" in p.text for p in doc.paragraphs)
+    assert "NAVTEX »" not in leer(plantilla.generar(CAT))           # la ayuda no se marca como NAVTEX
+
+
+def test_formas_de_marcar_navtex():
+    texto = ("AVISOS:\n494: FGB PROVOCA T SECTOR S CON R EN AREA DRAKE (NAVTEX)\n"
+             "495: FGB PROVOCA T SECTOR W CON R EN AREA SUDOESTE\n496: FGB PROVOCA T SECTOR N CON R EN AREA NORTE\n\n"
+             "SINOPSIS:\nNAVTEX DEP 998 EN 53/36 SE MUEVE AL E\nANTICICLON 1020 EN 38/40 SE MUEVE AL E\n"
+             "VAGUADA EN 40/50 45/55 SE MUEVE AL E\n\nNAVTEX\nAVISO 496\nVAGUADA\n")
+    datos = reglas.interpretar(CAT, texto)
+    b, _ = interpretar.a_boletin(CAT, datos, {"fecha": "2026-11-30", "corrida": "12", "hielos": ""})
+    assert [(a["numero"], a["navtex"]) for a in b["avisos"]] == [("494", True), ("495", False), ("496", True)]
+    assert [(s["tipo"], s["navtex"]) for s in b["sinopsis"]] == [("DEPRESION", True), ("ANTICICLON", False),
+                                                                  ("VAGUADA", True)]
+    assert render.que_va_al_navtex(CAT, b) == ["Aviso 494", "Aviso 496", "DEPRESION 998HPA 53S 36W MOV E",
+                                               "VAGUADA LINEA 40S 50W 45S 55W MOV E"]
+    b["avisos"][0]["estado"] = "cese"                                # un cese no se anuncia como NAVTEX
+    assert "Aviso 494" not in render.que_va_al_navtex(CAT, b)
