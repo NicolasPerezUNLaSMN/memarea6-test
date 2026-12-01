@@ -16,7 +16,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from core import (acceso, almacen, catalogo, estadisticas, ia, interpretar, modelo, palabras,  # noqa: E402
+from core import (acceso, almacen, catalogo, estadisticas, ia, interpretar, modelo, palabras, plantilla,  # noqa: E402
                   registro, render, tablero, validar)
 
 ESTATICO = Path(__file__).resolve().parent / "static"
@@ -214,7 +214,12 @@ with tab_bol:
     izq, der = st.columns([1, 1.15], gap="large")
 
     with izq:
-        st.subheader("Texto del pronóstico")
+        c_tit, c_tpl = st.columns([3, 2], vertical_alignment="bottom")
+        c_tit.subheader("Texto del pronóstico")
+        c_tpl.download_button("⬇ Template en Word", plantilla.generar(CAT), file_name="borrador_navegantes_METAREA6.docx",
+                              mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                              width="stretch", help="Borrador con las secciones y las zonas ya escritas, en el orden "
+                              "que mejor entiende la app. Se completa a la derecha de cada zona y se arrastra acá.")
         archivo = st.file_uploader("Arrastrá el Word, PDF o .txt, o escribí directamente abajo",
                                    type=["docx", "pdf", "txt"], key="archivo")
         if archivo is not None and archivo.file_id != ss.archivo_id:

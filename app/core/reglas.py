@@ -293,7 +293,7 @@ def separar_secciones(texto: str) -> dict[str, list[str]]:
     actual = None
     for linea in texto.splitlines():
         l = linea.strip().strip("-•·").strip()
-        if not l:
+        if not l or l.startswith("»"):        # «»»: renglón de ayuda del template de Word
             continue
         cabecera = re.sub(r"^\d\s*[.)]?\s*", lambda m: m.group(0) if "parte" in l[:10] else "", l).rstrip(" :.;")
         cabecera = re.sub(r"\s+", " ", cabecera)

@@ -224,7 +224,13 @@ control SOH/ETX que agregaba el sistema anterior están desactivados
 
 1. Elegir fecha y corrida en la barra lateral (o **Partir del último
    boletín**, que trae los datos anteriores a «Ajuste fino» y avanza la corrida).
-2. Arrastrar el Word o escribir el texto, y pegar el bloque de hielos.
+2. Arrastrar el Word o escribir el texto, y pegar el bloque de hielos. Se
+   recomienda escribir el borrador en el **template de Word** (botón «⬇ Template
+   en Word» en la pestaña «Boletín»): trae las secciones y todas las zonas ya
+   escritas en el orden que mejor entiende la app; se completa a la derecha de
+   cada zona, lo del NAVTEX se resalta con color, y los renglones de ayuda
+   (los que empiezan con «»») se ignoran. Se arma desde el catálogo
+   (`core/plantilla.py`), así que los nombres de las zonas siempre están al día.
 3. **Interpretar y generar**. Revisar dudas y controles, y descargar.
 
 Solo se guardan los boletines finales (generados sin errores), en

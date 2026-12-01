@@ -38,6 +38,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/almacen.py` | Archivo de boletines finales (sin borradores) |
 | `app/core/acceso.py` | Ingreso con Microsoft/Google y quién puede entrar |
 | `app/core/palabras.py` | Palabras habilitadas (`config/palabras_habilitadas.yaml`) |
+| `app/core/plantilla.py` | Template de Word para el borrador (renglones de ayuda con «»», que el intérprete ignora) |
 | `app/config/catalogo.yaml` | Todo el vocabulario, traducciones, zonas, estaciones NAVTEX, geometría del mapa |
 
 ## Reglas del proyecto
