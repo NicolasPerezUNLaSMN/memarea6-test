@@ -238,6 +238,11 @@ avisos:
     futuro:   {ui: "Provocará", es: "PROVOCARA", en: "WILL PROVOKE"}
     presente: {ui: "Provoca",   es: "PROVOCA",   en: "PROVOKES"}
   viento: {es: "VIENTO FUERZA {f} DEL {dir}", en: "WINDS FORCE {f} FROM {dir}"}
+  # Sin dirección: una depresión da temporal de todas las direcciones (pedido del 02/12/2026).
+  # Si el pronosticador escribió «alrededor de la misma», va como en el sistema anterior
+  # (dir = ALREDEDOR; navegae/navegai del 02/12/2026); si no dijo nada, sin dirección.
+  viento_sin_dir: {es: "VIENTO FUERZA {f}", en: "WINDS FORCE {f}"}
+  viento_alrededor: {ui: "Alrededor de la misma", es: "VIENTO FUERZA {f} ALREDEDOR DE LA MISMA", en: "WINDS FORCE {f} AROUND ITSELF"}
   rafagas: {es: "CON RAFAGAS", en: "WITH GUST"}       # así en los avisos emitidos (en las zonas, «WITH GUSTS»)
   en_zonas: {es: "EN {z}", en: "IN {z}"}
   entre: {es: "ENTRE {c}", en: "BETWEEN {c}"}

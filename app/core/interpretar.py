@@ -126,7 +126,7 @@ def _esquema(cat: dict) -> dict:
                "detalle": S(description="Presión y/o posición de la causa, ej. '997HPA 52S 43W'; texto si causa=OTRA"),
                "detalle_en": S(description="Traducción si causa=OTRA; si no, vacío"),
                "verbo": E(cat["avisos"]["verbo"]), "fuerza": E(["TEMPORAL", "TEMPORAL_FUERTE", "TEMPORAL_MUY_FUERTE", "8", "9", "10", "11", "12"]),
-               "dir": E(dirs), "rafagas": {"type": "boolean"}, "zonas": A(E(zonas)),
+               "dir": E([*dirs, "ALREDEDOR"]), "rafagas": {"type": "boolean"}, "zonas": A(E(zonas)),
                "coords": S(description="ej. 45S-50S 30W-40W, o vacío"),
                "desde": S(description="DD/HHMM o vacío"), "hasta": S(description="DD/HHMM o vacío"),
                "navtex": {"type": "boolean"}})

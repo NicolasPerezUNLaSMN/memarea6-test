@@ -417,7 +417,8 @@ def ui_avisos():
             with c[0]:
                 sel("Fuerza", ["8", "9", "10", "11", "12"], a, "fuerza", K(aid, "f"))
             with c[1]:
-                sel("Dirección", [""] + DIRS, a, "dir", K(aid, "dir"))
+                sel("Dirección", ["", "ALREDEDOR"] + DIRS, a, "dir", K(aid, "dir"),
+                    fmt=lambda x: {"": "— (sin dirección)", "ALREDEDOR": ac["viento_alrededor"]["ui"]}.get(x, x))
             with c[2]:
                 st.write("")
                 chk("Con ráfagas", a, "rafagas", K(aid, "raf"))

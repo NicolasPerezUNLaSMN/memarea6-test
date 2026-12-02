@@ -119,8 +119,6 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
             err.append(f"{d}: falta la posición de la causa.")
         if a["causa"] in ("DEPRESION", "OTRA") and not a["detalle"].strip():
             err.append(f"{d}: falta el detalle de la causa.")
-        if not a["dir"]:
-            err.append(f"{d}: falta la dirección del viento.")
         if not a["zonas"] and not a["coords"].strip():
             err.append(f"{d}: indicá las zonas afectadas o las coordenadas.")
         for campo in ("desde", "hasta"):

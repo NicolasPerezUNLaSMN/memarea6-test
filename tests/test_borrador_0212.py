@@ -50,3 +50,29 @@ def test_probabilidades_y_erratas():
     assert "COSTA DE ISLAS MALVINAS: SW 7 CON RAFAGAS PROB DE LLUVIAS VIS REGULAR OCNL MALA" in es
     assert "AREA PASAJE DE DRAKE (55S- 60S Y 60W- 67W): SW 7/6 CON RAFAGAS DECR 4 EL 03/0300" in es
     assert not any("No se reconoció" in d.get("motivo", "") for d in dudas)
+
+
+def test_aviso_sin_direccion_es_valido():
+    """«TEMPORAL FUERTE AL REDEDOR DE LA MISMA»: una depresión da temporal de todas las direcciones.
+    No es un error ni una duda; se escribe como el sistema anterior (pedido del 02/12/2026)."""
+    from core import validar
+    b, dudas, es = generar()
+    a = b["avisos"][3]
+    assert a["dir"] == "ALREDEDOR" and a["fuerza"] in ("TEMPORAL_FUERTE", "9")
+    assert ("DEPRESION 987HPA 36S 48W MOV SE PROVOCA VIENTO FUERZA 9 ALREDEDOR DE LA MISMA CON RAFAGAS "
+            "ENTRE 35S-57S 20W-40W") in es
+    assert "WINDS FORCE 9 AROUND ITSELF WITH GUST BETWEEN 35S-57S 20W-40W" in render.generar(CAT, b, "en")
+    # sin decir nada: sin dirección
+    a["dir"] = ""
+    assert "PROVOCA VIENTO FUERZA 9 CON RAFAGAS ENTRE 35S-57S" in render.generar(CAT, b, "es")
+    assert not [d for d in dudas if "direcci" in d["motivo"].lower() or "alrededor" in d["motivo"].lower()]
+    errores, _ = validar.validar(CAT, b)
+    assert not [e for e in errores if "dirección" in e]
+
+
+def test_temporal_fuerte_es_una_sola_fuerza():
+    """«MUY FUERTES/TEMPORAL FUERTE» son dos fuerzas (7/9), no tres; solo es duda «FUERTES/MUY FUERTES FUERTE»."""
+    _, dudas, es = generar()
+    assert "\n N DE 55S - W DE 30W: NW 5 VEER SECTOR S 7/9 CON RAFAGAS" in es
+    tres = [d for d in dudas if "tres fuerzas" in d["motivo"]]
+    assert len(tres) == 2 and all("FUERTES/MUY FUERTES/FUERTES" in d["motivo"] for d in tres)

@@ -523,8 +523,11 @@ def viento(texto, dudas, donde):
         if tipo in ("VEER", "BACK") and seg["fuerza"] == anterior["fuerza"]:
             seg["fuerza"] = []          # misma fuerza: no se repite
         if len(seg["fuerza"]) > 2:
-            dudas.append({"donde": donde, "texto": p, "motivo": "Hay más de dos fuerzas en un mismo tramo del viento: "
-                          "se tomaron las dos primeras. Revisar."})
+            # «temporal fuerte» y «temporal muy fuerte» ya cuentan como una sola fuerza (9 y 10); esto es
+            # otra cosa, p. ej. «FUERTES/MUY FUERTES FUERTE» (¿sobra «FUERTE» o falta «TEMPORAL»?)
+            dudas.append({"donde": donde, "texto": p, "motivo": "Hay tres fuerzas en un mismo tramo del viento ("
+                          + "/".join(x.replace("_", " ") for x in seg["fuerza"]) + "): se tomaron las dos primeras. "
+                          "¿Sobra una palabra o falta «TEMPORAL» (temporal fuerte = 9)? Revisar."})
             seg["fuerza"] = seg["fuerza"][:2]
         cambios.append({"tempo": tempo, "tipo": tipo, **seg})
         anterior = {**seg} if seg["dir"] else {**anterior, "fuerza": seg["fuerza"] or anterior["fuerza"]}
@@ -830,6 +833,8 @@ def avisos(lineas, alias_todos, dudas):
             dudas.append({"donde": donde, "texto": texto, "motivo": "La hora de inicio no es válida. Revisar."})
         md = re.search(rf"(?:temporal(?: fuerte)?|fuerza\s+\d+|vientos?)\s+(.*?)(?:\b(?:con\s+)?{RAFAGAS_RX}|\ben\b|\bentre\b|$)", efecto)
         a["dir"] = _direccion(md.group(1) if md else efecto)
+        if not a["dir"] and re.search(r"\bal\s*rededor\b", efecto):       # «alrededor de la misma» / «al rededor»
+            a["dir"] = "ALREDEDOR"
         m_donde = re.search(r"\b(?:en|entre)\b\s+(.*)$", re.sub(rf"(?:con\s+)?{RAFAGAS_RX}", " ", efecto))
         donde_txt = m_donde.group(1) if m_donde else ""
         a["zonas"] = sorted(zonas_mencionadas(donde_txt, alias_todos), key=lambda z: ORDEN_ZONAS.get(z, 99))
@@ -837,13 +842,14 @@ def avisos(lineas, alias_todos, dudas):
             a["coords"], dudoso = _area_coords(donde_txt)
             if dudoso:
                 dudas.append({"donde": donde, "texto": texto, "motivo": f"Se interpretó el área como {a['coords']}. Revisar."})
-        if "alrededor" in efecto:
-            dudas.append({"donde": donde, "texto": texto, "motivo": "«Alrededor de la misma» no tiene forma en el boletín; "
-                          "se usó el área indicada. Revisar."})
         if not a["zonas"] and not a["coords"]:
             dudas.append({"donde": donde, "texto": texto, "motivo": "No se encontró el área afectada."})
-        if not a["dir"]:
-            dudas.append({"donde": donde, "texto": texto, "motivo": "No se encontró la dirección del viento."})
+        # Sin dirección es válido: una depresión da temporal de todas las direcciones («alrededor de la
+        # misma» o nada). Solo es duda si escribió algo que parece una dirección y no se reconoció.
+        resto_dir = re.sub(r"\b(?:al\s*rededor|alrededor)\b.*$", "", md.group(1) if md else "").strip(" ,.")
+        if not a["dir"] and re.search(r"\b(?:del|de los|desde el)\b", resto_dir):
+            dudas.append({"donde": donde, "texto": texto, "motivo": f"No se reconoció la dirección «{resto_dir.upper()}»: "
+                          "el aviso sale sin dirección. Revisar."})
         out.append(a)
     return out
 

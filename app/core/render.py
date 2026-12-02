@@ -213,6 +213,14 @@ def lineas_grupo(cat, b, grupo, lang):
 
 
 # ------------------------------------------------------------------ avisos
+def _viento_aviso(ac, a, lang):
+    """«VIENTO FUERZA 9 DEL SW», «… ALREDEDOR DE LA MISMA» (dir = ALREDEDOR) o sin dirección."""
+    d = a.get("dir", "")
+    if d == "ALREDEDOR":
+        return ac["viento_alrededor"][lang].format(f=a["fuerza"])
+    return (ac["viento"] if d else ac["viento_sin_dir"])[lang].format(f=a["fuerza"], dir=d)
+
+
 def linea_aviso(cat, b, a, lang):
     ac = cat["avisos"]
     estado = ac["estados"][a.get("estado") or "nuevo"]
@@ -224,7 +232,7 @@ def linea_aviso(cat, b, a, lang):
     else:
         detalle = normalizar(a.get("detalle", ""))
     partes = [causa[lang].format(d=detalle), ac["verbo"][a["verbo"]][lang],
-              ac["viento"][lang].format(f=a["fuerza"], dir=a["dir"]),
+              _viento_aviso(ac, a, lang),
               ac["rafagas"][lang] if a.get("rafagas") else ""]
     zonas = {z["id"]: z for z in todas_las_zonas(cat)}
     nombres = []

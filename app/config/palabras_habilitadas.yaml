@@ -139,6 +139,7 @@ secciones:
       - {escribe: "489: … · aviso 489 …", significa: "Aviso con número"}
       - {escribe: "depresión de 987 hPa en 36S48W …", significa: "DEPRESION 987HPA 36S 48W … (causa del aviso)"}
       - {escribe: "nuevo: … · aviso nuevo", significa: "Aviso nuevo: toma el número siguiente"}
+      - {escribe: "temporal fuerte alrededor de la misma · al rededor · sin dirección", significa: "VIENTO FUERZA 9 ALREDEDOR DE LA MISMA CON RAFAGAS … (sin decir nada: sin dirección)"}
       - {escribe: "actualiza · se actualiza · sigue vigente · se mantiene · continúa · ratifica · renueva", significa: "Actualización (conserva el número)"}
       - {escribe: "cese · cesa", significa: "No se escribe en el boletín (queda para la numeración)"}
       - {escribe: "fuera · afuera", significa: "FUERA DEL AREA"}
