@@ -199,7 +199,7 @@ Resumen entre dos fechas, calculado de esos CSV: boletines emitidos, avisos de
 temporal y de olas (números distintos vigentes), corridas con aviso, fuerza
 máxima pronosticada; avisos y fuerza máxima por día; por zona (fuerza máxima y
 promedio, corridas con fuerza ≥ 8, con aviso, con fenómenos, con visibilidad
-mala); fenómenos más pronosticados; boletines por pronosticador; y la lista de
+mala); fenómenos más pronosticados; boletines por cuenta (solo con ingreso); y la lista de
 avisos del período con su último texto.
 
 ## Mapa de avisos
@@ -308,8 +308,9 @@ y descarga en .zip).
 
 Opcional, con el login nativo de Streamlit (OpenID Connect). Si existe
 `.streamlit/secrets.toml` con proveedores en `[auth]`, la app pide ingresar y
-el nombre de la cuenta queda como pronosticador/a en el archivo, el registro y
-las estadísticas. Sin ese archivo funciona como antes (nombre a mano).
+el nombre de la cuenta queda registrado (quién generó) en el archivo, el registro y
+las estadísticas. Sin ese archivo no se registra ningún nombre: no hay campo
+para escribirlo a mano.
 
 1. Registrar la app en **Microsoft Entra ID** (tenant del SMN, tipo «Web») y/o
    en **Google Cloud** (cliente OAuth «Aplicación web»), con la URI de

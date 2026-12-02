@@ -145,12 +145,12 @@ with st.sidebar:
     t = render.tiempos(B)
     st.caption(f"Encabezado **WWST01 SABM {t['id']}** · válido hasta "
                f"{t['fin']:%d/%m} {t['fin_hora']} UTC · sinopsis de las {t['sinop']} UTC")
+    # Quién generó: solo la cuenta del ingreso (trazabilidad). Sin ingreso no se registra ningún nombre:
+    # se sacó el campo manual (pedido del 02/12/2026; el nombre no hace falta y es un dato personal).
     if PROVEEDORES:
         c_u, c_s = st.columns([3, 1], vertical_alignment="center")
-        c_u.caption(f"Pronosticador/a: **{ss.autor}**")
+        c_u.caption(f"Ingresaste como **{ss.autor}**")
         c_s.button("Salir", on_click=st.logout, key="salir")
-    else:
-        ss.autor = st.text_input("Pronosticador/a", value=ss.get("autor", ""), key="autor_in")
 
     st.divider()
     st.subheader("Historial")
@@ -814,7 +814,7 @@ with tab_arch:
         c_zip.download_button("⬇ Todo el período (.zip)", zbuf.getvalue(), file_name=f"boletines_{desde:%Y%m%d}_"
                               f"{hasta:%Y%m%d}.zip", mime="application/zip", width="stretch")
         datos_arch = almacen.cargar(elegido)
-        st.caption(" · ".join(x for x in [f"Pronosticador/a: **{datos_arch.get('autor') or '—'}**",
+        st.caption(" · ".join(x for x in [f"Generado por: **{datos_arch['autor']}**" if datos_arch.get("autor") else "",
                                           f"guardado {datos_arch['guardado'][:16].replace('T', ' ')}"
                                           if datos_arch.get("guardado") else ""] if x))
         txts = almacen.textos(elegido)
@@ -900,9 +900,13 @@ with tab_est:
             else:
                 st.bar_chart(fen_df.set_index("fenomeno"), horizontal=True, height=max(160, 32 * len(fen_df)))
         with g4:
-            st.markdown("**Boletines por pronosticador/a**")
-            st.dataframe(res["por_autor"], hide_index=True, width="stretch",
-                         column_config={"autor": "Pronosticador/a", "boletines": "Boletines"})
+            st.markdown("**Boletines por cuenta**")
+            if (res["por_autor"]["autor"] == "(sin nombre)").all():
+                st.caption("Sin datos: la cuenta de quien genera se registra solo con el ingreso con "
+                           "Microsoft o Google.")
+            else:
+                st.dataframe(res["por_autor"], hide_index=True, width="stretch",
+                             column_config={"autor": "Cuenta", "boletines": "Boletines"})
 
         st.markdown("**Avisos del período**")
         st.dataframe(res["avisos"], hide_index=True, width="stretch", column_config={
