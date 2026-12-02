@@ -309,6 +309,26 @@ olas:
   sin_avisos: {es: "", en: ""}   # texto si el archivo no trae avisos (vacío = no se agrega nada)
 
 # ---------------------------------------------------------------------
+# PÁGINAS WEB (navegae.htm, navegai.htm): el texto final pasado a HTML como lo
+# armaba el sistema anterior (ejemplos del 02/12/2026 12 UTC en tests/ejemplos/).
+# Cada renglón va precedido de <p>; los renglones del encabezado que empiezan
+# con «juntar» van en el mismo <p> que el anterior (separados por salto de
+# línea). Antes del separador va un renglón vacío: «antes_separador» es lo que
+# se escribe entre el último renglón y la raya.
+# ---------------------------------------------------------------------
+html:
+  es:
+    prefijo: "<html><head /><body>"
+    sufijo: "<p>\n"
+    juntar: ["PRESION EN HPA"]
+    antes_separador: "<p><p>"
+  en:
+    prefijo: "<p>"
+    sufijo: "<p>\n"
+    juntar: ["PRESSURE HPA", "BEAUFORT SCALE WINDS"]
+    antes_separador: "<p></p>"
+
+# ---------------------------------------------------------------------
 # MAPA DE AVISOS
 # Rectángulos [oeste, sur, este, norte] en grados (oeste y sur negativos).
 # Las áreas oceánicas son exactas; las costeras usan sus límites norte-sur y

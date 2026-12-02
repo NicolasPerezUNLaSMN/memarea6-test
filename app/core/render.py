@@ -498,3 +498,31 @@ def generar_navtex(cat: dict, b: dict) -> str:
     L += [""] * extra.get("antes_pie", 0)
     L += cat["encabezado"]["pie"]
     return "\n".join(L) + "\n"
+
+
+# ------------------------------------------------------------------ páginas web
+def html(cat, texto: str, lang: str) -> str:
+    """navegae.htm (es) / navegai.htm (en): el texto final del boletín con el formato HTML del sistema anterior.
+
+    Se arma desde el texto final (también el retocado en pantalla): la web dice lo mismo que lo transmitido.
+    """
+    hc = cat["html"][lang]
+    sep = cat["encabezado"]["pie"][0]
+    limpio = re.sub(r"[\x00-\x08\x0b-\x1f]", "", texto.replace("\r\n", "\n"))     # sin SOH/ETX
+    renglones = [r.rstrip() for r in limpio.split("\n")]
+    while renglones and not renglones[-1]:
+        renglones.pop()
+    items = []
+    for r in renglones:
+        if items and items[-1] is not None and any(r.startswith(j) for j in hc["juntar"]):
+            items[-1] += "\n" + r
+            continue
+        if r == sep:
+            while items and items[-1] == "":
+                items.pop()
+            items.append(None)          # renglón vacío + separador, escrito a la manera de cada idioma
+            continue
+        items.append(r)
+    cuerpo = "".join(f"{hc['antes_separador']}{sep}" if x is None else f"<p>{x}" for x in items)
+    return f"{hc['prefijo']}{cuerpo}{hc['sufijo']}"
+

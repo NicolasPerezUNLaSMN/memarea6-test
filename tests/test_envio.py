@@ -61,7 +61,8 @@ def test_plan_dice_que_falta(corrida, monkeypatch):
     plan = {d["id"]: d for d in envio.plan(CONF, nombre)}
     assert not any(d["listo"] for d in plan.values())
     web = " ".join(plan["web"]["faltan"])
-    assert "navegae.htm" in web and "ENVIO_WEB_CLAVE" in web and "inactivo" in web
+    assert "pronostico_navegante_mapa.html" in web and "ENVIO_WEB_CLAVE" in web and "inactivo" in web
+    assert "navegae.htm" not in web and "navegai.htm" not in web          # las páginas de texto ya se arman
     # WIS solo lleva textos: con contraseña y activo, queda listo
     monkeypatch.setenv("ENVIO_WIS_CLAVE", "prueba")
     conf = {**CONF, "destinos": {**CONF["destinos"], "wis": {**CONF["destinos"]["wis"], "activo": True}}}

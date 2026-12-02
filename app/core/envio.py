@@ -7,7 +7,7 @@ Lo que ya funciona, sin conectarse a nada:
   (BOLETINNAV.txt, BULLETINNAV.txt, BULLETINNAVTEX.txt…), armados desde el
   ARCHIVO de boletines, o sea exactamente lo emitido (incluida la versión
   retocada en pantalla), con la codificación y el fin de línea del destino.
-- plan(): por destino, qué archivos están listos y qué falta (HTML todavía
+- plan(): por destino, qué archivos están listos y qué falta (mapas HTML todavía
   sin formato, contraseña no configurada, destino inactivo).
 
 Lo que falta es enviar() (ver su docstring): el enganche es el botón «Enviar»
@@ -18,10 +18,11 @@ from pathlib import Path
 
 import yaml
 
-from . import almacen
+from . import almacen, catalogo, render
 
 RUTA = Path(__file__).resolve().parent.parent / "config" / "envio.yaml"
 TEXTOS = {"es", "en", "navtex"}          # orígenes que ya existen en el archivo de boletines
+HTML = {"html_es": "es", "html_en": "en"}   # páginas web: se arman del texto archivado (render.html)
 
 
 def cargar(ruta: Path = RUTA) -> dict:
@@ -54,7 +55,10 @@ def paquete(conf: dict, destino: str, corrida: str) -> list[dict]:
         origen = conf["archivos"][nombre]["origen"]
         if origen in TEXTOS and origen in textos:
             datos, motivo = codificar(textos[origen][1], aj.get("codificacion"), aj.get("fin_de_linea")), ""
-        elif origen in TEXTOS:
+        elif origen in HTML and HTML[origen] in textos:
+            pagina = render.html(catalogo.cargar(), textos[HTML[origen]][1], HTML[origen])
+            datos, motivo = codificar(pagina, aj.get("codificacion"), aj.get("fin_de_linea")), ""
+        elif origen in TEXTOS or origen in HTML:
             datos, motivo = None, "La corrida no tiene este texto archivado."
         else:
             datos, motivo = None, "Todavía no se genera (falta el formato del sistema anterior)."

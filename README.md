@@ -289,7 +289,14 @@ variables de entorno (`ENVIO_WEB_CLAVE`, `ENVIO_WIS_CLAVE`,
 `ENVIO_INTRAMET_CLAVE`), nunca en el repositorio, y cada destino tiene
 `activo: false` hasta que se implemente `core/envio.enviar()`.
 
-Falta: el formato de los HTML, qué recibe exactamente INTRAMET, la
+Las páginas `navegae.htm` y `navegai.htm` ya se generan: son el WWST01 y el
+WWST02 finales en HTML, con la forma del sistema anterior (`<p>` por renglón,
+encabezado de hielos/presión en un mismo `<p>`, raya y `NNNN=`; ver
+`catalogo.yaml` → `html` y `tests/ejemplos/modelo_navega*_021200.htm`). Se
+descargan desde «Resultado» («⬇ Web castellano», «⬇ Web inglés») y entran en
+el paquete de la web.
+
+Falta: el formato de los mapas HTML, qué recibe exactamente INTRAMET, la
 codificación y el fin de línea que espera WIS, y las contraseñas.
 
 ## Probar la interpretación con borradores reales

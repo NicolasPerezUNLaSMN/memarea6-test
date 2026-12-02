@@ -374,6 +374,14 @@ with tab_bol:
                                  mime="text/plain", width="stretch", disabled=bool(errores), **guardar_final)
             c[3].download_button("⬇ NAVTEX", almacen.a_bytes(nav), file_name=nombres["navtex"], mime="text/plain",
                                  width="stretch", disabled=bool(errores), **guardar_final)
+            # Páginas web (como el sistema anterior): el texto final, también el retocado, en HTML
+            w = st.columns(4)
+            w[0].download_button("⬇ Web castellano", almacen.a_bytes(render.html(CAT, es, "es")),
+                                 file_name="navegae.htm", mime="text/html", width="stretch",
+                                 disabled=bool(errores), help="navegae.htm: el WWST01 en HTML para la página web")
+            w[1].download_button("⬇ Web inglés", almacen.a_bytes(render.html(CAT, en, "en")),
+                                 file_name="navegai.htm", mime="text/html", width="stretch",
+                                 disabled=bool(errores), help="navegai.htm: el WWST02 en HTML para la página web")
 
 # ======================================================================
 # AJUSTE FINO: datos estructurados
