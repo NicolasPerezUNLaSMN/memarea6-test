@@ -5,11 +5,12 @@ Las únicas diferencias admitidas son correcciones de errores del sistema
 anterior (fechas truncadas, espacios faltantes, «SOBRE» colgado), listadas en
 CORRECCIONES con su motivo. El vocabulario es el emitido.
 """
+import datetime as dt
 import re
 from pathlib import Path
 
 from core import catalogo, modelo, render, validar
-from ayudas import C, COND, F, RESTO, SZ, V, W, con_espaciado
+from ayudas import C, COND, F, RESTO, SZ, V, W
 
 CAT = catalogo.cargar()
 EJ = Path(__file__).parent / "ejemplos"
@@ -39,6 +40,22 @@ MESES = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST
          "NOVEMBER", "DECEMBER"]
 
 
+def al_formato_02_12(txt):
+    """Cambios del emitido el 02/12/2026 00 UTC: la corrida de 00 sale «240000 / 00:00»
+    (antes «232359 / 23:59»), con el día sin cero en la fecha («2-12-2026», «2026-12-2»)."""
+    def dia_siguiente(m):
+        d = dt.date(int(m["a"]), int(m["m"]), int(m["d"])) + dt.timedelta(days=1)
+        return m["pre"] + (f"{d.day}-{d.month:02d}-{d.year}" if m["es"] else f"{d.year}-{d.month:02d}-{d.day}") + ", 00:00 UTC."
+    txt = re.sub(r"^(WWST0\d SABM )(\d\d)2359$",
+                 lambda m: m[1] + "{:02d}0000".format(int(m[2]) + 1), txt, flags=re.M)   # sin fin de mes en los ejemplos
+    txt = re.sub(r"^(?P<pre>)(?:(?P<es>(?P<d>\d\d)-(?P<m>\d\d)-(?P<a>\d{4}))|(?P<a2>\d{4})-(?P<m2>\d\d)-(?P<d2>\d\d)), 23:59 UTC\.$",
+                 lambda m: dia_siguiente(m) if m["es"] else dia_siguiente(
+                     {"pre": "", "es": None, "a": m["a2"], "m": m["m2"], "d": m["d2"]}), txt, flags=re.M)
+    txt = re.sub(r"\bNEXT\b", "NXT", txt)            # LUEGO: el final del 02/12 dice NXT
+    txt = re.sub(r"^0(\d)-(\d\d-\d{4}, \d\d:\d\d UTC\.)$", r"\1-\2", txt, flags=re.M)
+    return re.sub(r"^(\d{4}-\d\d-)0(\d, \d\d:\d\d UTC\.)$", r"\1\2", txt, flags=re.M)
+
+
 def al_formato_30_11(txt):
     for viejo, nuevo in FORMATO_30_11:
         txt = txt.replace(viejo, nuevo)
@@ -46,6 +63,7 @@ def al_formato_30_11(txt):
     txt = re.sub(r"^(\d\d:\d\d) UTC (\d\d), ([A-Z]+) (\d{4})$",
                  lambda m: f"{m[4]}-{MESES.index(m[3]) + 1:02d}-{m[2]}, {m[1]} UTC.", txt, flags=re.M)
     # Zona dividida: desde la segunda parte, el renglón no repite el nombre de la zona
+    txt = al_formato_02_12(txt)
     nombres = sorted((z[l] for z in catalogo.todas_las_zonas(CAT) for l in ("es", "en")), key=len, reverse=True)
     lineas, anterior = txt.split("\n"), None
     for i, l in enumerate(lineas):
@@ -61,7 +79,7 @@ def leer(nombre, correcciones):
     for viejo, nuevo in correcciones:
         assert viejo in txt, viejo
         txt = txt.replace(viejo, nuevo)
-    es, en = map(con_espaciado, al_formato_30_11(txt).split("%\n\n"))
+    es, en = al_formato_30_11(txt).split("%\n\n")
     return es, en
 
 
@@ -96,7 +114,6 @@ CORRECCIONES_1 = [
     ("E DE 30 -", "E DE 30W -"),                  # longitud sin W
     ("E OF 30 -", "E OF 30W -"),
     ("12:00 UTC  23,", "12:00 UTC 23,"),          # doble espacio (otros boletines tienen uno solo)
-    ("SH RAIN NXT PROB", "SH RAIN NEXT PROB"),    # LUEGO: el resto de lo emitido dice NEXT
 ]
 
 

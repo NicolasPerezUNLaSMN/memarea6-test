@@ -487,6 +487,13 @@ def ui_sinopsis():
                         t_in("Posición final del frente", s, "ext_exp_pos", K(sid, "eep"), placeholder="38S 44W 48S 24W")
                     with c[1]:
                         t_in("El (DD/HHMM) ", s, "ext_exp_hora", K(sid, "eeh"), placeholder="02/1200")
+                    c = st.columns([1, 2.4, 3.6])          # «… ASOCIADO CON OFNT LINEA 57S 43W 60S 50W»
+                    with c[0]:
+                        sel("Asociado con", [""] + list(sc["frentes_extiende"]), s, "asoc_tipo", K(sid, "at"),
+                            fmt=lambda k: sc["frentes_extiende"][k]["es"] if k else "—")
+                    with c[1]:
+                        t_in("Posición del 2.º frente", s, "asoc_pos", K(sid, "apos"), disabled=not s.get("asoc_tipo"),
+                             placeholder="57S 43W 60S 50W")
             if not s.get("pos", "").strip():
                 multi("Zonas (si no hay posición)", list(ZONAS), s, "zonas", K(sid, "zonas"),
                       fmt=lambda z: ZONAS[z]["es"], help="«FRENTE FRIO EN AREA PASAJE DE DRAKE»: el sistema se ubica "

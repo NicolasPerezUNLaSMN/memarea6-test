@@ -42,7 +42,7 @@ def tiempos(b: dict) -> dict:
         emision = dt.datetime(fecha.year, fecha.month, fecha.day, 12, 0)
         sinop, ini = "09:00", "12:00"
     else:
-        emision = dt.datetime(fecha.year, fecha.month, fecha.day) - dt.timedelta(minutes=1)
+        emision = dt.datetime(fecha.year, fecha.month, fecha.day)       # «020000», como el emitido el 02/12/2026
         sinop, ini = "21:00", "00:00"
     fin = fecha + dt.timedelta(days=1)
     return {
@@ -197,6 +197,17 @@ def avisos_visibles(cat, b) -> list[dict]:
     return [a for a in b["avisos"] if a.get("estado") != "cese"]
 
 
+def ordenar_avisos(cat, avisos, donde) -> list[dict]:
+    """Orden de los avisos por número: en WWST01/02 del más nuevo al más viejo y en
+    el NAVTEX al revés, como en lo emitido (catálogo: avisos.orden). Sin número, al final."""
+    orden = cat["avisos"].get("orden", {}).get(donde)
+    if orden not in ("asc", "desc"):
+        return list(avisos)
+    con = [a for a in avisos if str(a.get("numero", "")).strip().isdigit()]
+    sin = [a for a in avisos if a not in con]
+    return sorted(con, key=lambda a: int(a["numero"]), reverse=orden == "desc") + sin
+
+
 def lineas_grupo(cat, b, grupo, lang):
     return [l for bloque in bloques_grupo(cat, b, grupo, lang) for l in bloque]
 
@@ -257,6 +268,9 @@ def linea_sistema(cat, s, lang):
         if s.get("ext_exp_pos", "").strip() or s.get("ext_exp_hora", "").strip():
             partes.append(sc["esperado"][lang].format(pos=normalizar(s.get("ext_exp_pos", "")),
                                                       h=s.get("ext_exp_hora", "").strip()))
+    if s.get("asoc_tipo") in sc["tipos"] and "asociado" in sc:
+        frente = sc["tipos"][s["asoc_tipo"]][lang].format(p="", pos=normalizar(s.get("asoc_pos", "")))
+        partes.append(sc["asociado"][lang].format(f=frente))
     return re.sub(r" {2,}", " ", unir(*partes))
 
 
@@ -365,7 +379,7 @@ def generar(cat: dict, b: dict, lang: str) -> str:
     control = enc.get("caracteres_control", False)
     L = (["\x01"] if control else []) + [f"{e['id']} {t['id']}", *e["lineas_fijas_1"], linea_fecha, *e["lineas_fijas_2"]]
 
-    avisos = avisos_visibles(cat, b)
+    avisos = ordenar_avisos(cat, avisos_visibles(cat, b), "texto")
     if avisos:
         L.append(e["parte1_con_avisos"])
         L += [linea_aviso(cat, b, a, lang) for a in avisos]
@@ -439,12 +453,16 @@ def generar_navtex(cat: dict, b: dict) -> str:
     em = t["emision"]
     extra = nc.get("renglones_extra", {})
     L = [f"{nc['id']} {t['id']}", nc["titulo"],
-         nc["fecha"].format(mes=MESES_EN[em.month - 1], dia=em.day, hora=f"{em:%H:%M}"), *nc["lineas_fijas"]]
-    L += [""] * extra.get("despues_encabezado", 0)
+         nc["fecha"].format(mes=MESES_EN[em.month - 1], dia=em.day, dd=f"{em.day:02d}", hora=f"{em:%H:%M}"),
+         *nc["lineas_fijas"]]
+    avisos = ordenar_avisos(cat, [a for a in avisos_visibles(cat, b) if a.get("navtex")], "navtex")
 
-    avisos = [a for a in avisos_visibles(cat, b) if a.get("navtex")]
+    def blancos(clave):
+        n = extra.get(clave, 0)
+        return [""] * (n["con_avisos" if avisos else "sin_avisos"] if isinstance(n, dict) else n)
+    L += blancos("despues_encabezado")
     L += [nc["avisos_titulo"], *(linea_aviso(cat, b, a, "en") for a in avisos)] if avisos else [nc["sin_avisos"]]
-    L += [""] * extra.get("despues_avisos", 0)
+    L += blancos("despues_avisos")
 
     L.append(nc["sinopsis_titulo"])
     L += [linea_sistema(cat, s, "en") for s in b["sinopsis"] if s.get("navtex")]

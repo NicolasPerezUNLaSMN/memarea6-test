@@ -42,17 +42,17 @@ def test_cese_desde_el_borrador():
 
 
 # ---------------------------------------------------------------- 2. espaciado
-def test_renglones_en_blanco_entre_sistemas_y_zonas():
+def test_sin_renglones_en_blanco_entre_sistemas_y_zonas():
+    """El espaciado pedido el 01/12 se sacó: los modelos finales del 02/12 van sin él."""
     b, _ = boletin("SINOPSIS:\nANTICICLON 1020 EN 38/40 SE MUEVE AL E\nDEPRESION 998 EN 53/36 SE MUEVE AL E\n\n"
                    "PRONOSTICO COSTERO:\nRIO DE LA PLATA INTERIOR: M SECTOR N. VIS B\n"
                    "GOLFO SAN JORGE: R SECTOR S. VIS R\n\nAREAS OCEANICAS:\nAREA NORTE:\n"
                    "AL ESTE DE 45: R SECTOR W. VIS B\nRESTO: M SECTOR N. VIS B\nAREA SUDESTE: F SECTOR W. VIS R\n")
     b["hielos"] = "221400 UTC 1.LIMITE DE HIELO MARINO 5534S 02000W"
     es = render.generar(CAT, b, "es")
-    assert "5534S 02000W\n\nANTICICLON 1020HPA 38S 40W MOV E\n\nDEPRESION 998HPA" in es
-    assert "RIO DE LA PLATA INTERIOR: SECTOR N 4 VIS BUENA\n\nGOLFO DE SAN JORGE" in es
-    # las partes de una zona dividida quedan juntas; entre zonas, un renglón en blanco
-    assert "E DE 45W: SECTOR W 5 VIS BUENA\n RESTO DEL AREA: SECTOR N 4 VIS BUENA\n\nAREA SUDESTE" in es
+    assert "5534S 02000W\nANTICICLON 1020HPA 38S 40W MOV E\nDEPRESION 998HPA" in es
+    assert "RIO DE LA PLATA INTERIOR: SECTOR N 4 VIS BUENA\nGOLFO DE SAN JORGE" in es
+    assert "E DE 45W: SECTOR W 5 VIS BUENA\n RESTO DEL AREA: SECTOR N 4 VIS BUENA\nAREA SUDESTE" in es
 
 
 # ---------------------------------------------------------------- 3. sinopsis por zona

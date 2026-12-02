@@ -74,3 +74,12 @@ def test_olas_serie_propia_por_area():
     registro.numerar(CAT, b3, reg)
     es = render.generar(CAT, b3, "es")
     assert "AVISO DE OLAS 11: CESE" in es and "AVISO DE OLAS 12: CESE" in es
+
+
+def test_aviso_nuevo_no_repite_un_numero_escrito_en_el_borrador():
+    """02/12/2026: el registro local terminaba en 495 (la corrida de 00 no pasó por la app) y el
+    borrador traía el 496 escrito; los nuevos sin número tienen que ser 497 y 498, no 496."""
+    reg = {"arranque": {"anio": 2026, "viento": 495, "olas": 0, "vigentes_viento": [494, 495]}, "corridas": {}}
+    b = boletin("2026-12-02", "12", [aviso("494", "cese"), aviso("495", "cese"), aviso("496"), aviso(), aviso()])
+    registro.numerar(CAT, b, reg)
+    assert [a["numero"] for a in b["avisos"]] == ["494", "495", "496", "497", "498"]

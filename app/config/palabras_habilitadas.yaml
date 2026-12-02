@@ -78,7 +78,7 @@ secciones:
   - titulo: Probabilidad y calificativos
     filas:
       - {escribe: "prob de · proba · probab · probabilidad de · probables", significa: "PROB DE"}
-      - {escribe: "baja prob de", significa: "BAJA PROB DE"}
+      - {escribe: "baja prob de · prob baja de", significa: "BAJA PROB DE"}
       - {escribe: "desmejorando con prob de", significa: "DESMEJORANDO CON PROB DE"}
       - {escribe: "aisladas · aisl", significa: "AISLADAS"}
       - {escribe: "intermitentes", significa: "INTERMITENTES"}
@@ -111,8 +111,12 @@ secciones:
       - {escribe: "frente estacionario · FE", significa: "Frente estacionario"}
       - {escribe: "fuerte gradiente bárico · FGB", significa: "FUERTE GRADIENTE BARICO"}
       - {escribe: "ciclogénesis · vaguada · eje de cuña", significa: "CICLOGENESIS · VAGUADA · EJE DE CUÑA"}
+      - {escribe: "onda frontal", significa: "ONDA FRONTAL / FRONTAL WAVE"}
+      - {escribe: "… extiende CFNT en 38S 60W … asociado con OFNT linea 57S 43W 60S 50W", significa: "Dos frentes en el mismo sistema: «EXTIENDE CFNT EN …» y «ASOCIADO CON OFNT LINEA …»"}
       - {escribe: "se mueve al E · mov E · se desplaza hacia el E · sin movimiento", significa: "MOV E · STNR"}
       - {escribe: "se intensifica · se debilita · se profundiza · se rellena · sin cambios", significa: "INTSF · WKN · DPN · FLN · NC"}
+      - {escribe: "INTSF · WKN · DPN · FLN · NC (abreviado)", significa: "INTSF · WKN · DPN · FLN · NC"}
+      - {escribe: "fuerte gradiente bárico + zonas, con o sin «en» (FGB costa península de Valdés golfo de San Jorge mov NE)", significa: "FUERTE GRADIENTE BARICO COSTA PENINSULA DE VALDES GOLFO DE SAN JORGE MOV NE"}
       - {escribe: "sin pos final · SPF · con pos final · CPF", significa: "Con o sin posición esperada (EXP)"}
       - {escribe: "32-45 · 53/38 · 32S 45W · 5338", significa: "32S 45W (latitud S, longitud W)"}
       - {escribe: "en / sobre + zona (frente frío en área pasaje de Drake, depresión sobre Malvinas)", significa: "CFNT EN AREA PASAJE DE DRAKE (…) · DEPRESION … EN COSTA DE ISLAS MALVINAS"}
@@ -131,7 +135,9 @@ secciones:
 
   - titulo: Avisos de temporal
     filas:
+      - {escribe: "Título de la sección: AVISOS · AVISOS DE TEMPORAL · TEMPORAL · TEMPORALES · 1 PARTE", significa: "Empieza la sección de avisos"}
       - {escribe: "489: … · aviso 489 …", significa: "Aviso con número"}
+      - {escribe: "depresión de 987 hPa en 36S48W …", significa: "DEPRESION 987HPA 36S 48W … (causa del aviso)"}
       - {escribe: "nuevo: … · aviso nuevo", significa: "Aviso nuevo: toma el número siguiente"}
       - {escribe: "actualiza · se actualiza · sigue vigente · se mantiene · continúa · ratifica · renueva", significa: "Actualización (conserva el número)"}
       - {escribe: "cese · cesa", significa: "No se escribe en el boletín (queda para la numeración)"}
@@ -145,6 +151,8 @@ secciones:
       - {escribe: "al este de 30 · E de 30W", significa: "E DE 30W"}
       - {escribe: "al sur de 45 y W de 30", significa: "S DE 45S - W DE 30W"}
       - {escribe: "NE del área · al norte de la zona", significa: "NE DEL AREA"}
-      - {escribe: "resto · resto del área", significa: "RESTO DEL AREA"}
+      - {escribe: "resto · resto del área (con o sin «:»)", significa: "RESTO DEL AREA"}
+      - {escribe: "al oeste de 40 · O de 40W", significa: "W DE 40W"}
+      - {escribe: "Repetir el nombre del área en cada parte (AREA NORTE O DE 40W: … / AREA NORTE E DE 30W: …)", significa: "Partes de la misma área"}
       - {escribe: "entera · toda el área", significa: "Toda el área (solo si el área no está dividida)"}
       - {escribe: "ídem · igual · copiar de …", significa: "Copia el pronóstico de otra zona"}

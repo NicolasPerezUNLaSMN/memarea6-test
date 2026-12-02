@@ -2,13 +2,13 @@
 
 Los va a leer otro programa para transmitirlos, así que encabezados, renglones
 en blanco, separadores, espacios y nombres de zonas tienen que ser idénticos.
-Sin ninguna diferencia de vocabulario. De formato, solo el espaciado pedido
-el 01/12/2026 en WWST01 y WWST02 (ver ayudas.con_espaciado).
+Sin ninguna diferencia de vocabulario ni de formato (el espaciado pedido el
+01/12/2026 se sacó: los modelos finales del 02/12 no lo tienen).
 """
 from pathlib import Path
 
 from core import catalogo, modelo, render
-from ayudas import C, COND, F, RESTO, SZ, V, W, con_espaciado
+from ayudas import C, COND, F, RESTO, SZ, V, W
 
 CAT = catalogo.cargar()
 EJ = Path(__file__).parent / "ejemplos"
@@ -86,11 +86,11 @@ def boletin_301200():
 
 
 def test_wwst01_identico_al_modelo():
-    assert render.generar(CAT, boletin_301200(), "es") == con_espaciado(modelo_ref("modelo_WWST01_301200.txt"))
+    assert render.generar(CAT, boletin_301200(), "es") == modelo_ref("modelo_WWST01_301200.txt")
 
 
 def test_wwst02_identico_al_modelo():
-    assert render.generar(CAT, boletin_301200(), "en") == con_espaciado(modelo_ref("modelo_WWST02_301200.txt"))
+    assert render.generar(CAT, boletin_301200(), "en") == modelo_ref("modelo_WWST02_301200.txt")
 
 
 def test_wwst03_identico_al_modelo():

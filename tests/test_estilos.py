@@ -92,12 +92,12 @@ def test_navtex_formato():
     b, _, _ = boletin("kseminski.docx", "2026-11-08")
     nav = render.generar_navtex(CAT, b)
     lineas = nav.rstrip("\n").split("\n")
-    # Formato del modelo del 30/11 (ver test_modelo_301200.py), ahora con avisos
-    assert lineas[:12] == ["WWST03 SABM 081200", "WEATHER BULLETIN FOR NAVTEX STATIONS - METAREA 6 -",
-                           "NOVEMBER 8, 12:00UTC ", "NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN",
-                           "PRESSURE HPA", "BEAUFORT SCALE WINDS.", "", "", "", "", "GALE WARNING:"]
-    assert lineas[12].startswith("WARNING 466 UPDATED: STRONG BARIC GRADIENT PROVOKES")
-    assert "\n\nGENERAL SINOPSIS:\nSTRONG BARIC GRADIENT BETWEEN 50S-60S 40W-68W MOV E\nHIGH 1029HPA" in nav
+    # Formato del modelo con avisos del 02/12 (ver test_modelo_020000.py)
+    assert lineas[:9] == ["WWST03 SABM 081200", "WEATHER BULLETIN FOR NAVTEX STATIONS - METAREA 6 -",
+                          "NOVEMBER 08, 12:00UTC ", "NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN",
+                          "PRESSURE HPA", "BEAUFORT SCALE WINDS.", "", "GALE WARNING: "]
+    assert lineas[9].startswith("WARNING 466 UPDATED: STRONG BARIC GRADIENT PROVOKES")
+    assert "\n\n\n\nGENERAL SINOPSIS:\nSTRONG BARIC GRADIENT BETWEEN 50S-60S 40W-68W MOV E\nHIGH 1029HPA" in nav
     assert "LOW 1002HPA" not in nav                                   # no marcada para NAVTEX
     assert "\nUSHUAIA:    SECTOR W 8 GUST WITH 9 INTENSITY" in nav and nav.split("\nUSHUAIA:")[1].split("\n")[0].endswith(". ")
     assert lineas[-3:] == ["", "-----------------------------------------------------------------", "NNNN="]

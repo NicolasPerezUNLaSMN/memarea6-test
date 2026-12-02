@@ -72,6 +72,10 @@ ERRATAS = [
     (r"\bla visibilidad es\b", "vis"), (r"\bvisibilidad es\b", "vis"), (r"\bla visibilidad\b", "vis"),
     (r"\bvisibilidad\b", "vis"), (r"\bdirecciones? variables?\b", "direcciones variables"),
     (r"\b(?:y )?manteniendo (?:la )?direccion\b", ""), (r"\bocasional\b", "ocasionalmente"),
+    # borrador del 02/12/2026: «PROB BAJA DE», «HROARIO», «ANTIHORAIO», «DISMINUYENOD»
+    (r"\bprobabilidad(?:es)? baja de\b", "baja probabilidad de"),
+    (r"\b(\d{3,4})\s*hp a\b", r"\1hpa"),          # PDF: «987HP A»
+    (r"\bhroario\b", "horario"), (r"\bantihoraio\b", "antihorario"), (r"\bdisminuyenod\b", "disminuyendo"),
 ]
 
 FUERZAS = [  # (expresión, término de la escala) — las más largas primero
@@ -161,11 +165,11 @@ TIPOS_SIN = [(r"anticiclon|\banti\b|\balta\b", "ANTICICLON"), (r"depresion|\bdep
              (r"ciclogenesis", "CICLOGENESIS"), (r"fuerte gradiente barico", "GRADIENTE"),
              (r"frente fri[oa]|\bcfnt\b", "CFNT"), (r"frente (?:calido|caliente)|\bwfnt\b", "WFNT"),
              (r"frente ocluido|oclusion|\bofnt\b", "OFNT"), (r"frente estacionario", "ESTACIONARIO"),
-             (r"vaguada", "VAGUADA"), (r"eje de cu[ñn]a|\bcu[ñn]a\b", "CUNA")]
+             (r"vaguada", "VAGUADA"), (r"eje de cu[ñn]a|\bcu[ñn]a\b", "CUNA"), (r"onda frontal", "ONDA_FRONTAL")]
 TIPOS_EXT = [(r"frente fri[oa]|\bcfnt\b", "CFNT"), (r"frente (?:calido|caliente)|\bwfnt\b", "WFNT"),
              (r"frente ocluido|\bofnt\b", "OFNT"), (r"eje de cu[ñn]a|\bcu[ñn]a\b", "CUNA")]
-EVOL_SIN = [(r"intensific", "INTSF"), (r"debilit", "WKN"), (r"profundiz", "DPN"), (r"rellen|colma", "FLN"),
-            (r"sin cambios?|\bnc\b", "NC")]
+EVOL_SIN = [(r"intensific|\bintsf\b", "INTSF"), (r"debilit|\bwkn\b", "WKN"), (r"profundiz|\bdpn\b", "DPN"),
+            (r"rellen|colma|\bfln\b", "FLN"), (r"sin cambios?|\bnc\b", "NC")]
 
 
 # ====================================================================== utilidades
@@ -277,7 +281,7 @@ def oraciones(texto: str) -> list[str]:
 
 # ====================================================================== secciones
 SECCIONES = [
-    (re.compile(r"^(\d\s*)?(parte\s*)?(avisos?( de temporal)?|temporales|1 parte)$"), "avisos"),
+    (re.compile(r"^(\d\s*)?(parte\s*)?(avisos?( de temporal)?|temporal(es)?|1 parte)$"), "avisos"),   # «TEMPORAL» solo
     (re.compile(r"^(\d\s*(parte)?\s*\.?\s*)?(situacion|sinopsis)( general)?( sinoptica)?( a las.*)?$"), "sinopsis"),
     (re.compile(r"^(\d\s*parte\s*)?(pronosticos?( costeros?)?( de las costas)?|zonas costeras|costas)$"), "costeras"),
     (re.compile(r"^(\d\s*parte\s*)?pronostico de las .*$"), "costeras"),
@@ -406,6 +410,9 @@ def etiqueta(linea):
         return m.group(1), m.group(2)
     if division(linea):
         return linea, ""
+    m = re.match(r"^(resto(?: del area| de la zona))\s+(?=\w)(.*)$", linea)    # «RESTO DEL AREA REGULARES …» sin «:»
+    if m:
+        return m.group(1), m.group(2)
     return None, linea
 
 
@@ -418,7 +425,7 @@ def unir_renglones(renglones):
             continue
         if not texto:
             texto = r
-        elif texto.rstrip().endswith(".") or re.search(r"\b(de|y|a|con|del|al|en|la|las|el|los|o)$", texto) \
+        elif texto.rstrip().endswith(".") or re.search(r"\b(de|y|a|con|del|al|en|la|las|el|los|o|prob|probabilidad)$", texto) \
                 or not re.match(r"^(vientos?|probabilidad|baja|vis\b|neblina|niebla|"
                                 r"lluvia|llovizna|chaparr|tormenta|nevada|sin fenomeno)", r):
             texto += " " + r
@@ -791,7 +798,7 @@ def avisos(lineas, alias_todos, dudas):
         idx = re.search(r"provoc\w*", cuerpo)
         causa_txt = cuerpo[:idx.start()] if idx else cuerpo
         efecto = cuerpo[idx.start():] if idx else cuerpo
-        dep = re.search(r"\b(?:depresion|depre|baja)\s+(\d{3,4})", causa_txt)
+        dep = re.search(r"\b(?:depresion|depre|baja)\s+(?:de\s+)?(\d{3,4})", causa_txt)     # «DEPRESION DE 987HPA»
         if dep:
             pos = [p for _, p in posiciones(causa_txt[dep.end():])][:1]
             a["causa"], a["detalle"] = "DEPRESION", " ".join([f"{dep.group(1)}HPA", *pos])
@@ -845,6 +852,7 @@ def avisos(lineas, alias_todos, dudas):
 # Palabras que arrancan un sistema nuevo aunque vengan en el mismo renglón que otro
 # («… SIN POS FINAL FF 53/38 40/46 …»). No incluye «alta»/«baja» (ambiguas a mitad de frase).
 NUEVO_SISTEMA = re.compile(r"\b(?:anticiclon|depresion|depre|ciclogenesis|fuerte gradiente barico|vaguada|eje de cu[ñn]a|"
+                           r"onda frontal|"
                            r"frente (?:fri[oa]|calido|caliente|ocluido|estacionario)|cfnt|wfnt|ofnt)\b")
 # Si el sistema viene después de estas palabras, es parte del anterior («extiende un frente frío»)
 ATADO_AL_ANTERIOR = re.compile(r"\b(?:extiende|extendiendo|asocia\w*|con|un|una|y|de|del|el|al|en|su|sus|navtex)\s*$")
@@ -919,7 +927,8 @@ def sinopsis(lineas, dudas, alias_todos=()):
             dudas.append({"donde": "Sinopsis", "texto": blq, "motivo": "No se reconoció el tipo de sistema; se omitió."})
             continue
         s = {"tipo": tipo, "presion": "", "pos": "", "mov": "" if tipo == "ESTACIONARIO" else _mov(principal), "evol": [], "exp_pos": "", "exp_hora": "",
-             "ext_tipo": "", "ext_pos": "", "ext_mov": "", "ext_exp_pos": "", "ext_exp_hora": "", "navtex": navtex}
+             "ext_tipo": "", "ext_pos": "", "ext_mov": "", "ext_exp_pos": "", "ext_exp_hora": "",
+             "asoc_tipo": "", "asoc_pos": "", "navtex": navtex}
         mp = re.search(r"\b(9\d{2}|10[0-6]\d)(?!\d)\s*(?:hpa)?", principal)
         if mp and tipo in ("DEPRESION", "ANTICICLON"):
             s["presion"] = mp.group(1)
@@ -932,6 +941,8 @@ def sinopsis(lineas, dudas, alias_todos=()):
         if not s["pos"] and alias_todos:      # «FRENTE FRIO EN AREA PASAJE DE DRAKE MOV E»: posición = zona
             m = ZONA_SIN.search(principal)
             s["zonas"] = zonas_mencionadas(m.group(1), alias_todos) if m else []
+            if not m and tipo == "GRADIENTE":  # «FUERTE GRADIENTE BARICO COSTA PENINSULA DE VALDES … MOV NE»
+                s["zonas"] = zonas_mencionadas(re.split(r"\bmov\b", principal)[0], alias_todos)
         if tipo == "CICLOGENESIS" and not s["exp_pos"]:
             s["pos"], s["exp_pos"] = "", s["pos"]
         if len(partes) > 1:
@@ -941,9 +952,17 @@ def sinopsis(lineas, dudas, alias_todos=()):
             s["ext_pos"], s["ext_exp_pos"], s["ext_exp_hora"] = _posiciones_y_final(ext)
             if not s["ext_pos"]:
                 dudas.append({"donde": "Sinopsis", "texto": blq, "motivo": "No se encontró la posición del frente o eje."})
-        if len(partes) > 2:
-            dudas.append({"donde": "Sinopsis", "texto": blq, "motivo": "El sistema tiene más de un frente o eje asociado: "
-                          "se tomó solo el primero. Revisar."})
+        if len(partes) > 2:                    # «… EXTIENDE CFNT EN … ASOCIADO CON OFNT LINEA 57S 43W …»
+            asoc = partes[2]
+            s["asoc_tipo"] = next((k for rx, k in TIPOS_EXT if re.search(rx, asoc[:25])), "")
+            s["asoc_pos"] = " ".join(p for _, p in posiciones(asoc))
+            if not s["asoc_tipo"] or not s["asoc_pos"]:
+                s["asoc_tipo"] = s["asoc_pos"] = ""
+                dudas.append({"donde": "Sinopsis", "texto": blq, "motivo": "No se entendió el segundo frente asociado: "
+                              "se omitió. Revisar."})
+        if len(partes) > 3:
+            dudas.append({"donde": "Sinopsis", "texto": blq, "motivo": "El sistema tiene más de dos frentes o ejes "
+                          "asociados: se tomaron los dos primeros. Revisar."})
         out.append(s)
     return out
 
@@ -989,7 +1008,9 @@ def interpretar(cat: dict, texto: str) -> dict:
         bloques = []          # [{zona, partes: [[etiqueta, [renglones]]]}]
         for linea in sec[grupo]:
             zid, resto = zona_al_inicio(linea, por_seccion[grupo])
-            if zid:
+            if zid and bloques and bloques[-1]["zona"] == zid and etiqueta(resto)[0] is not None:
+                pass        # «AREA NORTE O DE 40W: …» / «AREA NORTE E DE 30W: …»: otra parte de la misma zona
+            elif zid:
                 bloques.append({"zona": zid, "partes": [[None, []]]})
             elif not bloques:
                 dudas.append({"donde": "Pronóstico", "texto": linea, "motivo": "Línea fuera de una zona; se omitió."})

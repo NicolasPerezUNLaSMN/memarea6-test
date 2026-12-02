@@ -134,6 +134,7 @@ def _esquema(cat: dict) -> dict:
                  "mov": E(cat["sinopsis"]["movimientos"]), "evol": A(E(cat["sinopsis"]["evoluciones"])),
                  "exp_pos": S(), "exp_hora": S(), "ext_tipo": E([""] + list(cat["sinopsis"]["frentes_extiende"])),
                  "ext_pos": S(), "ext_mov": E(cat["sinopsis"]["movimientos"]), "ext_exp_pos": S(), "ext_exp_hora": S(),
+                 "asoc_tipo": E([""] + list(cat["sinopsis"]["frentes_extiende"])), "asoc_pos": S(),
                  "navtex": {"type": "boolean"}})
     duda = O({"donde": S(description="Sección o zona"), "texto": S(description="Fragmento original"),
               "motivo": S(description="Qué hay que revisar y qué se asumió")})

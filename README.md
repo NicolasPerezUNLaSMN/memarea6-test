@@ -98,7 +98,7 @@ privada e invitar por correo desde *Share*.
 ## Boletín NAVTEX (WWST03)
 
 Además de WWST01 y WWST02, la app arma el boletín para estaciones NAVTEX en
-inglés, con el formato del WWST03 emitido el 30/11/2026 (ver «Formato del
+inglés, con el formato del WWST03 emitido el 30/11 y el 02/12/2026 (ver «Formato del
 texto»). Lleva:
 
 - los avisos y sistemas marcados para NAVTEX. Se toman del borrador si dice
@@ -199,23 +199,31 @@ no había boletines emitidos con avisos de olas para tomar como modelo).
 ## Formato del texto
 
 Los boletines los lee otro programa para transmitirlos, así que el formato
-tiene que ser **idéntico** al emitido el 30/11/2026 12 UTC. Los tres modelos
-están en `tests/ejemplos/modelo_WWST0*_301200.txt` y
-`tests/test_modelo_301200.py` comprueba renglón por renglón que la app los
-reproduzca (solo admite las diferencias de vocabulario listadas ahí).
+tiene que ser **idéntico** a los modelos finales (ya revisados) del 30/11/2026
+12 UTC, sin avisos en el NAVTEX, y del 02/12/2026 00 UTC, con avisos. Están en
+`tests/ejemplos/modelo_WWST0*_301200.txt` y `…_020000.txt`, y
+`tests/test_modelo_301200.py` y `tests/test_modelo_020000.py` comprueban renglón
+por renglón que la app los reproduzca. Si un modelo final y una decisión
+anterior no coinciden, manda el modelo.
 
 - **WWST01 y WWST02**: encabezado de varias líneas, dos renglones en blanco
-  antes de la 2.ª y la 3.ª parte y uno antes de «AREAS OCEANICAS». Además
-  (pedido del 01/12, para que se lea mejor), un renglón en blanco después de
-  los hielos, entre los sistemas de la sinopsis y entre las zonas.
+  antes de la 2.ª y la 3.ª parte y uno antes de «AREAS OCEANICAS». Nada más:
+  sin renglones en blanco después de los hielos, entre sistemas ni entre zonas
+  (el espaciado pedido el 01/12 se sacó el 02/12 porque los modelos finales no
+  lo tienen; se vuelve a poner en `encabezado.renglones_en_blanco`).
+  Encabezado de la corrida de 00 con la hora 00:00 del día del pronóstico
+  («WWST01 SABM 020000», «2-12-2026, 00:00 UTC.», «2026-12-2, 00:00 UTC.»; antes
+  salía «012359 / 23:59»). Avisos del más nuevo al más viejo (496, 495, 494).
   Los avisos cesados no se escriben; si no queda ninguno, «1 PARTE / NO HAY
   AVISOS» y «PART 1 / NO WARNINGS» (en el NAVTEX, «NO WARNINGS»). Antes del
   pie, un renglón en blanco en castellano y ninguno en inglés. La fecha final
   de validez va sin cero adelante en el día («1-12-2026», «2026-12-1»). En una
   zona dividida, solo el primer renglón lleva el nombre; los demás arrancan con
   un espacio («␣RESTO DEL AREA: …»).
-- **WWST03**: sin cortes de renglón, cuatro renglones en blanco después del
-  encabezado, «NO WARNINGS» o «GALE WARNING:» con los avisos, «GENERAL
+- **WWST03**: sin cortes de renglón. Sin avisos: cuatro renglones en blanco,
+  «NO WARNINGS» y uno en blanco. Con avisos: uno en blanco, «GALE WARNING:␣»
+  (con espacio), los avisos del más viejo al más nuevo (494, 495, 496) y tres
+  en blanco. La fecha lleva el día con cero («DECEMBER 02, 00:00UTC␣»). «GENERAL
   SINOPSIS:» (así, como en lo emitido), y cada estación con su separador y
   terminación: Buenos Aires con dos espacios y sin punto, las demás con
   cuatro espacios y «.␣» al final. La fecha termina con un espacio.
@@ -346,12 +354,11 @@ Correcciones de errores del sistema anterior:
 - Fecha de validez truncada (`24-1--2026`, `2026-1--24`) → `24-11-2026`, `2026-11-24`.
 - «FUERTE GRADIENTE BARICO SOBRE PROVOCARA…»: se quita el «SOBRE» / «ON» colgado.
 - Espacios faltantes (`LUEGOPROB`, `PROB OFISOL`) y longitud sin `W` (`E DE 30`).
-- «LUEGO» se traduce siempre `NEXT`; antes alternaba NXT y NEXT.
+- «LUEGO» se traduce siempre `NXT`, como el modelo final del 02/12 (antes alternaba NXT y NEXT).
 - Encabezado de hielos en inglés con texto sobrante (`EA ICE AND ICEBERGS`).
 
 Decisiones a confirmar con el área de pronóstico (marcadas `REVISAR` en el catálogo):
 
-- «A PARTIR DE LA MAÑANA» se traduce `FROM MORNING` (antes `EARLY MORNING`, igual que «madrugada»).
 - La tabla de palabras de viento → Beaufort (ver arriba).
 - Textos de avisos actualizados, cesados y fuera del área, y «HASTA EL».
 - Fenómenos nuevos vistos en los borradores: chaparrones de nieve y de

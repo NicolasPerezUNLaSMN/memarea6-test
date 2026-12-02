@@ -144,6 +144,8 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
             _pos(s["exp_pos"], f"{d} (posición final)", adv)
         if s.get("exp_hora", "").strip():
             _hora(s["exp_hora"], b, f"{d} (hora de la posición final)", err, adv)
+        if s.get("asoc_tipo"):
+            _pos(s.get("asoc_pos", ""), f"{d} (segundo frente asociado)", adv, obligatoria=False)
         if s.get("ext_tipo"):
             _pos(s.get("ext_pos", ""), f"{d} (frente asociado)", adv, obligatoria=False)
             if s.get("ext_exp_pos", "").strip():

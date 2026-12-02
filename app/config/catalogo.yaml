@@ -12,7 +12,8 @@ encabezado:
     id: "WWST01 SABM"
     lineas_fijas_1: ["1:31:06:01:00", "SEGURIDAD", "BOLETIN METEOROLOGICO PARA NAVEGANTES - METAREA 6 -"]
     # Fecha de emisión y fecha final de validez: {d} día, {dd} día con cero, {mm} mes con cero, {aaaa} año
-    linea_fecha: "{dd}-{mm}-{aaaa}, {hora} UTC."
+    # (día sin cero, como el emitido el 02/12/2026: «2-12-2026», «2026-12-2»)
+    linea_fecha: "{d}-{mm}-{aaaa}, {hora} UTC."
     fecha_fin: "{d}-{mm}-{aaaa}"
     lineas_fijas_2: ["SERVICIO METEOROLOGICO NACIONAL", "INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "PRESION EN HPA, ESCALA BEAUFORT PARA VIENTO."]
     parte1_con_avisos: "1 PARTE AVISO DE TEMPORAL:"
@@ -24,7 +25,7 @@ encabezado:
   en:
     id: "WWST02 SABM"
     lineas_fijas_1: ["1:31:06:01:00", "SECURITE", "WEATHER BULLETIN FOR SHIPPING - METAREA 6-"]
-    linea_fecha: "{aaaa}-{mm}-{dd}, {hora} UTC."
+    linea_fecha: "{aaaa}-{mm}-{d}, {hora} UTC."
     fecha_fin: "{aaaa}-{mm}-{d}"
     lineas_fijas_2: ["NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
     parte1_con_avisos: "PART 1 GALE WARNING:"
@@ -44,12 +45,13 @@ encabezado:
     antes_parte3: 2
     antes_oceanicas: 1
     antes_pie: {es: 1, en: 0}
-    # Pedido del 01/12/2026, para que no quede un bloque ilegible: después de
-    # los hielos, entre sistemas de la sinopsis y entre zonas (las partes de
-    # una zona dividida quedan juntas).
-    despues_hielos: 1
-    entre_sistemas: 1
-    entre_zonas: 1
+    # Sin renglones en blanco después de los hielos, entre sistemas ni entre
+    # zonas: así salen los modelos finales del 02/12/2026 (ya revisados), que
+    # mandan. El espaciado pedido el 01/12/2026 se sacó; para volver a ponerlo,
+    # cambiar estos tres valores a 1.
+    despues_hielos: 0
+    entre_sistemas: 0
+    entre_zonas: 0
   # Zona dividida: el primer renglón lleva el nombre de la zona; los demás
   # arrancan con este prefijo y solo la parte («␣RESTO DEL AREA: …»).
   prefijo_continuacion: " "
@@ -154,7 +156,7 @@ fenomenos:
     "":          {es: "", en: ""}
     PROB:        {es: "PROB DE", en: "PROB OF"}
     BAJA:        {es: "BAJA PROB DE", en: "LOW PROB OF"}
-    DESMEJORANDO: {es: "DESMEJORANDO CON PROB DE", en: "DETERIORATING WITH PROB OF"}  # REVISAR
+    DESMEJORANDO: {es: "DESMEJORANDO CON PROB DE", en: "WORSENING WITH PROB OF"}  # como el emitido el 02/12/2026
   calificativo:
     "":            {es: "", en: ""}
     AISLADAS:      {es: "AISLADAS", en: "ISOL"}
@@ -169,7 +171,7 @@ fenomenos:
   momento:
     "":                {es: "", en: ""}
     DESDE_MADRUGADA:   {es: "A PARTIR DE LA MADRUGADA", en: "STARTING EARLY MORNING"}
-    DESDE_MANANA:      {es: "A PARTIR DE LA MAÑANA", en: "FROM MORNING"}
+    DESDE_MANANA:      {es: "A PARTIR DE LA MAÑANA", en: "STARTING EARLY MORNING"}   # como el emitido el 02/12/2026
     DESDE_TARDE:       {es: "A PARTIR DE LA TARDE", en: "STARTING EVENING"}
     DESDE_NOCHE:       {es: "A PARTIR DE LA NOCHE", en: "STARTING NIGTH"}   # «NIGTH» así en todo lo emitido
     FINAL_PERIODO:     {es: "HACIA EL FINAL DEL PERIODO", en: "TOWARDS THE END OF THE PERIOD"}
@@ -187,7 +189,7 @@ fenomenos:
     "":            {es: "", en: ""}
     MEJORANDO:     {es: "MEJORANDO", en: "IMPR"}
     DISIPANDOSE:   {es: "DISIPANDOSE", en: "DISSIPATING"}
-    DESMEJORANDO:  {es: "DESMEJORANDO", en: "DETERIORATING"}
+    DESMEJORANDO:  {es: "DESMEJORANDO", en: "WORSENING"}
     MEJ_TEMP:      {es: "MEJORAMIENTOS TEMPORARIOS", en: "SPELLS OF GOOD WEATHER"}
   # Hora de la evolución: «mejorando el 24/1800», «desmejorando a partir del 24/1800»
   hora_evolucion:
@@ -195,7 +197,7 @@ fenomenos:
     desde: {es: "A PARTIR DEL {h}", en: "FROM {h}"}
   conector:
     "":     {es: "", en: ""}
-    LUEGO:  {es: "LUEGO", en: "NEXT"}
+    LUEGO:  {es: "LUEGO", en: "NXT"}      # como el emitido el 02/12/2026
     Y:      {es: "Y", en: "AND"}
   # Texto cuando el pronosticador marca "sin fenómenos significativos".
   # Vacío replica los boletines actuales (ej. "VRB 3 VIS BUENA").
@@ -222,6 +224,9 @@ avisos:
   # Un aviso cesado no se escribe en el boletín (queda en los datos para la
   # numeración y las estadísticas). Si no queda ninguno: «NO HAY AVISOS» / «NO WARNINGS».
   mostrar_ceses: false
+  # Orden por número, como el emitido el 02/12/2026: en WWST01/02 del más nuevo
+  # al más viejo (496, 495, 494) y en el NAVTEX al revés (494, 495, 496).
+  orden: {texto: desc, navtex: asc}
   causas:
     GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {d}", en: "STRONG BARIC GRADIENT {d}"}
     CFNT:         {ui: "Frente frío (posición)", es: "FRENTE FRIO LINEA {d}", en: "COLD FRONT AT {d}"}
@@ -338,13 +343,15 @@ sinopsis:
     ESTACIONARIO: {ui: "Frente estacionario", es: "FRENTE ESTACIONARIO {pos}", en: "STATIONARY FRONT {pos}"}
     VAGUADA:      {ui: "Vaguada", es: "VAGUADA LINEA {pos}", en: "TROUGH AT {pos}"}
     CUNA:         {ui: "Eje de cuña", es: "EJE DE CUÑA {pos}", en: "RIDGE {pos}"}
+    ONDA_FRONTAL: {ui: "Onda frontal", es: "ONDA FRONTAL {pos}", en: "FRONTAL WAVE {pos}"}
     CICLOGENESIS: {ui: "Ciclogénesis", es: "CICLOGENESIS {pos}", en: "CYCLOGENESIS {pos}", posicion_opcional: true}  # REVISAR
     GRADIENTE:    {ui: "Fuerte gradiente bárico", es: "FUERTE GRADIENTE BARICO {pos}", en: "STRONG BARIC GRADIENT {pos}", prefijo_pos: {es: "ENTRE", en: "BETWEEN"}, posicion_libre: true}  # REVISAR
   movimientos: ["", "MOV N", "MOV NE", "MOV E", "MOV SE", "MOV S", "MOV SW", "MOV W", "MOV NW", "STNR", "QSTNR"]
   evoluciones: ["DPN", "WKN", "INTSF", "FLN", "BLDN", "NC"]
   # Sistema ubicado en zonas del METAREA en vez de coordenadas
   # («FRENTE FRIO EN AREA PASAJE DE DRAKE MOV E»). {z} = nombres de las zonas
-  # como en los avisos. REVISAR: redacción (no hay ejemplos emitidos).
+  # como en los avisos. El gradiente, como el emitido el 02/12/2026, sin «EN»:
+  # «FUERTE GRADIENTE BARICO COSTA PENINSULA DE VALDES … MOV NE». REVISAR: los demás.
   en_zona:
     DEPRESION:    {es: "DEPRESION {p}HPA EN {z}", en: "LOW {p}HPA IN {z}"}
     ANTICICLON:   {es: "ANTICICLON {p}HPA EN {z}", en: "HIGH {p}HPA IN {z}"}
@@ -354,10 +361,15 @@ sinopsis:
     ESTACIONARIO: {es: "FRENTE ESTACIONARIO EN {z}", en: "STATIONARY FRONT IN {z}"}
     VAGUADA:      {es: "VAGUADA EN {z}", en: "TROUGH IN {z}"}
     CUNA:         {es: "EJE DE CUÑA EN {z}", en: "RIDGE IN {z}"}
+    ONDA_FRONTAL: {es: "ONDA FRONTAL EN {z}", en: "FRONTAL WAVE IN {z}"}
     CICLOGENESIS: {es: "CICLOGENESIS EN {z}", en: "CYCLOGENESIS IN {z}"}
-    GRADIENTE:    {es: "FUERTE GRADIENTE BARICO EN {z}", en: "STRONG BARIC GRADIENT IN {z}"}
+    GRADIENTE:    {es: "FUERTE GRADIENTE BARICO {z}", en: "STRONG BARIC GRADIENT {z}"}
   esperado: {es: "EXP {pos} EL {h}", en: "EXP {pos} BY {h}"}
   extiende: {es: "EXTIENDE {f} EN {pos}", en: "EXTENDS {f} AT {pos}"}
+  # Segundo frente del sistema, como el emitido el 02/12/2026:
+  # «… ASOCIADO CON OFNT LINEA 57S 43W …» / «… ASOCIATED WITH OFNT AT 57S 43W …»
+  # (ASOCIATED así, como en lo emitido). {f} = el frente con su posición (tipos).
+  asociado: {es: "ASOCIADO CON {f}", en: "ASOCIATED WITH {f}"}
   frentes_extiende:
     CFNT: {es: "CFNT", en: "CFNT"}
     WFNT: {es: "WFNT", en: "WFNT"}
@@ -370,14 +382,15 @@ sinopsis:
 # costas agrupado por estación. Formato tomado del WWST03 del 25/11/2026.
 # ---------------------------------------------------------------------
 navtex:
-  # Formato del WWST03 del 30/11/2026 12 UTC (tests/ejemplos/modelo_WWST03_301200.txt).
+  # Formato del WWST03 del 30/11/2026 12 UTC (sin avisos) y del 02/12/2026 00 UTC
+  # (con avisos): tests/ejemplos/modelo_WWST03_301200.txt y _020000.txt.
   # Lo lee otro programa para transmitirlo: los espacios y renglones en blanco
   # son parte del formato (incluido el espacio al final de la fecha).
   id: "WWST03 SABM"
   titulo: "WEATHER BULLETIN FOR NAVTEX STATIONS - METAREA 6 -"
-  fecha: "{mes} {dia}, {hora}UTC "
+  fecha: "{mes} {dd}, {hora}UTC "         # día con cero: «DECEMBER 02»
   lineas_fijas: ["NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
-  avisos_titulo: "GALE WARNING:"           # solo si hay avisos para NAVTEX
+  avisos_titulo: "GALE WARNING: "          # con espacio al final; solo si hay avisos para NAVTEX
   sin_avisos: "NO WARNINGS"
   sinopsis_titulo: "GENERAL SINOPSIS:"     # así, con «SINOPSIS», como en el emitido
   pronostico: "FORECAST ISSUED {ini} UTC VALID UNTIL {fin} UTC {fecha_fin}"
@@ -394,7 +407,11 @@ navtex:
     - {nombre: "USHUAIA", zonas: [findm], separador: "    ", final: ". "}
   separador_zonas: "    "        # si una estación tuviera más de una zona
   repetir_iguales: false         # si dos zonas tienen el mismo texto, se pone una vez
-  renglones_extra: {despues_encabezado: 4, despues_avisos: 1, antes_pie: 1}
+  # Renglones en blanco: distintos con y sin avisos, como en el emitido.
+  renglones_extra:
+    despues_encabezado: {con_avisos: 1, sin_avisos: 4}
+    despues_avisos: {con_avisos: 3, sin_avisos: 1}
+    antes_pie: 1
 
 # ---------------------------------------------------------------------
 # HIELOS: reemplazos (expresiones regulares) para pasar al inglés el

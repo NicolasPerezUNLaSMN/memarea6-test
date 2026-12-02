@@ -73,7 +73,14 @@ def numerar(cat: dict, b: dict, reg: dict | None = None) -> dict:
             "ultimo_viento": ult["viento"], "ultimo_olas": ult["olas"]}
 
     # ---- temporal
-    siguiente = ult["viento"]
+    # El siguiente número arranca después del más alto conocido: el del registro o el más alto que
+    # ya trae el borrador (si una corrida no pasó por la app, el registro local quedó atrás y
+    # el aviso nuevo repetiría un número: el 02/12/2026 salía 496 dos veces). Solo cuentan los
+    # avisos nuevos: uno que se actualiza o cesa puede traer un número del año anterior.
+    escritos = [int(a["numero"]) for a in b.get("avisos", [])
+                if str(a.get("numero", "")).strip().isdigit() and not a.get("numero_auto")
+                and a.get("estado", "nuevo") == "nuevo"]
+    siguiente = max([ult["viento"], *escritos])
     mencionados = set()
     for a in b.get("avisos", []):
         num = str(a.get("numero", "")).strip()
