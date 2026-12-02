@@ -113,3 +113,23 @@ def test_mapa_marca_zonas_en_aviso():
     assert len(rects) == 2                                           # avisos 392 y 391, por coordenadas
     dibujo = mapa.svg(CAT, b)
     assert dibujo.startswith("<svg") and "Aviso 392" in dibujo and "Aviso de olas" in dibujo
+
+
+def test_mapa_dibuja_los_hielos():
+    """Límite del hielo marino, áreas y témpanos, en los dos formatos de coordenadas del SHN."""
+    from core import mapa
+    g = mapa.hielos_geo(CAT, (DIR / "hielos_NAVAREAVI_20261201.txt").read_text(encoding="utf-8"))
+    assert len(g["limite"]) == 12 and g["limite"][0] == (-20.0, -(54 + 17 / 60))    # bloque en castellano
+    assert sorted(g["areas"]) == ["A", "B", "C", "D"] and len(g["areas"]["D"]) == 5
+    assert len(g["tempanos"]) == 18 and sum(t[3] for t in g["tempanos"]) == 6
+    assert g["tempanos"][0][:3] == ("A81", -(36 + 23 / 60), -53.6)
+
+    viejo = mapa.hielos_geo(CAT, (DIR / "hielos_NAVAREAVI_20260922.txt").read_text(encoding="utf-8"))
+    assert len(viejo["limite"]) == 12 and sorted(viejo["areas"]) == ["A", "B", "C"] and len(viejo["tempanos"]) == 12
+
+    from core import modelo
+    b = modelo.nuevo_boletin(CAT)
+    b["hielos"] = (DIR / "hielos_NAVAREAVI_20261201.txt").read_text(encoding="utf-8")
+    dibujo = mapa.svg(CAT, b)
+    assert "Hielo marino (límite)" in dibujo and "D33A" in dibujo and "<polyline" in dibujo
+    assert "Hielo marino" not in mapa.svg(CAT, {"avisos": []})          # sin informe, el mapa no cambia

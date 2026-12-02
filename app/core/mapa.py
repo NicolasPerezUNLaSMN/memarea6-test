@@ -2,6 +2,8 @@
 
 - Avisos de temporal: zonas nombradas y áreas por coordenadas («40S-50S 50W-60W»).
 - Avisos de olas: las áreas del archivo de olas que corresponden a zonas del boletín.
+- Hielos (si se cargó el informe): límite del hielo marino, áreas de témpanos y
+  témpanos. Es solo de referencia; el texto del boletín no cambia.
 
 La costa es de Natural Earth (dominio público), recortada y simplificada en
 static/costa.json. Las zonas y los colores están en catalogo.yaml → mapa.
@@ -12,7 +14,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from . import olas
+from . import olas, render
 from .catalogo import todas_las_zonas
 
 COSTA = Path(__file__).resolve().parent.parent / "static" / "costa.json"
@@ -52,6 +54,37 @@ def _coords_aviso(texto):
     return -max(lo1, lo2), -max(la1, la2), -min(lo1, lo2), -min(la1, la2)
 
 
+# «54 17S 020 00W» (formato actual) o «5534S 02000W» (informes de 2026-09)
+_COORD = r"(\d{1,2}) ?(\d{2})S ?(\d{1,3}) ?(\d{2})W"
+
+
+def _lonlat(m):
+    la, lam, lo, lom = (int(x) for x in m)
+    return -(lo + lom / 60), -(la + lam / 60)
+
+
+def hielos_geo(cat, texto):
+    """Informe de hielos → {"limite": [(lon, lat)], "areas": {letra: [(lon, lat)]}, "tempanos": [(nombre, lon, lat, grande)]}.
+
+    Usa el bloque en castellano (el que va en WWST01) y, si no está, el inglés.
+    """
+    vacio = {"limite": [], "areas": {}, "tempanos": []}
+    if not (texto or "").strip():
+        return vacio
+    bloques = render.bloques_hielo(cat, texto)
+    t = bloques.get("es") or bloques.get("en") or ""
+    secciones = dict(re.findall(r"(?:^|\s)([1-4])\.\s*(.*?)(?=\s[1-4]\.\D|$)", t))
+    out = vacio
+    out["limite"] = [_lonlat(m) for m in re.findall(_COORD, secciones.get("1", ""))]
+    for sec, grande in (("2", True), ("3", False)):
+        for nombre, *m in re.findall(r"\b([A-Z]+\d+[A-Z]?)\s+" + _COORD, secciones.get(sec, "")):
+            out["tempanos"].append((nombre, *_lonlat(m), grande))
+    for letra, coords in re.findall(r"(?<![A-Z0-9])([A-Z])\s*((?:" + _COORD.replace("(", "(?:") + r"\s*)+)",
+                                    secciones.get("4", "")):
+        out["areas"][letra] = [_lonlat(m) for m in re.findall(_COORD, coords)]
+    return out
+
+
 def zonas_en_aviso(cat, b):
     """({zona: [números de aviso de temporal]}, {zona: [áreas de olas]}, [rectángulos por coordenadas])."""
     viento, rects = {}, []
@@ -75,12 +108,17 @@ def zonas_en_aviso(cat, b):
 def svg(cat, b) -> str:
     mc = cat["mapa"]
     col = mc["colores"]
-    p = _Proy(mc["vista"])
+    hg = hielos_geo(cat, b.get("hielos", ""))
+    hay_hielo = bool(hg["limite"] or hg["areas"] or hg["tempanos"])
+    vista = dict(mc["vista"])
+    if hay_hielo:
+        vista["sur"] = mc.get("vista_sur_con_hielos", vista["sur"])
+    p = _Proy(vista)
     viento, oleaje, rects = zonas_en_aviso(cat, b)
-    alto_leyenda = 44
+    alto_leyenda = 70 if hay_hielo else 44
     H = p.alto + alto_leyenda
     partes = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {H}" width="100%" role="img" '
-              f'aria-label="Mapa de zonas con aviso de temporal y de olas" font-family="sans-serif">',
+              f'aria-label="Mapa de zonas con aviso de temporal y de olas{" y hielos" if hay_hielo else ""}" font-family="sans-serif">',
               '<defs><pattern id="rayado-olas" width="8" height="8" patternUnits="userSpaceOnUse" '
               f'patternTransform="rotate(45)"><rect width="4" height="8" fill="{col["olas"]}" fill-opacity="0.75"/>'
               '</pattern><clipPath id="marco"><rect x="0" y="0" '
@@ -111,9 +149,33 @@ def svg(cat, b) -> str:
         partes.append(f'<text x="{x + 6}" y="{y + h - 8}" font-size="12" font-weight="600" fill="{col["viento"]}">'
                       f'Aviso {num}</text>')
 
+    if hay_hielo:
+        hielo = col.get("hielo", "#5B8DB8")
+        for letra, pts in hg["areas"].items():
+            puntos = " ".join(f"{x},{y}" for x, y in (p.xy(*q) for q in pts))
+            partes.append(f'<polygon points="{puntos}" fill="{hielo}" fill-opacity="0.10" stroke="{hielo}" '
+                          f'stroke-width="1.2" stroke-dasharray="3 3"/>')
+        if len(hg["limite"]) >= 2:
+            lim = [p.xy(*q) for q in hg["limite"]]
+            fondo = p.alto + 50                   # cierra el polígono por debajo del marco
+            relleno = lim + [(lim[-1][0], fondo), (lim[0][0], fondo)]
+            partes.append(f'<polygon points="{" ".join(f"{x},{y}" for x, y in relleno)}" fill="{hielo}" '
+                          f'fill-opacity="0.22" stroke="none"/>')
+            partes.append(f'<polyline points="{" ".join(f"{x},{y}" for x, y in lim)}" fill="none" '
+                          f'stroke="{hielo}" stroke-width="2"/>')
+
     for poligono in _costa():
         puntos = " ".join(f"{x},{y}" for x, y in (p.xy(lon, lat) for lon, lat in poligono))
         partes.append(f'<polygon points="{puntos}" fill="{col["tierra"]}" stroke="#A8A291" stroke-width="0.7"/>')
+
+    for nombre, lon, lat, grande in hg["tempanos"]:
+        x, y = p.xy(lon, lat)
+        r = 3.2 if grande else 2
+        partes.append(f'<path d="M{x},{round(y - r * 1.3, 1)} L{round(x + r, 1)},{round(y + r * 0.7, 1)} '
+                      f'L{round(x - r, 1)},{round(y + r * 0.7, 1)} Z" fill="{col.get("tempano", "#1F4E79")}"/>')
+        if grande:
+            partes.append(f'<text x="{x + 5}" y="{y + 3}" font-size="9" fill="{col.get("tempano", "#1F4E79")}" '
+                          f'paint-order="stroke" stroke="{col["agua"]}" stroke-width="2.5">{nombre}</text>')
 
     for zid in orden:
         zona = mc["zonas"].get(zid)
@@ -148,5 +210,16 @@ def svg(cat, b) -> str:
     partes.append(f'<rect x="340" y="{y0}" width="18" height="14" fill="{col["viento"]}" fill-opacity="0.25" '
                   f'stroke="{col["viento"]}" stroke-width="2" stroke-dasharray="4 3"/>'
                   f'<text x="364" y="{y0 + 12}" font-size="13" fill="{col["texto"]}">Aviso por coordenadas</text>')
+    if hay_hielo:
+        y1 = y0 + 26
+        hielo, tempano = col.get("hielo", "#5B8DB8"), col.get("tempano", "#1F4E79")
+        partes.append(f'<rect x="16" y="{y1}" width="18" height="14" fill="{hielo}" fill-opacity="0.22"/>'
+                      f'<line x1="16" y1="{y1}" x2="34" y2="{y1}" stroke="{hielo}" stroke-width="2"/>'
+                      f'<text x="40" y="{y1 + 12}" font-size="13" fill="{col["texto"]}">Hielo marino (límite)</text>')
+        partes.append(f'<rect x="190" y="{y1}" width="18" height="14" fill="{hielo}" fill-opacity="0.10" '
+                      f'stroke="{hielo}" stroke-width="1.2" stroke-dasharray="3 3"/>'
+                      f'<text x="214" y="{y1 + 12}" font-size="13" fill="{col["texto"]}">Área de témpanos</text>')
+        partes.append(f'<path d="M349,{y1 + 2} L353,{y1 + 12} L345,{y1 + 12} Z" fill="{tempano}"/>'
+                      f'<text x="364" y="{y1 + 12}" font-size="13" fill="{col["texto"]}">Témpano (con nombre: mayor a 10 MN)</text>')
     partes.append("</svg>")
     return "".join(partes)

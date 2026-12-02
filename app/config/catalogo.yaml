@@ -311,7 +311,10 @@ olas:
 # ---------------------------------------------------------------------
 mapa:
   vista: {oeste: -70, este: -18, norte: -32.5, sur: -61.5}
-  colores: {viento: "#E4572E", olas: "#2E86DE", tierra: "#E9E5DA", agua: "#F3F7FA", borde: "#8A8F98", texto: "#14232B"}
+  # Con informe de hielos el mapa se estira al sur para que entren el límite y los témpanos.
+  vista_sur_con_hielos: -67
+  colores: {viento: "#E4572E", olas: "#2E86DE", tierra: "#E9E5DA", agua: "#F3F7FA", borde: "#8A8F98", texto: "#14232B",
+            hielo: "#5B8DB8", tempano: "#1F4E79"}
   zonas:
     rdp_int:  {rect: [[-59.0, -35.0, -57.1, -34.0]], rotulo: "Río de la Plata int.", rotulo_en: [-59.2, -34.3], ancla: end}
     rdp_ext:  {rect: [[-57.1, -36.3, -55.0, -34.6]], rotulo: "Río de la Plata ext.", rotulo_en: [-54.7, -35.9], ancla: start}

@@ -167,6 +167,11 @@ punteado), con el nombre de cada costa. Se descarga como .svg. Las áreas oceán
 usan sus límites norte-sur y un borde este aproximado del mapa de referencia del
 SMN (`catalogo.yaml` → `mapa`). La costa es de Natural Earth (dominio público).
 
+Si se cargó el informe de hielos, el mapa se estira hasta 67S y suma el límite
+del hielo marino (línea y sombreado al sur), las áreas de témpanos (punteado) y
+los témpanos (triángulos; con nombre los mayores a 10 MN). Se toma el bloque en
+castellano. Es solo de referencia: el texto del boletín no cambia.
+
 ## Hielos
 
 Se adjunta el archivo del Servicio de Hidrografía Naval (por ejemplo
