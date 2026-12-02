@@ -67,3 +67,13 @@ destinos:
     archivos: [BOLETINNAV.txt, BULLETINNAV.txt, BULLETINNAVTEX.txt, BOLNAVTEX.TXT,
                navegae.htm, navegai.htm, pronostico_navegante_mapa.html]
     referencia: "ftpfunc.php"
+
+# Plataformas web por las que el pronosticador transmite a mano por otros canales
+# (GMDSS satelital). La app solo muestra el acceso en «Resultado»: no se conecta.
+plataformas:
+  - nombre: "Iridium GMDSS"
+    url: "https://gmdss.iridium.com/#/"
+    ayuda: "Iridium SafetyCast (GMDSS)"
+  - nombre: "Inmarsat MSDS"
+    url: "https://msds.portal.inmarsat.com/msds/"
+    ayuda: "Inmarsat Maritime Safety Data Services (SafetyNET)"

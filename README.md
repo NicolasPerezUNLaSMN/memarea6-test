@@ -292,6 +292,10 @@ control SOH/ETX que agregaba el sistema anterior están desactivados
    (los que empiezan con «»») se ignoran. Se arma desde el catálogo
    (`core/plantilla.py`), así que los nombres de las zonas siempre están al día.
 3. **Interpretar y generar**. Revisar dudas y controles, y descargar.
+4. Para transmitir por los canales satelitales, debajo de las descargas están
+   los accesos a **Iridium GMDSS** y a **Inmarsat MSDS** (se abren en otra
+   pestaña; la app no se conecta a ellas). Las direcciones están en
+   `app/config/envio.yaml` → `plataformas`.
 
 Solo se guardan los boletines finales (generados sin errores), en
 `./data/boletines/`: WWST01, WWST02, el combinado y WWST03 en `.txt`, y sus

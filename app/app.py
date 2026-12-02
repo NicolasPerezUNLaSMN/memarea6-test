@@ -387,6 +387,12 @@ with tab_bol:
             w[1].download_button("⬇ Web inglés", almacen.a_bytes(render.html(CAT, en, "en")),
                                  file_name="navegai.htm", mime="text/html", width="stretch",
                                  disabled=bool(errores), help="navegai.htm: el WWST02 en HTML para la página web")
+            # Accesos a las plataformas por las que se transmite a mano (config/envio.yaml → plataformas)
+            plataformas = envio.cargar().get("plataformas") or []
+            if plataformas:
+                st.caption("Transmitir por otros canales:")
+                for col, pl in zip(st.columns(2), plataformas):
+                    col.link_button(f"↗ {pl['nombre']}", pl["url"], help=pl.get("ayuda"), width="stretch")
 
 # ======================================================================
 # AJUSTE FINO: datos estructurados

@@ -73,3 +73,10 @@ def test_plan_dice_que_falta(corrida, monkeypatch):
 def test_enviar_todavia_no_existe(corrida):
     with pytest.raises(NotImplementedError):
         envio.enviar(CONF, corrida[0])
+
+
+def test_accesos_a_plataformas_de_transmision():
+    """Iridium GMDSS e Inmarsat MSDS: accesos en «Resultado» (la app no se conecta a ellas)."""
+    urls = {p["nombre"]: p["url"] for p in envio.cargar()["plataformas"]}
+    assert urls == {"Iridium GMDSS": "https://gmdss.iridium.com/#/",
+                    "Inmarsat MSDS": "https://msds.portal.inmarsat.com/msds/"}
