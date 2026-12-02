@@ -95,6 +95,49 @@ privada e invitar por correo desde *Share*.
   No conviene correr a la vez la app local y el contenedor: los dos escriben en
   `./data/` (numeración de avisos).
 
+## Datos y persistencia
+
+Todo lo que tiene que durar está en **una sola carpeta**, `DATA_DIR`
+(`./data/` por defecto). No hay base de datos y nada importante queda dentro
+del contenedor:
+
+| Archivo | Qué es | Si se pierde |
+| --- | --- | --- |
+| `registro_avisos.json` | Numeración de avisos de temporal y de olas, y los vigentes | La serie vuelve a 1: hay que cargar el último número a mano |
+| `registro_avisos.json.anterior` | La versión anterior del registro (copia automática) | — |
+| `boletines/` | Boletines finales (WWST01/02/03, combinado y datos `.json`) | Se pierde el archivo (y lo que usaría el envío) |
+| `estadisticas/*.csv` | Una fila por zona y por aviso, un archivo por año | Se pierden las estadísticas |
+
+En Docker, `docker-compose.yml` monta `./data` (la carpeta junto al proyecto)
+en `/data` dentro del contenedor:
+
+| Situación | ¿Se pierden los datos? |
+| --- | --- |
+| Reiniciar el contenedor, la máquina o Docker | No |
+| `docker compose down` y `up -d --build` (actualizar la app) | No |
+| Borrar el contenedor o la imagen | No |
+| Borrar o mover la carpeta `data/` de la máquina | **Sí** |
+| Levantarlo desde otra carpeta (`./data` es relativa al `docker-compose.yml`) | Arranca vacío |
+| Correrlo con `docker run` sin `-v …:/data` | **Sí**, al borrar el contenedor |
+| Falla del disco | **Sí**, si no hay copia |
+| Streamlit Cloud | **Sí**, en cada reinicio (solo para pruebas) |
+
+Por eso:
+
+- **Hacer copia de `data/`**: es lo único que hay que respaldar (el resto se
+  reconstruye desde el repositorio). Copiar la carpeta a otro disco, o
+  descargar el .zip desde «Archivo» → «Copia de seguridad de los datos». Para
+  restaurar, se descomprime en `data/` con la app detenida.
+- **Siempre `docker compose` desde la carpeta del proyecto**, y una sola
+  instancia escribiendo en `data/`.
+- **Escritura segura**: cada archivo se escribe en un temporal y se renombra
+  (`core/disco.py`), así un corte de luz en medio de una escritura deja la
+  versión vieja entera o la nueva entera, nunca un archivo a medias. El
+  registro guarda además su versión anterior y, si el actual no se puede leer,
+  usa esa. Si tampoco sirve, la app se detiene con un aviso en vez de volver a
+  numerar desde 0 (repetiría números de aviso): restaurar la copia, o renombrar
+  el archivo dañado y cargar el último número en «Numeración de avisos».
+
 ## Boletín NAVTEX (WWST03)
 
 Además de WWST01 y WWST02, la app arma el boletín para estaciones NAVTEX en

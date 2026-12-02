@@ -16,7 +16,7 @@ import io
 import re
 from pathlib import Path
 
-from . import almacen, olas, render
+from . import almacen, disco, olas, render
 from .catalogo import todas_las_zonas
 
 CAMPOS_AVISOS = [
@@ -125,10 +125,11 @@ def _reemplazar(ruta: Path, campos: list[str], clave: str, nuevas: list[dict]):
         with ruta.open(encoding="utf-8-sig", newline="") as f:
             viejas = [r for r in csv.DictReader(f, delimiter=";") if r.get("corrida") != clave]
     filas = sorted(viejas + [{k: r.get(k, "") for k in campos} for r in nuevas], key=lambda r: r["corrida"])
-    with ruta.open("w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=campos, delimiter=";")
-        w.writeheader()
-        w.writerows(filas)
+    buf = io.StringIO(newline="")
+    w = csv.DictWriter(buf, fieldnames=campos, delimiter=";")
+    w.writeheader()
+    w.writerows(filas)
+    disco.escribir(ruta, buf.getvalue(), encoding="utf-8-sig")         # atómico: nunca un CSV a medias
 
 
 def exportar(cat: dict, b: dict, autor: str = "") -> tuple[Path, Path]:

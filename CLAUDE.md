@@ -35,7 +35,8 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/mapa.py` | Mapa SVG de zonas en aviso |
 | `app/core/estadisticas.py` | CSV para estadísticas y verificación |
 | `app/core/tablero.py` | Resumen de estadísticas entre fechas (pestaña «Estadísticas») |
-| `app/core/almacen.py` | Archivo de boletines finales (sin borradores) |
+| `app/core/almacen.py` | Archivo de boletines finales (sin borradores) y copia de seguridad de `DATA_DIR` |
+| `app/core/disco.py` | Escritura atómica de todo lo que va a `DATA_DIR` |
 | `app/core/acceso.py` | Ingreso con Microsoft/Google y quién puede entrar |
 | `app/core/palabras.py` | Palabras habilitadas (`config/palabras_habilitadas.yaml`) |
 | `app/core/envio.py` | Envío por FTP preparado: paquete y plan por destino (`config/envio.yaml`); el envío no está implementado |
@@ -48,7 +49,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 - **El intérprete no inventa.** Lo que no reconoce se omite y se informa como «duda».
 - **Una forma nueva de escribir de los pronosticadores** se suma a las tablas de `reglas.py`, con un caso en `tests/`.
 - **Los tests reproducen boletines reales** (`tests/ejemplos/`, `tests/borradores/`). Si un cambio rompe esa reproducción, es una regresión salvo que se decida otra cosa explícitamente.
-- Los datos viven en `DATA_DIR` (por defecto `./data`): archivo de boletines, `registro_avisos.json`, `estadisticas/*.csv`. No hay base de datos y corre una sola instancia.
+- Los datos viven en `DATA_DIR` (por defecto `./data`; en Docker, `./data` montada en `/data`): archivo de boletines, `registro_avisos.json` (+ `.anterior`), `estadisticas/*.csv`. No hay base de datos y corre una sola instancia. **Todo archivo de `DATA_DIR` se escribe con `core/disco.escribir()`** (temporal + renombre atómico), nunca con `write_text`/`open("w")`. Si el registro no se puede leer, la app se detiene (`RegistroIlegible`) en vez de numerar desde 0. Ver «Datos y persistencia» en el README.
 - `tests/borradores/` tiene borradores reales con nombres de pronosticadores: el repo tiene que ser privado.
 
 ## Decisiones ya tomadas (no volver a discutirlas sin pedido explícito)

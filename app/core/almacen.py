@@ -10,7 +10,7 @@ import json
 import os
 from pathlib import Path
 
-from . import render
+from . import disco, render
 
 # Datos que no se guardan: el borrador del pronosticador
 NO_SE_GUARDA = ("texto_claro",)
@@ -36,6 +36,11 @@ def nombre_base(b: dict) -> str:
     return f"{render.tiempos(b)['inicio']:%Y%m%d}_{b['corrida']}Z"
 
 
+def copia_de_seguridad() -> bytes:
+    """Toda la carpeta de datos (boletines, registro de avisos, estadísticas) en un .zip."""
+    return disco.copia_de_seguridad(carpeta().parent)
+
+
 def sin_borrador(b: dict) -> dict:
     return {k: v for k, v in b.items() if k not in NO_SE_GUARDA}
 
@@ -45,7 +50,7 @@ def guardar(b: dict, textos: dict, autor: str = "") -> str:
     base = nombre_base(b)
     d = carpeta()
     datos = {**sin_borrador(b), "autor": autor, "guardado": dt.datetime.now().isoformat(timespec="seconds")}
-    (d / f"{base}.json").write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
+    disco.escribir(d / f"{base}.json", json.dumps(datos, ensure_ascii=False, indent=1))
     guardar_textos(b, textos)
     return base
 
@@ -55,7 +60,7 @@ def guardar_textos(b: dict, textos: dict):
     base, d = nombre_base(b), carpeta()
     for k, nombre in render.nombre_archivos(b).items():
         if k in textos:
-            (d / f"{base}_{nombre}").write_bytes(_codificar(textos[k]))
+            disco.escribir(d / f"{base}_{nombre}", _codificar(textos[k]))
 
 
 def listar() -> list[str]:

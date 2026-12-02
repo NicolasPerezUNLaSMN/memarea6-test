@@ -15,7 +15,7 @@ generar la misma corrida no gasta números nuevos.
 import datetime as dt
 import json
 
-from . import almacen, olas, render
+from . import almacen, disco, olas, render
 
 VACIO = {"arranque": {"anio": None, "viento": 0, "olas": 0, "vigentes_viento": []}, "corridas": {}}
 
@@ -24,18 +24,32 @@ def ruta():
     return almacen.carpeta().parent / "registro_avisos.json"
 
 
+class RegistroIlegible(RuntimeError):
+    """El registro de avisos existe pero no se puede leer (ni su copia anterior)."""
+
+
 def cargar() -> dict:
+    """Lee el registro. Si está dañado usa la copia anterior; si tampoco sirve, avisa (no arranca de cero:
+    volver a 0 repetiría números de aviso)."""
     p = ruta()
-    if p.exists():
-        reg = json.loads(p.read_text(encoding="utf-8"))
+    if not p.exists():
+        return json.loads(json.dumps(VACIO))
+    for candidato in (p, p.with_name(p.name + ".anterior")):
+        try:
+            reg = json.loads(candidato.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
         reg.setdefault("arranque", dict(VACIO["arranque"]))
         reg.setdefault("corridas", {})
         return reg
-    return json.loads(json.dumps(VACIO))
+    raise RegistroIlegible(f"No se puede leer {p} ni su copia {p.name}.anterior. Restaurá la carpeta de datos "
+                           "desde una copia de seguridad, o renombrá el archivo dañado y cargá el último número "
+                           "y los vigentes en «Numeración de avisos».")
 
 
 def guardar(reg: dict):
-    ruta().write_text(json.dumps(reg, ensure_ascii=False, indent=1), encoding="utf-8")
+    """Escritura atómica; la versión anterior queda como registro_avisos.json.anterior."""
+    disco.escribir(ruta(), json.dumps(reg, ensure_ascii=False, indent=1), copia=True)
 
 
 def clave_corrida(b: dict) -> str:

@@ -166,6 +166,11 @@ with st.sidebar:
     if st.button("Empezar en blanco", width="stretch"):
         recargar(modelo.nuevo_boletin(CAT))
 
+    try:
+        registro.cargar()
+    except registro.RegistroIlegible as e:      # no se sigue: arrancar de cero repetiría números de aviso
+        st.error(f"**El registro de avisos está dañado.** {e}")
+        st.stop()
     with st.expander("Numeración de avisos"):
         res = registro.resumen()
         st.caption(f"Último aviso de temporal: **{res['ultimo_viento']}** · último de olas: **{res['ultimo_olas']}**  \n"
@@ -768,6 +773,17 @@ def nombre_corrida(n):
 
 with tab_arch:
     st.caption("Boletines emitidos (generados sin errores): castellano, inglés y NAVTEX. Los borradores no se guardan.")
+    with st.expander("Copia de seguridad de los datos"):
+        st.caption("Todo lo que tiene que durar está en la carpeta de datos (DATA_DIR): este archivo de boletines, "
+                   "el registro de avisos (numeración y vigentes) y las estadísticas. En Docker es la carpeta "
+                   "`data/` de la máquina; en Streamlit Cloud se borra en cada reinicio. Para restaurar, se "
+                   "descomprime en esa carpeta con la app detenida.")
+        if st.button("Preparar copia (.zip)", key="copia_prep"):
+            ss.copia_zip = almacen.copia_de_seguridad()
+        if ss.get("copia_zip"):
+            st.download_button("⬇ Copia de seguridad (.zip)", ss.copia_zip,
+                               file_name=f"memareavi_datos_{dt.datetime.now():%Y%m%d_%H%M}.zip",
+                               mime="application/zip", key="copia_dl")
     c1, c2 = st.columns([1, 2])
     with c1:
         desde, hasta = rango_fechas("arch_rango")
