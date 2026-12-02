@@ -390,6 +390,45 @@ pip install -r requirements.txt pytest
 pytest tests
 ```
 
+Corren solos en cada push: GitHub Actions (`.github/workflows/tests.yml`) y,
+cuando el repositorio pase a GitLab, GitLab CI (`.gitlab-ci.yml`, mismos pasos;
+necesita un runner con Docker). Los dos revisan además, a modo informativo,
+vulnerabilidades conocidas en las dependencias (`pip-audit`). Conviene proteger
+`master` para que no se integre nada con tests en rojo.
+
+## Versiones
+
+Versionado semántico en `app/version.py` (MAYOR.MENOR.PARCHE). Mientras sea
+0.x la app está en prueba; la 1.0.0 es la primera puesta en operación. La
+versión se ve en la barra lateral y queda guardada en cada boletín archivado y
+en el registro de avisos (`version_app`), así se sabe qué versión generó cada
+boletín. Para publicar una versión: subir el número, pasar lo de «Sin
+publicar» del `CHANGELOG.md` a la versión nueva, commit y `git tag v0.10.0`.
+
+## Camino a producción (pendiente)
+
+Lo que falta para la puesta en operación (1.0.0), además del envío por FTP:
+
+- [x] Tests automáticos en cada push (CI) y versión visible y guardada.
+- [x] Escritura atómica y copia de seguridad manual de `data/`.
+- [ ] Respaldo automático y diario de `data/` fuera de la máquina (tarea
+      programada), y una prueba de restauración.
+- [ ] Manual de contingencia: qué hacer si la app no levanta, cómo restaurar
+      una copia, cómo volver al sistema anterior y a quién avisar.
+- [ ] Ingreso obligatorio en producción (hoy sin `secrets.toml` no pide ingreso).
+- [ ] Registro de actividad: quién generó, retocó o descargó cada corrida, y
+      los errores.
+- [ ] Proteger `master` en el repositorio (sin integrar con tests en rojo) y
+      publicar en producción solo versiones etiquetadas.
+- [ ] Sacar del contenedor lo que no se usa con el intérprete por reglas
+      (librería `anthropic`) y revisar lo que marque `pip-audit`.
+- [ ] Cerrar con pronóstico los `REVISAR` de `catalogo.yaml` (escala de viento,
+      estaciones NAVTEX, avisos de olas, inglés) con una validación por escrito.
+- [ ] Anonimizar los borradores reales de `tests/borradores/` (tienen nombres
+      de pronosticadores) sin romper los tests.
+- [ ] Modelo final revisado de un aviso por depresión («EN … PROFUNDIZANDOSE»,
+      «BETWEEN … AND …») y formato de los dos mapas HTML de la web.
+
 `tests/test_reglas.py` interpreta sin IA los cuatro borradores reales de
 `tests/borradores/` y verifica el resultado.
 

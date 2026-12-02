@@ -16,6 +16,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from version import __version__  # noqa: E402
 from core import (acceso, almacen, catalogo, envio, estadisticas, ia, interpretar, modelo, palabras, plantilla,  # noqa: E402
                   registro, render, tablero, validar)
 
@@ -198,6 +199,8 @@ with st.sidebar:
         if subido is not None and ss.json_importado != subido.file_id:
             ss.json_importado = subido.file_id
             recargar(json.load(subido))
+
+    st.caption(f"meMareaVI {__version__}" + (" · en prueba" if __version__.startswith("0.") else ""))
 
 LOGO = re.sub(r"<!--.*?-->|\s*\n\s*", "", (ESTATICO / "logo.svg").read_text(encoding="utf-8"))
 LOGO = LOGO.replace("<svg ", '<svg width="58" height="58" ', 1)

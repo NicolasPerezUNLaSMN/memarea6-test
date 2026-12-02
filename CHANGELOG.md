@@ -1,0 +1,44 @@
+# Cambios
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado
+semántico (MAYOR.MENOR.PARCHE, ver `app/version.py`): mientras sea 0.x la app
+está en prueba; la 1.0.0 es la primera puesta en operación. Cada versión se
+etiqueta en git (`v0.9.0`).
+
+## [Sin publicar]
+
+## [0.9.0] - 2026-12-02
+
+Primera versión numerada. Reúne todo lo hecho desde el 25/11/2026, probado con
+los boletines finales del 30/11 y del 02/12 y con borradores reales.
+
+### Agregado
+- Versión visible en la barra lateral y guardada en cada boletín archivado y
+  en el registro de avisos (`version_app`).
+- CI: tests en cada push (GitHub Actions y GitLab CI) y revisión informativa
+  de vulnerabilidades en las dependencias (`pip-audit`).
+- Accesos a Iridium GMDSS e Inmarsat MSDS en «Resultado».
+- Persistencia: escritura atómica de todo `DATA_DIR`, copia anterior del
+  registro de avisos y copia de seguridad (.zip) desde «Archivo».
+- Páginas web `navegae.htm` y `navegai.htm` con el formato del sistema anterior.
+- Avisos sin dirección: «ALREDEDOR DE LA MISMA» / «AROUND ITSELF», o sin
+  dirección si el borrador no dice nada.
+- Mapa con hielo marino, áreas de témpanos y témpanos.
+- Envío por FTP preparado (paquete y plan por destino); el envío no está implementado.
+- Template de Word para el borrador; marcado NAVTEX por resaltado.
+- Archivo de boletines finales, estadísticas entre fechas, ingreso con
+  Microsoft/Google, numeración de avisos, mapa de avisos, Docker.
+
+### Cambiado
+- Formato idéntico a los modelos finales del 30/11 12 UTC y del 02/12 00 UTC
+  (encabezados, NAVTEX, orden de avisos, renglones en blanco, inglés).
+- «Temporal fuerte/muy fuerte» y las tres fuerzas en un tramo: mensaje de duda más claro.
+
+### Quitado
+- Campo manual «Pronosticador/a»: con ingreso se registra la cuenta; sin
+  ingreso no se guarda ningún nombre.
+
+### Corregido
+- Borrador del 02/12 en PDF: avisos bajo «TEMPORAL», partes de un área con el
+  nombre repetido, «RESTO DEL AREA» sin dos puntos, «PROB BAJA DE», causa
+  «DEPRESIÓN DE 987HP A» y número de aviso duplicado.

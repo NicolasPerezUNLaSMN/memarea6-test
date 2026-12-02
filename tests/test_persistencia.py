@@ -63,3 +63,18 @@ def test_copia_de_seguridad_trae_toda_la_carpeta(datos):
     (estadisticas.carpeta() / "avisos_2026.csv").write_text("corrida\n", encoding="utf-8")
     nombres = set(zipfile.ZipFile(io.BytesIO(almacen.copia_de_seguridad())).namelist())
     assert {"registro_avisos.json", "boletines/20261202_12Z.json", "estadisticas/avisos_2026.csv"} <= nombres
+
+
+def test_version_queda_en_el_boletin_y_el_registro(datos):
+    """Cada boletín archivado y cada corrida del registro dicen con qué versión de la app se generaron."""
+    import re
+
+    from core import catalogo, modelo
+    from version import __version__
+    assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
+    cat = catalogo.cargar()
+    b = modelo.nuevo_boletin(cat)
+    almacen.guardar(b, {"es": "x\n"})
+    assert json.loads(next(almacen.carpeta().glob("*.json")).read_text(encoding="utf-8"))["version_app"] == __version__
+    reg = registro.registrar(cat, b, reg={})
+    assert next(iter(reg["corridas"].values()))["version_app"] == __version__

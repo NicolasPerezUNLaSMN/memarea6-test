@@ -75,3 +75,9 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 
 - Envío por FTP (web pública www3, WMO/WIS wis1, INTRAMET): **preparado, sin implementar**. Destinos y archivos en `app/config/envio.yaml` (contraseñas en variables `ENVIO_*_CLAVE`, nunca en el repo); `core/envio.py` arma el paquete desde el archivo de boletines y el plan por destino (panel en «Archivo»); `enviar()` tiene la especificación y lanza NotImplementedError. navegae.htm y navegai.htm ya se generan (`render.html`, formato del sistema anterior en `catalogo.yaml` → `html`). Faltan: los mapas HTML, archivos de INTRAMET, codificación/CRLF/SOH-ETX de WIS y las contraseñas (ver los PHP viejos transmitir_htm.php, transmitir_txt.php, ftpfunc.php). No implementar el envío sin pedido explícito.
 - Confirmar con pronóstico los puntos marcados `REVISAR` en `catalogo.yaml` (escala de viento, estaciones NAVTEX, redacción de avisos de olas, inglés).
+- Camino a producción (1.0.0): lista en el README («Camino a producción»): respaldo automático, manual de contingencia, ingreso obligatorio, registro de actividad, proteger `master`, anonimizar `tests/borradores/`.
+
+## Versiones y CI
+
+- Versión en `app/version.py` (0.x = en prueba). Todo cambio para el usuario va a `CHANGELOG.md` → «Sin publicar». Se guarda en cada boletín y en el registro (`version_app`).
+- CI: `.github/workflows/tests.yml` (hoy) y `.gitlab-ci.yml` (cuando pase a GitLab): mismos pasos, tienen que quedar iguales.

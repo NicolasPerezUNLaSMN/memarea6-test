@@ -1,0 +1,29 @@
+# CI en GitLab: los tests en cada push y merge request. Si fallan, no se integra.
+# Mismos pasos que .github/workflows/tests.yml (el repositorio de prueba está en GitHub).
+# Requiere un runner con Docker (el de GitLab.com o uno propio del SMN).
+default:
+  image: python:3.12-slim          # la misma que la imagen de Docker de la app
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+stages:
+  - test
+
+tests:
+  stage: test
+  script:
+    - pip install -r requirements.txt pytest
+    - pytest tests -q
+
+# Vulnerabilidades conocidas en las dependencias. Informativo: avisa, no frena.
+dependencias:
+  stage: test
+  allow_failure: true
+  script:
+    - pip install pip-audit
+    - pip-audit -r requirements.txt

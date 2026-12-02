@@ -15,6 +15,8 @@ generar la misma corrida no gasta números nuevos.
 import datetime as dt
 import json
 
+from version import __version__
+
 from . import almacen, disco, olas, render
 
 VACIO = {"arranque": {"anio": None, "viento": 0, "olas": 0, "vigentes_viento": []}, "corridas": {}}
@@ -147,7 +149,8 @@ def registrar(cat: dict, b: dict, reg: dict | None = None, autor: str = "") -> d
     olas_reg = [{"numero": int(n), "estado": b.get("olas_estados", {}).get(n, "nuevo"), "area": area}
                 for n, area in b.get("olas_areas", {}).items()]
     olas_reg += [{"numero": n, "estado": "cese", "area": ""} for n in b.get("olas_ceses", [])]
-    entrada = {"generado": dt.datetime.now().isoformat(timespec="seconds"), "autor": autor, "viento": viento}
+    entrada = {"generado": dt.datetime.now().isoformat(timespec="seconds"), "autor": autor,
+               "version_app": __version__, "viento": viento}
     if (b.get("olas") or "").strip():
         entrada["olas"] = olas_reg
     reg.setdefault("corridas", {})[clave_corrida(b)] = entrada

@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 
+from version import __version__
+
 from . import disco, render
 
 # Datos que no se guardan: el borrador del pronosticador
@@ -49,7 +51,8 @@ def guardar(b: dict, textos: dict, autor: str = "") -> str:
     """Guarda un boletín final (datos + los cuatro textos). Reemplaza la misma corrida."""
     base = nombre_base(b)
     d = carpeta()
-    datos = {**sin_borrador(b), "autor": autor, "guardado": dt.datetime.now().isoformat(timespec="seconds")}
+    datos = {**sin_borrador(b), "autor": autor, "guardado": dt.datetime.now().isoformat(timespec="seconds"),
+             "version_app": __version__}
     disco.escribir(d / f"{base}.json", json.dumps(datos, ensure_ascii=False, indent=1))
     guardar_textos(b, textos)
     return base
