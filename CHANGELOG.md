@@ -12,6 +12,11 @@ etiqueta en git (`v0.9.0`).
   área afectada: pasa de error a advertencia, y el mapa marca solo el centro de
   la depresión.
 
+### Seguridad
+- Dependencias actualizadas por vulnerabilidades publicadas (`pip-audit`):
+  streamlit 1.68.0, pypdf 6.21.4, Authlib 1.9.11 y pillow 13.0.0 (ahora fijado
+  en `requirements.txt`; lo trae streamlit).
+
 ## [0.9.0] - 2026-12-02
 
 Primera versión numerada. Reúne todo lo hecho desde el 25/11/2026, probado con
