@@ -1,6 +1,7 @@
 """Mapa del METAREA VI con las zonas en aviso (SVG, sin conexión a internet).
 
 - Avisos de temporal: zonas nombradas y áreas por coordenadas («40S-50S 50W-60W»).
+- Avisos por depresión sin área (temporal alrededor de la misma): solo el centro.
 - Avisos de olas: las áreas del archivo de olas que corresponden a zonas del boletín.
 - Hielos (si se cargó el informe): límite del hielo marino, áreas de témpanos y
   témpanos. Es solo de referencia; el texto del boletín no cambia.
@@ -105,6 +106,28 @@ def zonas_en_aviso(cat, b):
     return viento, oleaje, rects
 
 
+# Posición de la depresión en el detalle del aviso: «987HPA 36S 48W», «987HPA EN 4530S 05530W», «45 30S 055 30W»
+_POS_DEPRESION = r"\b(\d{2}) ?(\d{2})?S\s+(\d{2,3}?) ?(\d{2})?W\b"
+
+
+def centros_sin_area(b):
+    """[(lon, lat, número)] de los avisos por depresión que no indican área (temporal alrededor de la misma).
+
+    Si el aviso nombra zonas o coordenadas se pinta eso y no el centro.
+    """
+    out = []
+    for a in b.get("avisos", []):
+        if a.get("estado") in ("cese", "fuera_area") or a.get("causa") != "DEPRESION":
+            continue
+        if a.get("zonas") or (a.get("coords") or "").strip():
+            continue
+        m = re.search(_POS_DEPRESION, (a.get("detalle") or "").upper())
+        if m:
+            la, lam, lo, lom = (int(x or 0) for x in m.groups())
+            out.append((-(lo + lom / 60), -(la + lam / 60), a.get("numero", "")))
+    return out
+
+
 def svg(cat, b) -> str:
     mc = cat["mapa"]
     col = mc["colores"]
@@ -115,6 +138,7 @@ def svg(cat, b) -> str:
         vista["sur"] = mc.get("vista_sur_con_hielos", vista["sur"])
     p = _Proy(vista)
     viento, oleaje, rects = zonas_en_aviso(cat, b)
+    centros = centros_sin_area(b)
     alto_leyenda = 70 if hay_hielo else 44
     H = p.alto + alto_leyenda
     partes = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {H}" width="100%" role="img" '
@@ -198,6 +222,14 @@ def svg(cat, b) -> str:
         partes.append(f'<text x="{x}" y="{y + 4}" text-anchor="{ancla}" font-size="{tam}" font-weight="{peso}" '
                       f'fill="{col["texto"]}" paint-order="stroke" stroke="{col["agua"]}" stroke-width="3">'
                       f'{zona["rotulo"]}</text>')
+    for lon, lat, num in centros:
+        x, y = p.xy(lon, lat)
+        partes.append(f'<circle cx="{x}" cy="{y}" r="16" fill="{col["viento"]}" fill-opacity="0.15" '
+                      f'stroke="{col["viento"]}" stroke-width="1.5" stroke-dasharray="4 3"/>'
+                      f'<text x="{x}" y="{y + 5}" text-anchor="middle" font-size="14" font-weight="700" '
+                      f'fill="{col["viento"]}">D</text>'
+                      f'<text x="{x + 20}" y="{y + 4}" font-size="12" font-weight="600" fill="{col["viento"]}" '
+                      f'paint-order="stroke" stroke="{col["agua"]}" stroke-width="3">Aviso {num}</text>')
     partes.append("</g>")
 
     # leyenda
@@ -210,6 +242,12 @@ def svg(cat, b) -> str:
     partes.append(f'<rect x="340" y="{y0}" width="18" height="14" fill="{col["viento"]}" fill-opacity="0.25" '
                   f'stroke="{col["viento"]}" stroke-width="2" stroke-dasharray="4 3"/>'
                   f'<text x="364" y="{y0 + 12}" font-size="13" fill="{col["texto"]}">Aviso por coordenadas</text>')
+    if centros:
+        partes.append(f'<circle cx="549" cy="{y0 + 7}" r="8" fill="{col["viento"]}" fill-opacity="0.15" '
+                      f'stroke="{col["viento"]}" stroke-width="1.2" stroke-dasharray="3 2"/>'
+                      f'<text x="549" y="{y0 + 11}" text-anchor="middle" font-size="10" font-weight="700" '
+                      f'fill="{col["viento"]}">D</text>'
+                      f'<text x="564" y="{y0 + 12}" font-size="13" fill="{col["texto"]}">Depresión (aviso sin área)</text>')
     if hay_hielo:
         y1 = y0 + 26
         hielo, tempano = col.get("hielo", "#5B8DB8"), col.get("tempano", "#1F4E79")

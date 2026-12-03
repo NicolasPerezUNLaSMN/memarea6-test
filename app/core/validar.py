@@ -120,7 +120,11 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
         if a["causa"] in ("DEPRESION", "OTRA") and not a["detalle"].strip():
             err.append(f"{d}: falta el detalle de la causa.")
         if not a["zonas"] and not a["coords"].strip():
-            err.append(f"{d}: indicá las zonas afectadas o las coordenadas.")
+            if a["causa"] == "DEPRESION" and a.get("dir", "") in ("", "ALREDEDOR"):
+                # Temporal alrededor de la depresión: el área es opcional (se pidió el 03/12/2026).
+                adv.append(f"{d}: no indica el área afectada; el mapa marca solo el centro de la depresión.")
+            else:
+                err.append(f"{d}: indicá las zonas afectadas o las coordenadas.")
         for campo in ("desde", "hasta"):
             if a.get(campo, "").strip():
                 _hora(a[campo], b, d, err, adv)

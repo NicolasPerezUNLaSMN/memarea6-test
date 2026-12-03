@@ -842,7 +842,7 @@ def avisos(lineas, alias_todos, dudas):
             a["coords"], dudoso = _area_coords(donde_txt)
             if dudoso:
                 dudas.append({"donde": donde, "texto": texto, "motivo": f"Se interpretó el área como {a['coords']}. Revisar."})
-        if not a["zonas"] and not a["coords"]:
+        if not a["zonas"] and not a["coords"] and not (a["causa"] == "DEPRESION" and a["dir"] in ("", "ALREDEDOR")):
             dudas.append({"donde": donde, "texto": texto, "motivo": "No se encontró el área afectada."})
         # Sin dirección es válido: una depresión da temporal de todas las direcciones («alrededor de la
         # misma» o nada). Solo es duda si escribió algo que parece una dirección y no se reconoció.

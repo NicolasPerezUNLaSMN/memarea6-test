@@ -76,3 +76,29 @@ def test_temporal_fuerte_es_una_sola_fuerza():
     assert "\n N DE 55S - W DE 30W: NW 5 VEER SECTOR S 7/9 CON RAFAGAS" in es
     tres = [d for d in dudas if "tres fuerzas" in d["motivo"]]
     assert len(tres) == 2 and all("FUERTES/MUY FUERTES/FUERTES" in d["motivo"] for d in tres)
+
+
+def test_aviso_alrededor_sin_area_es_advertencia_y_el_mapa_marca_el_centro():
+    """Temporal alrededor de la depresión sin área: no bloquea (advertencia) y el mapa marca solo
+    el centro de la depresión (pedido del 03/12/2026). Si el aviso tiene área, se pinta el área."""
+    from core import mapa, validar
+    b, _, _ = generar()
+    a = b["avisos"][3]
+    a["coords"], a["zonas"] = "", []
+    errores, advertencias = validar.validar(CAT, b)
+    assert not [e for e in errores if "zonas afectadas" in e]
+    assert [x for x in advertencias if "centro de la depresión" in x]
+    assert mapa.centros_sin_area(b) == [(-48, -36, a["numero"])]
+    assert "Depresión (aviso sin área)" in mapa.svg(CAT, b)
+    a["dir"] = "SECTOR N"                                 # con dirección el área sigue siendo obligatoria
+    assert [e for e in validar.validar(CAT, b)[0] if "zonas afectadas" in e]
+    a["dir"], a["coords"] = "ALREDEDOR", "35S-57S 20W-40W"
+    assert mapa.centros_sin_area(b) == [] and "Depresión (aviso sin área)" not in mapa.svg(CAT, b)
+
+
+def test_posicion_de_la_depresion_en_el_detalle():
+    from core import mapa
+    for detalle, esperado in (("987HPA 36S 48W", (-48, -36)), ("987HPA EN 4530S 05530W", (-55.5, -45.5)),
+                              ("990HPA 45 30S 055 30W", (-55.5, -45.5)), ("990HPA", None)):
+        b = {"avisos": [{"causa": "DEPRESION", "detalle": detalle, "zonas": [], "coords": "", "numero": "1"}]}
+        assert [c[:2] for c in mapa.centros_sin_area(b)] == ([esperado] if esperado else [])

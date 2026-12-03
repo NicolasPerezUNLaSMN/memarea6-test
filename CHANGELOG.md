@@ -7,6 +7,11 @@ etiqueta en git (`v0.9.0`).
 
 ## [Sin publicar]
 
+### Cambiado
+- Aviso por depresión con temporal alrededor de la misma (o sin dirección) sin
+  área afectada: pasa de error a advertencia, y el mapa marca solo el centro de
+  la depresión.
+
 ## [0.9.0] - 2026-12-02
 
 Primera versión numerada. Reúne todo lo hecho desde el 25/11/2026, probado con

@@ -210,6 +210,11 @@ punteado), con el nombre de cada costa. Se descarga como .svg. Las áreas oceán
 usan sus límites norte-sur y un borde este aproximado del mapa de referencia del
 SMN (`catalogo.yaml` → `mapa`). La costa es de Natural Earth (dominio público).
 
+Un aviso por depresión con temporal alrededor de la misma (o sin dirección) puede
+no indicar el área afectada: es una advertencia, no un error, y el mapa marca
+solo el centro de la depresión (círculo con «D»). Si el aviso trae zonas o
+coordenadas, se pinta el área.
+
 Si se cargó el informe de hielos, el mapa se estira hasta 67S y suma el límite
 del hielo marino (línea y sombreado al sur), las áreas de témpanos (punteado) y
 los témpanos (triángulos; con nombre los mayores a 10 MN). Se toma el bloque en
