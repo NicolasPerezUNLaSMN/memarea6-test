@@ -63,6 +63,7 @@ def test_plan_dice_que_falta(corrida, monkeypatch):
     web = " ".join(plan["web"]["faltan"])
     assert "pronostico_navegante_mapa.html" in web and "ENVIO_WEB_CLAVE" in web and "inactivo" in web
     assert "navegae.htm" not in web and "navegai.htm" not in web          # las páginas de texto ya se arman
+    assert "mapa_avisos.svg" not in web                                   # el mapa SVG también
     # WIS solo lleva textos: con contraseña y activo, queda listo
     monkeypatch.setenv("ENVIO_WIS_CLAVE", "prueba")
     conf = {**CONF, "destinos": {**CONF["destinos"], "wis": {**CONF["destinos"]["wis"], "activo": True}}}
@@ -80,3 +81,12 @@ def test_accesos_a_plataformas_de_transmision():
     urls = {p["nombre"]: p["url"] for p in envio.cargar()["plataformas"]}
     assert urls == {"Iridium GMDSS": "https://gmdss.iridium.com/#/",
                     "Inmarsat MSDS": "https://msds.portal.inmarsat.com/msds/"}
+
+
+def test_mapa_svg_para_la_web(corrida):
+    """El mapa de avisos va a la web como SVG, igual al de la pestaña «Mapa» (pedido del 03/12/2026)."""
+    from core import mapa
+    nombre, _ = corrida
+    p = {a["nombre"]: a for a in envio.paquete(CONF, "web", nombre)}
+    assert p["mapa_avisos.svg"]["datos"] == mapa.svg(CAT, almacen.cargar(nombre)).encode("utf-8")
+    assert p["mapa_avisos.svg"]["datos"].startswith(b"<svg")

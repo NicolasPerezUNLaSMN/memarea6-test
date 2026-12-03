@@ -7,6 +7,7 @@ Lo que ya funciona, sin conectarse a nada:
   (BOLETINNAV.txt, BULLETINNAV.txt, BULLETINNAVTEX.txt…), armados desde el
   ARCHIVO de boletines, o sea exactamente lo emitido (incluida la versión
   retocada en pantalla), con la codificación y el fin de línea del destino.
+  También navegae.htm / navegai.htm y el mapa de avisos en SVG (mapa_avisos.svg).
 - plan(): por destino, qué archivos están listos y qué falta (mapas HTML todavía
   sin formato, contraseña no configurada, destino inactivo).
 
@@ -18,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from . import almacen, catalogo, render
+from . import almacen, catalogo, mapa, render
 
 RUTA = Path(__file__).resolve().parent.parent / "config" / "envio.yaml"
 TEXTOS = {"es", "en", "navtex"}          # orígenes que ya existen en el archivo de boletines
@@ -58,6 +59,11 @@ def paquete(conf: dict, destino: str, corrida: str) -> list[dict]:
         elif origen in HTML and HTML[origen] in textos:
             pagina = render.html(catalogo.cargar(), textos[HTML[origen]][1], HTML[origen])
             datos, motivo = codificar(pagina, aj.get("codificacion"), aj.get("fin_de_linea")), ""
+        elif origen == "mapa_svg":            # mismo mapa que la pestaña «Mapa», desde los datos archivados
+            try:
+                datos, motivo = mapa.svg(catalogo.cargar(), almacen.cargar(corrida)).encode("utf-8"), ""
+            except FileNotFoundError:
+                datos, motivo = None, "La corrida no tiene los datos archivados (.json)."
         elif origen in TEXTOS or origen in HTML:
             datos, motivo = None, "La corrida no tiene este texto archivado."
         else:

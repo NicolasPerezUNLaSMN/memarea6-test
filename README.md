@@ -2,24 +2,321 @@
 
 <img src="app/static/logo.svg" width="96" alt="meMareaVI">
 
-Boletín meteorológico para navegantes · METAREA VI
+Boletín meteorológico para navegantes · METAREA VI · Servicio Meteorológico Nacional
 
-App web interna para que los pronosticadores escriban el boletín METAREA VI
-en texto claro, como hoy, y obtengan los dos textos de difusión:
+App web interna (Streamlit, Python) que reemplaza al formulario PHP del
+sistema anterior. El pronosticador escribe el boletín **en texto claro, como
+siempre** (Word, PDF, .txt o en pantalla) y la app arma los boletines de
+difusión con el formato exacto de lo emitido:
 
-- `WWST01_SABM_DDHHMM.txt` en castellano
-- `WWST02_SABM_DDHHMM.txt` en inglés
+- **WWST01** castellano, **WWST02** inglés y **WWST03** NAVTEX (inglés);
+- las páginas web `navegae.htm` / `navegai.htm` y el mapa de avisos (.svg);
+- el archivo de boletines, la numeración de avisos y los CSV de estadísticas.
 
-## Cómo funciona
+Estado: **versión de prueba** (0.x, ver `CHANGELOG.md`). El envío por FTP
+está preparado pero no implementado. Lo que falta está en
+[Pendiente y por revisar](#pendiente-y-por-revisar).
 
-1. El pronosticador arrastra su Word (o .txt) o escribe en la página, con su
-   estilo de siempre: «Regulares a fuertes del sector W con ráfagas…».
+> Para desarrollo: leer primero este README hasta «Pendiente y por revisar» y
+> `CLAUDE.md` (reglas del proyecto y decisiones ya tomadas). El documento
+> funcional con diagramas es «meMareaVI — Documentación del sistema»
+> (`docs/`).
+
+---
+
+## Qué hace (diagrama)
+
+```mermaid
+flowchart LR
+    subgraph ENTRADA["Entrada"]
+        B["Borrador del pronosticador<br/>Word · PDF · .txt · pantalla"]
+        H["Informe de hielos<br/>(Hidrografía Naval, .txt)"]
+        O["Archivo de olas<br/>BOL_METAREA_VI_ING .txt"]
+    end
+
+    B --> I["1. Interpretar<br/>reglas, sin IA<br/>core/reglas.py"]
+    I --> D["Datos del boletín<br/>(zonas, avisos, sinopsis)"]
+    D <--> AF["Ajuste fino<br/>(formulario en pantalla)"]
+    H --> D
+    O --> D
+    D --> V{"2. Controles<br/>core/validar.py"}
+    V -- "errores: corregir" --> B
+    V -- "sin errores" --> G["3. Generar con reglas fijas<br/>core/render.py + catalogo.yaml"]
+
+    subgraph SALIDA["Salida"]
+        S1["WWST01 castellano"]
+        S2["WWST02 inglés"]
+        S3["WWST03 NAVTEX"]
+        S4["navegae.htm · navegai.htm"]
+        S5["Mapa de avisos .svg"]
+    end
+    G --> S1 & S2 & S3 & S4 & S5
+
+    G --> DATA[("DATA_DIR<br/>archivo · numeración · estadísticas")]
+    S1 & S2 & S3 --> P["Pronosticador descarga<br/>y transmite como hoy"]
+    P -.-> SAT["Iridium GMDSS · Inmarsat MSDS<br/>(accesos desde la app)"]
+```
+
+## Qué está hecho y qué falta (diagrama)
+
+```mermaid
+flowchart LR
+    classDef hecho fill:#d4edda,stroke:#2e7d32,color:#1b5e20,text-align:left
+    classDef revisar fill:#e3f2fd,stroke:#1565c0,color:#0d47a1,text-align:left
+    classDef falta fill:#fff3cd,stroke:#b8860b,color:#5d4200,text-align:left
+
+    H["<b>Hecho</b><br/>• Interpretación sin IA de borradores reales<br/>• WWST01/02/03 idénticos a los modelos finales<br/>• Numeración de avisos de temporal y de olas<br/>• Hielos, olas y mapa de avisos<br/>• navegae.htm, navegai.htm y mapa .svg<br/>• Archivo, estadísticas CSV, copia de seguridad<br/>• Ingreso Microsoft/Google, Docker, CI, versiones"]:::hecho
+    R["<b>Por revisar con otras áreas</b><br/>• Pronóstico: los REVISAR del catálogo<br/>• Web: delimitadores «p» de las .htm<br/>• Web: nombre y lugar del mapa .svg<br/>• Mariano: CSV en la base histórica<br/>• Modelo de aviso por depresión"]:::revisar
+    F["<b>Falta</b><br/>• Envío por FTP: web, WIS, INTRAMET<br/>• Mapas HTML de la web<br/>• Respaldo automático de DATA_DIR<br/>• Ingreso obligatorio y registro de actividad<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
+
+    H --> R --> F --> V1(["1.0.0<br/>puesta en operación"])
+```
+
+---
+
+## Entrada
+
+| Qué | Formato | De dónde | Obligatorio |
+| --- | --- | --- | --- |
+| Borrador del pronóstico | Word (.docx, lo **resaltado** va al NAVTEX), PDF, .txt o escrito en pantalla | El pronosticador, con su redacción de siempre. Hay un template de Word en la app | Sí |
+| Informe de hielos | .txt del Servicio de Hidrografía Naval (`NAVAREAVI_AAAAMMDD_SMN.txt`, castellano + inglés) o pegado | SHN | No |
+| Archivo de olas | `BOL_METAREA_VI_ING…txt` o pegado; se usan solo las líneas `WARNING:` | SHN / modelo de olas | No |
+| Fecha y corrida | 00 o 12 UTC, en la barra lateral | El pronosticador | Sí |
+| Numeración inicial | Último aviso de temporal y de olas, y los vigentes | Se carga una sola vez (barra lateral → «Numeración de avisos») | La primera vez |
+| Configuración | `.env` (ver `.env.example`), `.streamlit/secrets.toml` (ingreso), `app/config/*.yaml` | Desarrollo | — |
+
+El intérprete **no inventa**: lo que no reconoce no lo escribe y lo muestra
+como «duda» para revisar. Las formas de escribir que entiende están en las
+tablas del principio de `app/core/reglas.py` y se consultan en la pestaña
+«Palabras habilitadas».
+
+## Salida
+
+| Archivo | Qué es | Para qué / a dónde | Tamaño aprox. |
+| --- | --- | --- | --- |
+| `WWST01_SABM_DDHHMM.txt` | Boletín en castellano | Difusión (hoy la transmite el pronosticador; luego FTP a WIS e INTRAMET) | 5–7 KB |
+| `WWST02_SABM_DDHHMM.txt` | Boletín en inglés | Ídem | 5–6 KB |
+| `WWST03_SABM_DDHHMM.txt` | Boletín NAVTEX (inglés, sin cortes de renglón) | Ídem | ~1 KB |
+| `WWST_SABM_DDHHMM_ES_EN.txt` | WWST01 + WWST02 juntos | Descarga «Ambos» | 11–13 KB |
+| `navegae.htm` / `navegai.htm` | WWST01 / WWST02 en HTML, formato del sistema anterior | Web pública (enlaces «Boletín en español/inglés» de smn.gob.ar/zonas_costeras) | 4–7 KB c/u |
+| `mapa_avisos.svg` | Mapa de zonas en aviso (temporal, olas, hielos) | Descarga desde «Mapa»; previsto para la web (nuevo) | 20–25 KB |
+| `DATA_DIR/…` | Archivo, numeración y estadísticas | Ver «Datos y persistencia» | ~50 MB por año |
+
+Las descargas se habilitan solo si no hay errores. Si se retoca el texto en
+pantalla antes de descargar, lo que se guarda y se enviaría es la versión
+retocada.
+
+---
+
+## Datos y persistencia
+
+Todo lo que tiene que durar está en **una sola carpeta**, `DATA_DIR`
+(`./data/` por defecto; en Docker, `./data` de la máquina montada en `/data`).
+No hay base de datos. **El borrador en texto claro nunca se guarda.**
+
+| Archivo | Qué es | Si se pierde |
+| --- | --- | --- |
+| `registro_avisos.json` | Numeración de avisos de temporal y de olas, vigentes y lo emitido en cada corrida | La serie vuelve a 1: hay que cargar el último número a mano |
+| `registro_avisos.json.anterior` | Versión anterior del registro (copia automática) | — |
+| `boletines/AAAAMMDD_HHZ.json` | Datos del boletín final (para reabrirlo y armar el envío) | Se pierde el archivo |
+| `boletines/AAAAMMDD_HHZ_*.txt` | WWST01, WWST02, WWST03 y el combinado, tal como se emitieron | Se pierde el archivo |
+| `estadisticas/avisos_AAAA.csv` | Una fila por aviso de temporal y de olas en cada corrida | Se pierden las estadísticas |
+| `estadisticas/pronosticos_AAAA.csv` | Una fila por zona (o parte de zona) en cada corrida | Se pierden las estadísticas |
+
+Las estadísticas son **CSV** (separador «;», UTF-8 con BOM, se abren con
+Excel); los `.json` son los datos de cada boletín archivado, no estadísticas.
+
+### Cuánto ocupa
+
+Medido con corridas reales de diciembre de 2026 (dos corridas por día):
+
+| Qué | Por corrida | Por año (730 corridas) |
+| --- | --- | --- |
+| Datos del boletín (`.json`) | 27–36 KB | ~25 MB |
+| Textos (`.txt`, los cuatro) | 23–27 KB | ~18 MB |
+| `pronosticos_AAAA.csv` | ~5 KB (≈17 filas) | ~4 MB |
+| `avisos_AAAA.csv` | ~0,6 KB (≈2 filas) | ~0,5 MB |
+| `registro_avisos.json` (+ `.anterior`) | ~0,7 KB | ~0,5 MB c/u (no se poda: guarda todas las corridas) |
+| **Total** | **~60 KB** | **~50 MB** |
+
+Las páginas `.htm` y el mapa `.svg` no se guardan: se arman del archivo
+cuando se piden. La copia de seguridad (.zip) comprime a una fracción de eso.
+
+### ¿Qué pasa si se resetea el contenedor?
+
+| Situación | ¿Se pierden los datos? |
+| --- | --- |
+| Reiniciar el contenedor, la máquina o Docker | No |
+| `docker compose down` y `up -d --build` (actualizar la app) | No |
+| Borrar el contenedor o la imagen | No |
+| Borrar o mover la carpeta `data/` de la máquina | **Sí** |
+| Levantarlo desde otra carpeta (`./data` es relativa al `docker-compose.yml`) | Arranca vacío |
+| Correrlo con `docker run` sin `-v …:/data` | **Sí**, al borrar el contenedor |
+| Falla del disco | **Sí**, si no hay copia |
+| Streamlit Cloud | **Sí**, en cada reinicio o push (solo para pruebas) |
+
+Por eso:
+
+- **Respaldar `data/`**: es lo único que hay que respaldar (el resto sale del
+  repositorio). Copiar la carpeta o descargar el .zip desde «Archivo» →
+  «Copia de seguridad de los datos». Para restaurar se descomprime en `data/`
+  con la app detenida. El respaldo automático está pendiente.
+- **Una sola instancia** escribiendo en `data/` (no correr a la vez la app
+  local y el contenedor) y `docker compose` siempre desde la carpeta del
+  proyecto.
+- **Escritura segura**: todo archivo de `DATA_DIR` se escribe con
+  `core/disco.escribir()` (temporal + renombre atómico). Un corte de luz deja
+  la versión vieja o la nueva, nunca una a medias. Si el registro no se puede
+  leer, se usa `.anterior`; si tampoco, la app se detiene (`RegistroIlegible`)
+  en vez de numerar desde 0 y repetir números de aviso.
+
+---
+
+## Pendiente y por revisar
+
+### Por validar con otras áreas
+
+- [ ] **Páginas web `navegae.htm` / `navegai.htm` (con web)**: reproducen
+      carácter por carácter los HTML del sistema anterior, con sus
+      delimitadores raros que nadie escribió a mano: `<html><head /><body>`
+      sin cerrar, `<p>` por renglón sin `</p>`, `<p><p>` antes de la raya en
+      castellano y `<p></p>` en inglés, y los renglones de presión/Beaufort
+      unidos en un mismo `<p>`. Confirmar si la web los necesita así o si se
+      pueden limpiar (`catalogo.yaml` → `html`, modelos en
+      `tests/ejemplos/modelo_navega*_021200.htm`).
+- [ ] **Base histórica (con Mariano)**: verificar que los CSV de
+      `estadisticas/` (columnas, separador «;», UTF-8 con BOM, una fila por
+      zona y por aviso) entran bien en la base histórica. Si necesita otro
+      formato o columnas, se agrega una exportación.
+- [ ] **Mapa `.svg` para la web (con web)**: nombre del archivo
+      (`mapa_avisos.svg` es provisorio), carpeta y dónde se muestra.
+- [ ] **Pronóstico**: los puntos `REVISAR` de `catalogo.yaml` (escala de
+      viento → Beaufort, estaciones NAVTEX, redacción de avisos de olas,
+      inglés, textos de avisos actualizados/cesados), con una validación por
+      escrito.
+- [ ] **Modelo final de un aviso por depresión** («EN … PROFUNDIZANDOSE»,
+      «BETWEEN … AND …»).
+
+### Falta implementar
+
+- [ ] **Envío por FTP** (web pública www3, WMO/WIS wis1, INTRAMET): paquete y
+      plan por destino ya están (`core/envio.py`, `config/envio.yaml`,
+      `enviar()` tiene la especificación). Faltan los mapas HTML
+      (`pronostico_navegante_mapa*.html`), qué recibe INTRAMET, codificación,
+      CRLF y SOH/ETX de WIS, y las contraseñas (variables `ENVIO_*_CLAVE`,
+      nunca en el repositorio).
+- [ ] **Respaldo automático** y diario de `data/` fuera de la máquina, con una
+      prueba de restauración.
+- [ ] **Manual de contingencia**: qué hacer si la app no levanta, cómo
+      restaurar una copia, cómo volver al sistema anterior y a quién avisar.
+- [ ] **Ingreso obligatorio** en producción y **registro de actividad**
+      (quién generó, retocó o descargó cada corrida, y los errores).
+- [ ] **Proteger `master`** y publicar en producción solo versiones
+      etiquetadas.
+- [ ] Sacar del contenedor lo que no se usa con el intérprete por reglas
+      (librería `anthropic`).
+- [ ] **Anonimizar** `tests/borradores/` (tienen nombres de pronosticadores)
+      sin romper los tests. Mientras tanto el repositorio tiene que ser
+      privado.
+- [ ] **Dónde corre**: hoy no hay servidor del SMN previsto; corre en una
+      máquina personal (local o Docker) y en Streamlit Cloud para pruebas.
+
+Hecho: CI en cada push, versión visible y guardada, escritura atómica y copia
+de seguridad manual, dependencias sin vulnerabilidades conocidas.
+
+---
+
+## Estructura del código
+
+Texto claro → interpretación (reglas, sin IA) → datos del boletín → controles → generación con reglas fijas.
+
+| Archivo | Qué hace |
+| --- | --- |
+| `app/app.py` | Interfaz Streamlit (solo muestra y conecta; sin lógica de contenido) |
+| `app/core/reglas.py` | Intérprete del texto claro sin IA; tablas al principio (ABREVIATURAS, ERRATAS, FENOMENOS…) |
+| `app/core/interpretar.py` | Lee Word (resaltado = NAVTEX), PDF y .txt; modo IA opcional; `a_boletin()` |
+| `app/core/render.py` | Arma WWST01/02/03, hielos, avisos de olas y las páginas `.htm` |
+| `app/core/validar.py` | Errores (bloquean la descarga) y advertencias |
+| `app/core/registro.py` | Numeración de avisos |
+| `app/core/olas.py` | Lee el archivo de olas |
+| `app/core/mapa.py` | Mapa SVG de zonas en aviso, centros de depresión e hielos |
+| `app/core/estadisticas.py` / `tablero.py` | CSV de estadísticas y su resumen entre fechas |
+| `app/core/almacen.py` / `disco.py` | Archivo de boletines, copia de seguridad, escritura atómica |
+| `app/core/acceso.py` | Ingreso con Microsoft/Google |
+| `app/core/envio.py` | Paquete y plan de envío por FTP (el envío no está implementado) |
+| `app/core/plantilla.py` | Template de Word para el borrador |
+| `app/config/catalogo.yaml` | Todo el vocabulario, traducciones, zonas, estaciones NAVTEX, mapa |
+| `app/config/envio.yaml` | Destinos FTP, archivos y accesos a Iridium/Inmarsat |
+| `app/config/palabras_habilitadas.yaml` | Lista que consultan los pronosticadores |
+| `tests/` | Reproducen boletines y borradores reales (`ejemplos/`, `borradores/`) |
+
+**Regla principal**: el texto del boletín sale del catálogo, nunca escrito a
+mano en el código.
+
+---
+
+## Puesta en marcha
+
+Hoy la app corre en (no hay servidor en el SMN):
+
+- **Una máquina personal**, con Python 3.11 o más:
+
+  ```bash
+  python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+  streamlit run app/app.py                            # http://localhost:8501
+  ```
+
+- **Docker** (Docker Desktop o Docker Engine con Compose), en la misma máquina:
+
+  ```bash
+  docker compose up -d --build              # construye y levanta en http://localhost:8501
+  PUERTO=8502 docker compose up -d --build  # en otro puerto, si el 8501 está ocupado
+  docker compose logs -f                    # ver qué pasa
+  docker compose down                       # detener
+  ```
+
+  Usa `./data/` (montada en `/data`) y el `catalogo.yaml` del repositorio. El
+  `.env` es opcional. Arranca solo con Docker (`restart: unless-stopped`).
+  Después de cambiar el código o `requirements.txt` hay que reconstruir
+  (`--build`); el catálogo no. Los logs rotan solos (3 archivos de 10 MB);
+  las imágenes viejas se borran con `docker image prune`.
+
+- **Streamlit Cloud**, desde el repositorio de GitHub, para pruebas: cada push
+  a `master` la actualiza. Su `data/` **se borra** en cada reinicio.
+  Streamlit Cloud solo se conecta a GitHub.
+
+## Pasar el repositorio a GitLab
+
+La historia completa (commits, autores, fechas, ramas y etiquetas) se
+conserva. Crear el proyecto **privado** y vacío en GitLab, y:
+
+```bash
+git remote add gitlab https://<servidor-gitlab>/<grupo>/memarea6-test.git
+git push gitlab --all
+git push gitlab --tags
+```
+
+- El CI de GitLab (`.gitlab-ci.yml`) arranca solo con el primer push; necesita
+  un runner con Docker (en gitlab.com ya hay; en un GitLab propio, pedirlo).
+  Tiene los mismos pasos que `.github/workflows/tests.yml`: mantenerlos iguales.
+- Volver a configurar: protección de `master`, miembros y permisos, y los
+  secretos (variables de CI) si se usan.
+- Streamlit Cloud sigue leyendo GitHub: mientras se use, empujar a los dos
+  remotos (`git push origin` y `git push gitlab`).
+
+---
+
+## Cómo funciona (detalle)
+
+1. El pronosticador arrastra su Word, PDF o .txt, o escribe en la página, con
+   su estilo de siempre: «Regulares a fuertes del sector W con ráfagas…».
 2. El texto se **interpreta** a datos (dirección, fuerza, cambios, fenómenos,
    visibilidad, subdivisiones, avisos, sinopsis). Entiende las copias entre
    zonas («(copiar)» / «usar copia»), «oca», «sentido horario», «sin proba»,
    coordenadas «38-44», horas «el 25 a las 9», etc.
-3. El **código** arma los dos .txt con reglas fijas a partir de esos datos y de
-   `app/config/catalogo.yaml`.
+3. El **código** arma los boletines con reglas fijas a partir de esos datos y
+   de `app/config/catalogo.yaml`.
 4. Se muestra lo que hay que revisar (lo que no se reconoció, copias,
    suposiciones) y los controles automáticos. Para corregir: se edita el texto
    y se vuelve a interpretar, o se ajusta el dato en «Ajuste fino». Las
@@ -33,12 +330,11 @@ en texto claro, como hoy, y obtengan los dos textos de difusión:
   puntuación, abreviaturas (MOD, REG, MF, TEMP, SEC, RAF, CAMB, ANTIH, DD VAR,
   PROBA, VISI, OCA, FGB, FF, FO, CPF, SPF…), un renglón por elemento, PDF,
   «IDEM», copias, cuadrantes («NE del área»), coordenadas «38-44», «55/47»,
-  «5126», «36S34W» y horas «el 25 a las 9», «14/1800», «9/00», «01 09Z»
-  (`app/core/reglas.py`). Lo que no
-  reconoce no lo inventa: lo informa para revisar. Si aparecen formas nuevas
-  de escribir, se agregan a las tablas del principio de ese archivo.
-- **`ia`**: con Claude (requiere `ANTHROPIC_API_KEY`, con costo por uso). Más
-  tolerante a redacciones imprevistas. Devuelve los mismos datos, así que el
+  «5126», «36S34W» y horas «el 25 a las 9», «14/1800», «9/00», «01 09Z».
+  Si aparecen formas nuevas de escribir, las agrega desarrollo a las tablas
+  del principio de `reglas.py`, con un caso en `tests/`.
+- **`ia`**: con Claude (requiere `ANTHROPIC_API_KEY`, con costo por uso).
+  Apagado por decisión del proyecto. Devuelve los mismos datos, así que el
   resto de la app no cambia.
 
 En los dos casos el boletín lo arma el código, no la IA.
@@ -46,346 +342,188 @@ En los dos casos el boletín lo arma el código, no la IA.
 ### Palabras de fuerza del viento
 
 Los pronosticadores escriben «leves, moderados, regulares, fuertes, muy
-fuertes, temporal, temporal fuerte». La conversión a Beaufort está en el
-catálogo (`viento.escala`) y es **tentativa**: hay que confirmarla con el área
-de pronóstico y poner `confirmada: true`. Hasta entonces la app lo advierte en
-cada boletín.
-
-## Puesta en marcha
-
-Hoy la app corre en dos lugares (no hay servidor en el SMN):
-
-- **Una máquina personal**, con Python 3.11 o más:
-
-  ```bash
-  python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
-  streamlit run app/app.py                            # http://localhost:8501
-  ```
-
-  Los datos (archivo de boletines, numeración, estadísticas) quedan en
-  `./data/`: hacer copia de esa carpeta.
-
-- **Streamlit Cloud**, desde este repositorio, para pruebas: cada push a
-  `master` la actualiza. Su `data/` **se borra** en cada reinicio o
-  redespliegue (y si la app se duerme), así que no sirve como archivo.
-
-Sin `.streamlit/secrets.toml` la app no pide ingreso (ver «Ingreso con cuenta
-Microsoft o Google»). En Streamlit Cloud se puede, además, dejar la app
-privada e invitar por correo desde *Share*.
-
-- **Docker**, en la misma máquina o en un servidor (requiere Docker Desktop
-  o Docker Engine con Compose):
-
-  ```bash
-  docker compose up -d --build              # construye y levanta en http://localhost:8501
-  PUERTO=8502 docker compose up -d --build  # en otro puerto, si el 8501 está ocupado
-  docker compose logs -f                    # ver qué pasa
-  docker compose down                       # detener
-  ```
-
-  Usa la misma carpeta `./data/` (montada en `/data`) y el `catalogo.yaml` del
-  repositorio. El `.env` es opcional (ver `.env.example`). Arranca solo
-  cuando se abre Docker (`restart: unless-stopped`). Después de cambiar el
-  código hay que volver a construir (`--build`); el catálogo no.
-  Los logs del contenedor rotan solos (máximo 3 archivos de 10 MB). Cada
-  reconstrucción deja la imagen anterior: se borran con `docker image prune`.
-  Espacio en disco: unos 46 MB de datos por año (documento «meMareaVI —
-  Proyección de almacenamiento»).
-  No conviene correr a la vez la app local y el contenedor: los dos escriben en
-  `./data/` (numeración de avisos).
-
-## Datos y persistencia
-
-Todo lo que tiene que durar está en **una sola carpeta**, `DATA_DIR`
-(`./data/` por defecto). No hay base de datos y nada importante queda dentro
-del contenedor:
-
-| Archivo | Qué es | Si se pierde |
-| --- | --- | --- |
-| `registro_avisos.json` | Numeración de avisos de temporal y de olas, y los vigentes | La serie vuelve a 1: hay que cargar el último número a mano |
-| `registro_avisos.json.anterior` | La versión anterior del registro (copia automática) | — |
-| `boletines/` | Boletines finales (WWST01/02/03, combinado y datos `.json`) | Se pierde el archivo (y lo que usaría el envío) |
-| `estadisticas/*.csv` | Una fila por zona y por aviso, un archivo por año | Se pierden las estadísticas |
-
-En Docker, `docker-compose.yml` monta `./data` (la carpeta junto al proyecto)
-en `/data` dentro del contenedor:
-
-| Situación | ¿Se pierden los datos? |
-| --- | --- |
-| Reiniciar el contenedor, la máquina o Docker | No |
-| `docker compose down` y `up -d --build` (actualizar la app) | No |
-| Borrar el contenedor o la imagen | No |
-| Borrar o mover la carpeta `data/` de la máquina | **Sí** |
-| Levantarlo desde otra carpeta (`./data` es relativa al `docker-compose.yml`) | Arranca vacío |
-| Correrlo con `docker run` sin `-v …:/data` | **Sí**, al borrar el contenedor |
-| Falla del disco | **Sí**, si no hay copia |
-| Streamlit Cloud | **Sí**, en cada reinicio (solo para pruebas) |
-
-Por eso:
-
-- **Hacer copia de `data/`**: es lo único que hay que respaldar (el resto se
-  reconstruye desde el repositorio). Copiar la carpeta a otro disco, o
-  descargar el .zip desde «Archivo» → «Copia de seguridad de los datos». Para
-  restaurar, se descomprime en `data/` con la app detenida.
-- **Siempre `docker compose` desde la carpeta del proyecto**, y una sola
-  instancia escribiendo en `data/`.
-- **Escritura segura**: cada archivo se escribe en un temporal y se renombra
-  (`core/disco.py`), así un corte de luz en medio de una escritura deja la
-  versión vieja entera o la nueva entera, nunca un archivo a medias. El
-  registro guarda además su versión anterior y, si el actual no se puede leer,
-  usa esa. Si tampoco sirve, la app se detiene con un aviso en vez de volver a
-  numerar desde 0 (repetiría números de aviso): restaurar la copia, o renombrar
-  el archivo dañado y cargar el último número en «Numeración de avisos».
-
-## Boletín NAVTEX (WWST03)
-
-Además de WWST01 y WWST02, la app arma el boletín para estaciones NAVTEX en
-inglés, con el formato del WWST03 emitido el 30/11 y el 02/12/2026 (ver «Formato del
-texto»). Lleva:
-
-- los avisos y sistemas marcados para NAVTEX. Se toman del borrador si dice
-  «NAVTEX» al principio o «(NAVTEX)» al final, si está **resaltado en el Word**,
-  o si se repite en una sección «NAVTEX» al final. Se pueden tildar o destildar
-  en la pestaña «WWST03 · NAVTEX» del resultado;
-- el pronóstico de una zona costera por estación, en este orden: Buenos Aires
-  (Río de la Plata interior), Bahía Blanca, Mar del Plata, Comodoro Rivadavia
-  (Golfo San Jorge), Río Gallegos (Patagonia Sur) y Ushuaia (Fin del Mundo).
-  Está en `navtex.estaciones` del catálogo.
-
-## Posiciones en la sinopsis
-
-No siempre se ponen posiciones iniciales ni finales: la app no lo exige. Solo
-advierte (sin bloquear) si una posición escrita tiene un formato raro.
-
-## Numeración de avisos
-
-La app numera sola, sin depender del sistema anterior:
-
-- **Temporal**: correlativo anual. Un aviso nuevo (sin número en el borrador)
-  toma el siguiente; uno que se actualiza conserva el suyo.
-- **Olas**: serie propia («AVISO DE OLAS 12»). Se numeran solos por área: si
-  el área ya tenía aviso vigente conserva el número (ACTUALIZADO), si es nueva
-  toma el siguiente, y si deja de tener aviso sale el CESE.
-- Las dos series vuelven a 1 el 1 de enero.
-- Si un aviso vigente no aparece en el borrador, la app pregunta si cesó y
-  ofrece agregar el cese con un botón.
-
-El registro está en `data/registro_avisos.json` (con lo emitido en cada
-corrida; volver a generar la misma corrida no gasta números). Solo se guardan
-boletines sin errores. La primera vez se carga, en la barra lateral →
-«Numeración de avisos», el último número usado y los avisos vigentes.
-
-## Datos para estadísticas y verificación
-
-Cada boletín generado sin errores agrega filas a dos CSV por año en
-`data/estadisticas/` (se descargan desde la pestaña «Estadísticas» → «Datos
-completos»):
-
-- `avisos_AAAA.csv`: una fila por aviso de temporal y de olas en cada corrida
-  (número, estado, causa, fuerza Beaufort, dirección, zonas, coordenadas,
-  vigencia, NAVTEX, alturas de ola, autor y el texto emitido).
-- `pronosticos_AAAA.csv`: una fila por zona o parte de zona en cada corrida
-  (dirección inicial y final, fuerza mínima y máxima en Beaufort, máxima del
-  período, ráfagas, cambios, fenómenos, probabilidad, visibilidad, si estaba
-  en aviso, autor y el texto emitido).
-
-Separador «;» y UTF-8 con BOM: se abren directo con Excel en castellano, y con
-pandas o R. Sin base de datos; volver a generar una corrida reemplaza sus filas.
-
-### Pestaña «Estadísticas»
-
-Resumen entre dos fechas, calculado de esos CSV: boletines emitidos, avisos de
-temporal y de olas (números distintos vigentes), corridas con aviso, fuerza
-máxima pronosticada; avisos y fuerza máxima por día; por zona (fuerza máxima y
-promedio, corridas con fuerza ≥ 8, con aviso, con fenómenos, con visibilidad
-mala); fenómenos más pronosticados; boletines por cuenta (solo con ingreso); y la lista de
-avisos del período con su último texto.
-
-## Mapa de avisos
-
-La pestaña «Mapa» del resultado dibuja el METAREA VI con las zonas en aviso de
-temporal (relleno), de olas (rayado) y los avisos por coordenadas (recuadro
-punteado), con el nombre de cada costa. Se descarga como .svg. Las áreas oceánicas son exactas; las costeras
-usan sus límites norte-sur y un borde este aproximado del mapa de referencia del
-SMN (`catalogo.yaml` → `mapa`). La costa es de Natural Earth (dominio público).
-
-Un aviso por depresión con temporal alrededor de la misma (o sin dirección) puede
-no indicar el área afectada: es una advertencia, no un error, y el mapa marca
-solo el centro de la depresión (círculo con «D»). Si el aviso trae zonas o
-coordenadas, se pinta el área.
-
-Si se cargó el informe de hielos, el mapa se estira hasta 67S y suma el límite
-del hielo marino (línea y sombreado al sur), las áreas de témpanos (punteado) y
-los témpanos (triángulos; con nombre los mayores a 10 MN). Se toma el bloque en
-castellano. Es solo de referencia: el texto del boletín no cambia.
-
-## Hielos
-
-Se adjunta el archivo del Servicio de Hidrografía Naval (por ejemplo
-`NAVAREAVI_20260922_SMN.txt`, que trae el informe en inglés y en castellano)
-o se pega el texto. Cada idioma del boletín toma su bloque y lo pone dos
-veces al principio de la parte 2, como en lo emitido: primero tal como llega
-(renglón por renglón, con título y espacios) y después todo en una sola línea,
-sin el título (se conserva la hora). En los dos casos se quita el pedido final
-de informar témpanos. Si se pega en un solo renglón, va solo esa línea. Si se
-pega solo el castellano, el inglés se arma por reemplazos.
-
-## Avisos de olas
-
-Se adjunta el archivo de olas (`BOL_METAREA_VI_ING…txt`) o se pega su texto.
-La app toma **solo las líneas `WARNING:`** (no «IN THE REST» ni los períodos
-sin aviso), las lista con una casilla cada una para destildar las que no van,
-y las ubica debajo de los avisos de temporal, en castellano y en inglés:
-
-    AVISO DE OLAS:
-    AREA PASAJE DE DRAKE (55S- 60S Y 60W- 67W) 15/0900-15/2100 UTC: EN EL S 5.0/6.0M DECRECIENDO, DESPLAZANDOSE AL NE
-
-Las áreas del archivo se pasan a las zonas del boletín según el mapa de
-referencia del SMN: Río de la Plata, A Mar del Plata, B Bahía Blanca,
-C Península Valdés, D Golfo San Jorge, E Patagonia Sur, F Fin del Mundo,
-G Malvinas, y las áreas oceánicas. Las subáreas antárticas (Zona 1 a 5, mares
-de Weddell y Bellingshausen) no son del boletín: aparecen destildadas. Avisa también si la fecha del archivo no corresponde al boletín.
-Título, forma de la línea y traducciones están en `olas` del catálogo (REVISAR:
-no había boletines emitidos con avisos de olas para tomar como modelo).
-
-## Formato del texto
-
-Los boletines los lee otro programa para transmitirlos, así que el formato
-tiene que ser **idéntico** a los modelos finales (ya revisados) del 30/11/2026
-12 UTC, sin avisos en el NAVTEX, y del 02/12/2026 00 UTC, con avisos. Están en
-`tests/ejemplos/modelo_WWST0*_301200.txt` y `…_020000.txt`, y
-`tests/test_modelo_301200.py` y `tests/test_modelo_020000.py` comprueban renglón
-por renglón que la app los reproduzca. Si un modelo final y una decisión
-anterior no coinciden, manda el modelo.
-
-- **WWST01 y WWST02**: encabezado de varias líneas, dos renglones en blanco
-  antes de la 2.ª y la 3.ª parte y uno antes de «AREAS OCEANICAS». Nada más:
-  sin renglones en blanco después de los hielos, entre sistemas ni entre zonas
-  (el espaciado pedido el 01/12 se sacó el 02/12 porque los modelos finales no
-  lo tienen; se vuelve a poner en `encabezado.renglones_en_blanco`).
-  Encabezado de la corrida de 00 con la hora 00:00 del día del pronóstico
-  («WWST01 SABM 020000», «2-12-2026, 00:00 UTC.», «2026-12-2, 00:00 UTC.»; antes
-  salía «012359 / 23:59»). Avisos del más nuevo al más viejo (496, 495, 494).
-  Los avisos cesados no se escriben; si no queda ninguno, «1 PARTE / NO HAY
-  AVISOS» y «PART 1 / NO WARNINGS» (en el NAVTEX, «NO WARNINGS»). Antes del
-  pie, un renglón en blanco en castellano y ninguno en inglés. La fecha final
-  de validez va sin cero adelante en el día («1-12-2026», «2026-12-1»). En una
-  zona dividida, solo el primer renglón lleva el nombre; los demás arrancan con
-  un espacio («␣RESTO DEL AREA: …»).
-- **WWST03**: sin cortes de renglón. Sin avisos: cuatro renglones en blanco,
-  «NO WARNINGS» y uno en blanco. Con avisos: uno en blanco, «GALE WARNING:␣»
-  (con espacio), los avisos del más viejo al más nuevo (494, 495, 496) y tres
-  en blanco. La fecha lleva el día con cero («DECEMBER 02, 00:00UTC␣»). «GENERAL
-  SINOPSIS:» (así, como en lo emitido), y cada estación con su separador y
-  terminación: Buenos Aires con dos espacios y sin punto, las demás con
-  cuatro espacios y «.␣» al final. La fecha termina con un espacio.
-
-Todo se ajusta en `encabezado` y `navtex` del catálogo. Los caracteres de
-control SOH/ETX que agregaba el sistema anterior están desactivados
-(`encabezado.caracteres_control`).
+fuertes, temporal, temporal fuerte, temporal muy fuerte» («temporal fuerte» es
+una sola intensidad). La conversión a Beaufort está en el catálogo
+(`viento.escala`) y es **tentativa**: hay que confirmarla con pronóstico y
+poner `confirmada: true`. Hasta entonces la app lo advierte en cada boletín.
 
 ## Uso diario (pronosticador)
 
 1. Elegir fecha y corrida en la barra lateral (o **Partir del último
    boletín**, que trae los datos anteriores a «Ajuste fino» y avanza la corrida).
-2. Arrastrar el Word o escribir el texto, y pegar el bloque de hielos. Se
-   recomienda escribir el borrador en el **template de Word** (botón «⬇ Template
-   en Word» en la pestaña «Boletín»): trae las secciones y todas las zonas ya
-   escritas en el orden que mejor entiende la app; se completa a la derecha de
-   cada zona, lo del NAVTEX se resalta con color, y los renglones de ayuda
-   (los que empiezan con «»») se ignoran. Se arma desde el catálogo
-   (`core/plantilla.py`), así que los nombres de las zonas siempre están al día.
+2. Arrastrar el Word, PDF o .txt, o escribir el texto, y cargar hielos y olas.
+   Se recomienda el **template de Word** («⬇ Template en Word»): trae las
+   secciones y todas las zonas en el orden que mejor entiende la app; lo del
+   NAVTEX se resalta con color, y los renglones de ayuda (los que empiezan con
+   «»») se ignoran.
 3. **Interpretar y generar**. Revisar dudas y controles, y descargar.
-4. Para transmitir por los canales satelitales, debajo de las descargas están
-   los accesos a **Iridium GMDSS** y a **Inmarsat MSDS** (se abren en otra
-   pestaña; la app no se conecta a ellas). Las direcciones están en
-   `app/config/envio.yaml` → `plataformas`.
+4. Para los canales satelitales, debajo de las descargas están los accesos a
+   **Iridium GMDSS** y **Inmarsat MSDS** (la app no se conecta a ellas;
+   direcciones en `app/config/envio.yaml` → `plataformas`).
 
-Solo se guardan los boletines finales (generados sin errores), en
-`./data/boletines/`: WWST01, WWST02, el combinado y WWST03 en `.txt`, y sus
-datos en `.json` para reabrirlos. Si se retoca el texto antes de descargarlo,
-se guarda la versión retocada. **El borrador en texto claro no se guarda.**
-Se consultan en la pestaña «Archivo» (por período, con búsqueda en los textos
-y descarga en .zip).
+Los boletines finales se consultan en la pestaña «Archivo» (por período, con
+búsqueda en los textos y descarga en .zip).
+
+## Boletín NAVTEX (WWST03)
+
+Lleva:
+
+- los avisos y sistemas marcados para NAVTEX: «NAVTEX» al principio o
+  «(NAVTEX)» al final del renglón, **resaltado en el Word**, o repetidos en
+  una sección «NAVTEX» al final. Se tildan o destildan en la pestaña
+  «WWST03 · NAVTEX»;
+- el pronóstico de una zona costera por estación: Buenos Aires (Río de la
+  Plata interior), Bahía Blanca, Mar del Plata, Comodoro Rivadavia (Golfo San
+  Jorge), Río Gallegos (Patagonia Sur) y Ushuaia (Fin del Mundo)
+  (`navtex.estaciones` del catálogo).
+
+## Numeración de avisos
+
+- **Temporal**: correlativo anual. Un aviso nuevo (sin número en el borrador)
+  toma el siguiente; «actualizar N» conserva el número.
+- **Olas**: serie propia («AVISO DE OLAS 12»), numerados solos por área: si el
+  área ya tenía aviso conserva el número (ACTUALIZADO), si es nueva toma el
+  siguiente, y si deja de tener aviso sale el CESE.
+- Las dos series vuelven a 1 el 1 de enero.
+- Si un aviso vigente no aparece en el borrador, la app pregunta si cesó y
+  ofrece agregar el cese.
+
+Volver a generar la misma corrida no gasta números. Solo se registran
+boletines sin errores.
+
+### Avisos sin dirección y sin área
+
+Una depresión da temporal en todas las direcciones: el borrador dice
+«alrededor de la misma» o no dice dirección, y las dos formas son válidas
+(«VIENTO FUERZA 9 ALREDEDOR DE LA MISMA» / «WINDS FORCE 9 AROUND ITSELF»).
+En ese caso **el área es opcional**: si falta, es una advertencia (no un
+error) y el mapa marca solo el centro de la depresión. Con una dirección
+(«del sector N») el área sigue siendo obligatoria.
+
+## Estadísticas
+
+Cada boletín generado sin errores agrega filas a los CSV del año en
+`data/estadisticas/` (se descargan desde «Estadísticas» → «Datos completos»):
+
+- `avisos_AAAA.csv`: número, estado, causa, fuerza Beaufort, dirección, zonas,
+  coordenadas, vigencia, NAVTEX, alturas de ola, autor y el texto emitido.
+- `pronosticos_AAAA.csv`: dirección inicial y final, fuerza mínima y máxima,
+  máxima del período, ráfagas, cambios, fenómenos, probabilidad, visibilidad,
+  si estaba en aviso, autor y el texto emitido.
+
+Volver a generar una corrida reemplaza sus filas. La pestaña «Estadísticas»
+resume entre dos fechas: boletines, avisos, fuerza máxima por día y por zona,
+fenómenos más pronosticados, boletines por cuenta (solo con ingreso) y la
+lista de avisos del período.
+
+## Mapa de avisos
+
+La pestaña «Mapa» dibuja el METAREA VI con las zonas en aviso de temporal
+(relleno), de olas (rayado), los avisos por coordenadas (recuadro punteado) y,
+para los avisos por depresión sin área, el centro de la depresión (círculo con
+«D»). Se descarga como `.svg` y entra en el paquete de la web. Las áreas
+oceánicas son exactas; las costeras usan sus límites norte-sur y un borde este
+aproximado del mapa de referencia del SMN (`catalogo.yaml` → `mapa`). La costa
+es de Natural Earth (dominio público).
+
+Con informe de hielos, el mapa se estira hasta 67S y suma el límite del hielo
+marino, las áreas de témpanos y los témpanos (con nombre los mayores a 10 MN).
+Es solo de referencia: el texto del boletín no cambia.
+
+## Hielos
+
+Cada idioma toma su bloque del archivo del SHN y lo pone dos veces al
+principio de la parte 2, como en lo emitido: tal como llega (renglón por
+renglón) y después en una sola línea, sin el título. Se quita el pedido final
+de informar témpanos. Si se pega solo el castellano, el inglés se arma por
+reemplazos.
+
+## Avisos de olas
+
+Se toman **solo las líneas `WARNING:`**, con una casilla cada una para
+destildar las que no van, y se ubican debajo de los avisos de temporal:
+
+    AVISO DE OLAS:
+    AREA PASAJE DE DRAKE (55S- 60S Y 60W- 67W) 15/0900-15/2100 UTC: EN EL S 5.0/6.0M DECRECIENDO, DESPLAZANDOSE AL NE
+
+Áreas del archivo → zonas del boletín: A Mar del Plata, B Bahía Blanca,
+C Península Valdés, D Golfo San Jorge, E Patagonia Sur, F Fin del Mundo,
+G Malvinas, más Río de la Plata y las oceánicas. Las subáreas antárticas
+(Zona 1 a 5, Weddell, Bellingshausen) no son del boletín y aparecen
+destildadas. Título y traducciones en `olas` del catálogo (REVISAR).
+
+## Formato del texto
+
+Los boletines los lee otro programa para transmitirlos: el formato tiene que
+ser **idéntico** a los modelos finales revisados del 30/11/2026 12 UTC y del
+02/12/2026 00 UTC (`tests/ejemplos/modelo_WWST0*_301200.txt` y `…_020000.txt`,
+comprobados renglón por renglón en `tests/test_modelo_301200.py` y
+`test_modelo_020000.py`). Si un modelo final y una decisión anterior no
+coinciden, manda el modelo.
+
+- **WWST01 y WWST02**: encabezado de varias líneas; dos renglones en blanco
+  antes de la 2.ª y la 3.ª parte y uno antes de «AREAS OCEANICAS». Corrida de
+  00 con la hora 00:00 del día del pronóstico («WWST01 SABM 020000»). Avisos
+  del más nuevo al más viejo (496, 495, 494). Los cesados no se escriben; si
+  no queda ninguno, «NO HAY AVISOS» / «NO WARNINGS». Fecha final sin cero en
+  el día («1-12-2026»). En una zona dividida solo el primer renglón lleva el
+  nombre («␣RESTO DEL AREA: …»).
+- **WWST03**: sin cortes de renglón. Avisos del más viejo al más nuevo (494,
+  495, 496) tras «GALE WARNING:␣». Fecha con cero («DECEMBER 02,
+  00:00UTC␣»). «GENERAL SINOPSIS:» (así, como en lo emitido). Separadores y
+  terminación de cada estación como en el modelo.
+
+Se ajusta en `encabezado` y `navtex` del catálogo. Los caracteres SOH/ETX del
+sistema anterior están desactivados (`encabezado.caracteres_control`).
+
+## Controles automáticos
+
+Bloquean la descarga: falta de viento, fenómenos o visibilidad en una zona,
+formatos inválidos (fuerza, horas `DD/HHMM`, latitudes y longitudes,
+posiciones), avisos sin número o con números repetidos, y avisos sin área
+(salvo los de depresión sin dirección). Advierten sin bloquear: zonas no
+incluidas, zonas con aviso cuyo pronóstico no llega a esa fuerza o con fuerza
+8 o más que ningún aviso nombra, horas fuera del período, palabras en
+castellano en los hielos traducidos y textos libres sin traducir.
 
 ## Ingreso con cuenta Microsoft o Google
 
 Opcional, con el login nativo de Streamlit (OpenID Connect). Si existe
 `.streamlit/secrets.toml` con proveedores en `[auth]`, la app pide ingresar y
-el nombre de la cuenta queda registrado (quién generó) en el archivo, el registro y
-las estadísticas. Sin ese archivo no se registra ningún nombre: no hay campo
-para escribirlo a mano.
+la cuenta queda registrada en el archivo, el registro y las estadísticas. Sin
+ese archivo no se registra ningún nombre.
 
 1. Registrar la app en **Microsoft Entra ID** (tenant del SMN, tipo «Web») y/o
    en **Google Cloud** (cliente OAuth «Aplicación web»), con la URI de
    redirección `https://<dirección de la app>/oauth2callback`.
 2. Copiar `.streamlit/secrets.toml.example` como `.streamlit/secrets.toml` y
    completar `client_id`, `client_secret`, el tenant y un `cookie_secret`.
-3. Limitar quién entra en `[acceso]` (`dominios = ["smn.gob.ar"]`, y cuentas
+3. Limitar quién entra en `[acceso]` (`dominios = ["smn.gob.ar"]` y cuentas
    sueltas en `correos`). Con Google es imprescindible.
 
-`secrets.toml` no se sube a git. En la máquina local va en `.streamlit/`; en
-Streamlit Cloud se carga en *Settings → Secrets* (con `redirect_uri =
-"https://<app>.streamlit.app/oauth2callback"`). Si algún día se usa Docker,
-tampoco entra en la imagen: se monta (descomentar la línea en `docker-compose.yml`).
+`secrets.toml` no se sube a git. En Streamlit Cloud va en *Settings →
+Secrets*; en Docker se monta (línea comentada en `docker-compose.yml`).
 
 ## Envío por FTP (preparado, todavía no envía)
 
-Los destinos del sistema anterior están en `app/config/envio.yaml`: la web
-pública (`navegae.htm`, `navegai.htm` y dos mapas HTML), WMO/WIS
-(`BULLETINNAVTEX.txt`, `BULLETINNAV.txt`, `BOLETINNAV.txt`) e INTRAMET. La
-pestaña «Archivo» → «Envío por FTP (en preparación)» muestra, para el boletín
-elegido, qué archivo iría a cada destino y qué falta. Lo enviado sale del
-archivo de boletines (lo emitido, con los retoques). Las contraseñas irán en
-variables de entorno (`ENVIO_WEB_CLAVE`, `ENVIO_WIS_CLAVE`,
-`ENVIO_INTRAMET_CLAVE`), nunca en el repositorio, y cada destino tiene
+Destinos del sistema anterior en `app/config/envio.yaml`:
+
+| Destino | Archivos |
+| --- | --- |
+| Web pública (www3) | `navegae.htm`, `navegai.htm`, `mapa_avisos.svg` (nuevo), dos mapas HTML (pendientes) |
+| WMO/WIS (wis1) | `BULLETINNAVTEX.txt`, `BULLETINNAV.txt`, `BOLETINNAV.txt` |
+| INTRAMET | textos y páginas (a confirmar) |
+
+«Archivo» → «Envío por FTP (en preparación)» muestra, para el boletín elegido,
+qué iría a cada destino y qué falta. Todo sale del archivo de boletines (lo
+emitido, con los retoques). Las contraseñas irán en `ENVIO_WEB_CLAVE`,
+`ENVIO_WIS_CLAVE` y `ENVIO_INTRAMET_CLAVE`; cada destino tiene
 `activo: false` hasta que se implemente `core/envio.enviar()`.
-
-Las páginas `navegae.htm` y `navegai.htm` ya se generan: son el WWST01 y el
-WWST02 finales en HTML, con la forma del sistema anterior (`<p>` por renglón,
-encabezado de hielos/presión en un mismo `<p>`, raya y `NNNN=`; ver
-`catalogo.yaml` → `html` y `tests/ejemplos/modelo_navega*_021200.htm`). Se
-descargan desde «Resultado» («⬇ Web castellano», «⬇ Web inglés») y entran en
-el paquete de la web.
-
-Falta: el formato de los mapas HTML, qué recibe exactamente INTRAMET, la
-codificación y el fin de línea que espera WIS, y las contraseñas.
-
-## Probar la interpretación con borradores reales
-
-```bash
-python scripts/probar_borradores.py --fecha 2026-07-24 --corrida 12 tests/borradores/navegante_24-7.docx
-python scripts/probar_borradores.py tests/borradores/*.docx
-```
-
-Usa el intérprete configurado en `INTERPRETE`. Guarda en `./prueba_ia/` los datos interpretados y los .txt, muestra dudas y
-controles, y si hay un `<borrador>_esperado_ia.json` compara contra él línea
-por línea. Conviene correrlo con varios borradores reales antes de poner la
-app en uso, y cada vez que se cambie el modelo o las instrucciones.
-
-## Controles automáticos
-
-Antes de generar, la app bloquea si falta viento, fenómenos o visibilidad en
-alguna zona, o si hay formatos inválidos (fuerza Beaufort, horas `DD/HHMM`,
-latitudes y longitudes, posiciones de la sinopsis). Además advierte, sin
-bloquear, sobre:
-
-- zonas no incluidas;
-- zonas con aviso de temporal cuyo pronóstico no llega a esa fuerza, y zonas
-  con fuerza 8 o más que ningún aviso nombra;
-- horas fuera del período de validez;
-- palabras en castellano que quedaron en el bloque de hielos traducido;
-- textos libres sin traducir.
 
 ## Cambiar vocabulario o textos fijos
 
-Todo está en `app/config/catalogo.yaml` (zonas, direcciones, fenómenos,
-visibilidad, causas de avisos, sistemas de la sinopsis, encabezados y
-reemplazos para los hielos). La app vuelve a leer el catálogo cuando cambia
-el archivo: no hace falta reiniciarla.
-
-Después de cambiar el catálogo, correr los tests (ver abajo): reproducen dos
+Todo está en `app/config/catalogo.yaml`. La app lo vuelve a leer cuando
+cambia, sin reiniciar. Después de cambiarlo, correr los tests: reproducen
 boletines reales y avisan si un cambio altera el formato.
 
 ## Tests
@@ -395,75 +533,37 @@ pip install -r requirements.txt pytest
 pytest tests
 ```
 
-Corren solos en cada push: GitHub Actions (`.github/workflows/tests.yml`) y,
-cuando el repositorio pase a GitLab, GitLab CI (`.gitlab-ci.yml`, mismos pasos;
-necesita un runner con Docker). Los dos revisan además, a modo informativo,
-vulnerabilidades conocidas en las dependencias (`pip-audit`). Conviene proteger
-`master` para que no se integre nada con tests en rojo.
+Tienen que pasar todos antes de cualquier commit. Corren en cada push (GitHub
+Actions y GitLab CI) junto con una revisión informativa de vulnerabilidades
+en las dependencias (`pip-audit`; si aparece una, el job «dependencias» queda
+en rojo sin frenar el resto).
+
+- `test_modelo_301200.py`, `test_modelo_020000.py`: reproducen los boletines
+  finales carácter por carácter.
+- `test_reglas.py`, `test_borrador_*.py`: interpretan borradores reales.
+- `test_ejemplos.py`: boletines reales del 23/11 y 24/11 desde datos.
+- `test_persistencia.py`, `test_envio.py`, `test_html_web.py`, `test_estilos.py`…
+
+Para probar borradores a mano (deja la salida en `./prueba_ia/`, que no se sube):
+
+```bash
+python scripts/probar_borradores.py --fecha 2026-07-24 --corrida 12 tests/borradores/navegante_24-7.docx
+```
 
 ## Versiones
 
-Versionado semántico en `app/version.py` (MAYOR.MENOR.PARCHE). Mientras sea
-0.x la app está en prueba; la 1.0.0 es la primera puesta en operación. La
-versión se ve en la barra lateral y queda guardada en cada boletín archivado y
-en el registro de avisos (`version_app`), así se sabe qué versión generó cada
-boletín. Para publicar una versión: subir el número, pasar lo de «Sin
-publicar» del `CHANGELOG.md` a la versión nueva, commit y `git tag v0.10.0`.
-
-## Camino a producción (pendiente)
-
-Lo que falta para la puesta en operación (1.0.0), además del envío por FTP:
-
-- [x] Tests automáticos en cada push (CI) y versión visible y guardada.
-- [x] Escritura atómica y copia de seguridad manual de `data/`.
-- [ ] Respaldo automático y diario de `data/` fuera de la máquina (tarea
-      programada), y una prueba de restauración.
-- [ ] Manual de contingencia: qué hacer si la app no levanta, cómo restaurar
-      una copia, cómo volver al sistema anterior y a quién avisar.
-- [ ] Ingreso obligatorio en producción (hoy sin `secrets.toml` no pide ingreso).
-- [ ] Registro de actividad: quién generó, retocó o descargó cada corrida, y
-      los errores.
-- [ ] Proteger `master` en el repositorio (sin integrar con tests en rojo) y
-      publicar en producción solo versiones etiquetadas.
-- [ ] Sacar del contenedor lo que no se usa con el intérprete por reglas
-      (librería `anthropic`) y revisar lo que marque `pip-audit`.
-- [ ] Cerrar con pronóstico los `REVISAR` de `catalogo.yaml` (escala de viento,
-      estaciones NAVTEX, avisos de olas, inglés) con una validación por escrito.
-- [ ] Anonimizar los borradores reales de `tests/borradores/` (tienen nombres
-      de pronosticadores) sin romper los tests.
-- [ ] Modelo final revisado de un aviso por depresión («EN … PROFUNDIZANDOSE»,
-      «BETWEEN … AND …») y formato de los dos mapas HTML de la web.
-
-`tests/test_reglas.py` interpreta sin IA los cuatro borradores reales de
-`tests/borradores/` y verifica el resultado.
-
-`tests/test_interpretar.py` prueba todo lo que pasa después de la interpretación (escala
-de viento, copias entre zonas, armado del boletín) con la respuesta esperada
-para el borrador real del 24/7. No llama a la IA.
-
-`tests/test_ejemplos.py` vuelve a generar los boletines reales del 23/11 12 UTC
-y del 24/11 00 UTC (en `tests/ejemplos/`) a partir de datos estructurados y
-compara el texto completo, carácter por carácter. Las únicas diferencias
-aceptadas son las correcciones listadas abajo.
+Versionado semántico en `app/version.py`. Mientras sea 0.x la app está en
+prueba; la 1.0.0 es la primera puesta en operación. La versión se ve en la
+barra lateral y queda guardada en cada boletín y en el registro
+(`version_app`). Para publicar: subir el número, pasar lo de «Sin publicar»
+del `CHANGELOG.md` a la versión nueva, commit y `git tag v0.10.0`.
 
 ## Diferencias con los boletines anteriores
 
-El vocabulario en castellano y en inglés es el de lo emitido, incluso donde el
-inglés es literal o tiene erratas (`WITH GUST` en los avisos, `STRONG BARIC
-GRADIENT … WILL PROVOKE`, `SPELLS OF GOOD WEATHER`, `RAIN AND SNOW MIXTURE`,
-`STARTING NIGTH`, «RAIN STORMS»), porque el formato tiene que ser idéntico.
-
-Correcciones de errores del sistema anterior:
-
-- Fecha de validez truncada (`24-1--2026`, `2026-1--24`) → `24-11-2026`, `2026-11-24`.
-- «FUERTE GRADIENTE BARICO SOBRE PROVOCARA…»: se quita el «SOBRE» / «ON» colgado.
-- Espacios faltantes (`LUEGOPROB`, `PROB OFISOL`) y longitud sin `W` (`E DE 30`).
-- «LUEGO» se traduce siempre `NXT`, como el modelo final del 02/12 (antes alternaba NXT y NEXT).
-- Encabezado de hielos en inglés con texto sobrante (`EA ICE AND ICEBERGS`).
-
-Decisiones a confirmar con el área de pronóstico (marcadas `REVISAR` en el catálogo):
-
-- La tabla de palabras de viento → Beaufort (ver arriba).
-- Textos de avisos actualizados, cesados y fuera del área, y «HASTA EL».
-- Fenómenos nuevos vistos en los borradores: chaparrones de nieve y de
-  granizo, bancos de niebla, «desmejorando con probabilidad de», ciclogénesis.
+El vocabulario es el de lo emitido, incluso donde el inglés es literal o
+tiene erratas (`WITH GUST`, `STRONG BARIC GRADIENT … WILL PROVOKE`, `SPELLS OF
+GOOD WEATHER`, `RAIN AND SNOW MIXTURE`, `STARTING NIGTH`, «RAIN STORMS»),
+porque el formato tiene que ser idéntico. Errores del sistema anterior
+corregidos a propósito: fecha de validez truncada (`24-1--2026`), «SOBRE» /
+«ON» colgado, espacios faltantes (`LUEGOPROB`), longitud sin `W`, «LUEGO»
+siempre `NXT`, y texto sobrante en el encabezado de hielos en inglés.

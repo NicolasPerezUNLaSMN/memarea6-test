@@ -7,6 +7,15 @@ etiqueta en git (`v0.9.0`).
 
 ## [Sin publicar]
 
+### Agregado
+- Mapa de avisos en SVG (`mapa_avisos.svg`) en el paquete de envío a la web
+  (nombre provisorio, a confirmar con web; el envío sigue sin implementar).
+
+### Documentación
+- README reorganizado para desarrollo: diagramas de qué hace y qué falta,
+  entrada y salida, datos y persistencia con tamaños, lo pendiente y por
+  revisar (delimitadores de las páginas web, base histórica) y cómo pasar a GitLab.
+
 ### Cambiado
 - Aviso por depresión con temporal alrededor de la misma (o sin dirección) sin
   área afectada: pasa de error a advertencia, y el mapa marca solo el centro de
