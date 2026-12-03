@@ -32,7 +32,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/validar.py` | Errores (bloquean la descarga) y advertencias |
 | `app/core/registro.py` | Numeración de avisos: temporal correlativo anual, olas serie propia, reinicio el 1 de enero |
 | `app/core/olas.py` | Lee el archivo de olas (BOL_METAREA_VI_ING), solo líneas WARNING |
-| `app/core/mapa.py` | Mapa SVG de zonas en aviso |
+| `app/core/mapa.py` | Mapa SVG de zonas en aviso, sinopsis, hielos y referencias del mapa de la METAREA VI |
 | `app/core/estadisticas.py` | CSV para estadísticas y verificación |
 | `app/core/tablero.py` | Resumen de estadísticas entre fechas (pestaña «Estadísticas») |
 | `app/core/almacen.py` | Archivo de boletines finales (sin borradores) y copia de seguridad de `DATA_DIR` |

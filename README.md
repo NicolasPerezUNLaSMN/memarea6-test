@@ -239,7 +239,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/validar.py` | Errores (bloquean la descarga) y advertencias |
 | `app/core/registro.py` | Numeración de avisos |
 | `app/core/olas.py` | Lee el archivo de olas |
-| `app/core/mapa.py` | Mapa SVG de zonas en aviso, centros de depresión e hielos |
+| `app/core/mapa.py` | Mapa SVG de zonas en aviso, situación sinóptica, hielos y referencias (letras A–G, NAVTEX, grilla) |
 | `app/core/estadisticas.py` / `tablero.py` | CSV de estadísticas y su resumen entre fechas |
 | `app/core/almacen.py` / `disco.py` | Archivo de boletines, copia de seguridad, escritura atómica |
 | `app/core/acceso.py` | Ingreso con Microsoft/Google |
@@ -421,10 +421,33 @@ lista de avisos del período.
 La pestaña «Mapa» dibuja el METAREA VI con las zonas en aviso de temporal
 (relleno), de olas (rayado), los avisos por coordenadas (recuadro punteado) y,
 para los avisos por depresión sin área, el centro de la depresión (círculo con
-«D»). Se descarga como `.svg` y entra en el paquete de la web. Las áreas
+«B»). Se descarga como `.svg` y entra en el paquete de la web. Las áreas
 oceánicas son exactas; las costeras usan sus límites norte-sur y un borde este
 aproximado del mapa de referencia del SMN (`catalogo.yaml` → `mapa`). La costa
 es de Natural Earth (dominio público).
+
+Tiene las referencias del mapa de la METAREA VI del SMN: letras A–G de las
+áreas costeras (con sus latitudes en la leyenda), estaciones NAVTEX, grilla
+cada 10° y los países. Además dibuja la **situación sinóptica** (se puede
+ocultar con una casilla): depresiones (B) y anticiclones (A) con su presión,
+frentes frío, cálido y ocluido, vaguadas, ejes de cuña, y el movimiento hacia
+la posición esperada (o según «MOV»). Solo se dibuja lo que tiene posición;
+lo ubicado solo por zona o el gradiente no. Colores y referencias en
+`catalogo.yaml` → `mapa`.
+
+Los frentes se dictan con 2 a 4 puntos, pero se trazan **curvos** pasando por
+esos puntos (Catmull-Rom; con dos puntos, un arco hacia donde avanza, con una
+flecha del 22 % del largo: `ARCO` en `mapa.py`). Llevan la simbología
+habitual, del lado hacia donde avanzan: el frío en azul con triángulos, el
+cálido en rojo con semicírculos y el ocluido en violeta con triángulos y
+semicírculos intercalados. El lado sale de la **circulación** de la depresión
+de la que sale el frente (hemisferio sur: sentido horario), sea asociado o
+dictado aparte desde el centro o desde el extremo de otro de sus frentes (el
+frío desde el punto triple del ocluido); si no sale de ninguna, del «MOV» del
+frente y, si no lo hay, del avance típico (frío al NE, cálido al SE, ocluido
+al E; `avance` en el catálogo). Los ejes de cuña van rectos, como unión de las
+coordenadas, y sin símbolos. Las estaciones NAVTEX van en bordó, cursiva y
+más chicas, para no confundirlas con los nombres de las áreas.
 
 Con informe de hielos, el mapa se estira hasta 67S y suma el límite del hielo
 marino, las áreas de témpanos y los témpanos (con nombre los mayores a 10 MN).

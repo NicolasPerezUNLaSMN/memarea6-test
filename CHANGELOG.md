@@ -8,6 +8,16 @@ etiqueta en git (`v0.9.0`).
 ## [Sin publicar]
 
 ### Agregado
+- Mapa: situación sinóptica (depresiones y anticiclones con su presión, frentes,
+  vaguadas, ejes de cuña y movimiento), con una casilla para ocultarla, y las
+  referencias del mapa de la METAREA VI del SMN (letras A–G de las costas con
+  sus latitudes, estaciones NAVTEX, grilla cada 10° y países).
+- Frentes curvos con su simbología, del lado hacia donde avanzan (hemisferio
+  sur): frío azul con triángulos, cálido rojo con semicírculos, ocluido violeta
+  con los dos intercalados. El lado sale de la circulación horaria de la
+  depresión de la que salen (también el frío dictado aparte desde el punto
+  triple). Con dos puntos, arco marcado. Los ejes de cuña, rectos y sin símbolos.
+- Estaciones NAVTEX en bordó, cursiva y más chicas que los nombres de las áreas.
 - Mapa de avisos en SVG (`mapa_avisos.svg`) en el paquete de envío a la web
   (nombre provisorio, a confirmar con web; el envío sigue sin implementar).
 

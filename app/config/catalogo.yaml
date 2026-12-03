@@ -339,7 +339,7 @@ mapa:
   # Con informe de hielos el mapa se estira al sur para que entren el límite y los témpanos.
   vista_sur_con_hielos: -67
   colores: {viento: "#E4572E", olas: "#2E86DE", tierra: "#E9E5DA", agua: "#F3F7FA", borde: "#8A8F98", texto: "#14232B",
-            hielo: "#5B8DB8", tempano: "#1F4E79"}
+            hielo: "#5B8DB8", tempano: "#1F4E79", navtex: "#7A1F1F"}
   zonas:
     rdp_int:  {rect: [[-59.0, -35.0, -57.1, -34.0]], rotulo: "Río de la Plata int.", rotulo_en: [-59.2, -34.3], ancla: end}
     rdp_ext:  {rect: [[-57.1, -36.3, -55.0, -34.6]], rotulo: "Río de la Plata ext.", rotulo_en: [-54.7, -35.9], ancla: start}
@@ -357,6 +357,43 @@ mapa:
     sudeste:  {rect: [[-40.0, -60.0, -20.0, -50.0]], rotulo: "Sudeste"}
     sudoeste: {rect: [[-60.0, -60.0, -40.0, -50.0]], rotulo: "Sudoeste"}
     drake:    {rect: [[-67.27, -60.0, -60.0, -55.0]], rotulo: "Drake"}
+  # Referencias del mapa de la METAREA VI del SMN (el «mapa viejo»): letras de las
+  # áreas costeras, estaciones NAVTEX, grilla cada 10° y países. Solo dibujo.
+  letras: {mdp: A, bblanca: B, valdes: C, sanjorge: D, patsur: E, findm: F, malvinas: G}
+  grilla: 10
+  estaciones_navtex:          # lon, lat; ancla/dx/dy ubican el nombre; rotulo: false = solo el punto (el nombre ya está en la zona)
+    - {nombre: "Buenos Aires",       lon: -58.38, lat: -34.60, ancla: end,   dx: -6, dy: 13}
+    - {nombre: "Mar del Plata",      lon: -57.55, lat: -38.00, rotulo: false}
+    - {nombre: "Bahía Blanca",       lon: -62.27, lat: -38.72, rotulo: false}
+    - {nombre: "Comodoro Rivadavia", lon: -67.48, lat: -45.86, ancla: start, dx: 6,  dy: -4}
+    - {nombre: "Río Gallegos",       lon: -69.22, lat: -51.62, ancla: start, dx: 6,  dy: 12}
+    - {nombre: "Ushuaia",            lon: -68.30, lat: -54.80, ancla: start, dx: 6,  dy: 13}
+  paises:
+    - {nombre: "ARGENTINA", lon: -66.8, lat: -37.2}
+    - {nombre: "URUGUAY",   lon: -55.6, lat: -33.6}
+  # Situación sinóptica sobre el mapa (se puede ocultar en la pestaña «Mapa»).
+  # Centros: letra (B baja, A alta) y presión. Frentes y líneas: color por tipo.
+  sinopsis:
+    centros:
+      DEPRESION:  {letra: "B", color: "#C62828", leyenda: "Depresión / anticiclón"}
+      ANTICICLON: {letra: "A", color: "#1565C0"}
+    # Los frentes se dictan con 2 a 4 puntos pero son curvos: curva = true los traza
+    # como una curva suave que pasa por los puntos (con 2 puntos, apenas arqueada hacia
+    # donde avanza). Los ejes de cuña van rectos, uniendo las coordenadas.
+    # simbolos: triangulos (frío), semicirculos (cálido), alternados (ocluido: triángulo y
+    # semicírculo intercalados), estacionario (triángulos azules y semicírculos rojos en
+    # lados opuestos). Van del lado hacia donde avanza el frente: el «MOV» del dictado o, si
+    # no hay, «avance» [este, norte] típico del HEMISFERIO SUR: el frío avanza al NE, el
+    # cálido hacia el polo (SE) y el ocluido al E.
+    lineas:
+      CFNT:         {color: "#1565C0", curva: true, simbolos: triangulos,   avance: [0.71, 0.71],  leyenda: "Frente frío"}
+      WFNT:         {color: "#C62828", curva: true, simbolos: semicirculos, avance: [0.71, -0.71], leyenda: "Frente cálido"}
+      OFNT:         {color: "#7B1FA2", curva: true, simbolos: alternados,   avance: [1, 0],        leyenda: "Frente ocluido"}
+      ESTACIONARIO: {color: "#1565C0", color2: "#C62828", curva: true, simbolos: estacionario, avance: [0, 1], leyenda: "Frente estacionario"}
+      ONDA_FRONTAL: {color: "#C62828", curva: true, guiones: "8 4", leyenda: "Onda frontal"}
+      VAGUADA:      {color: "#8D6E63", curva: true, guiones: "6 4", leyenda: "Vaguada"}
+      CUNA:         {color: "#EF6C00", guiones: "2 4", leyenda: "Eje de cuña"}
+    movimiento: "#37474F"
 
 # ---------------------------------------------------------------------
 # SINOPSIS

@@ -364,7 +364,9 @@ with tab_bol:
                                    label_visibility="collapsed")
             with t_mapa:
                 from core import mapa
-                dibujo = mapa.svg(CAT, B)
+                con_sinopsis = st.checkbox("Mostrar la situación sinóptica (centros, frentes y movimiento)",
+                                           value=True, key="mapa_sinopsis")
+                dibujo = mapa.svg(CAT, B, sinopsis=con_sinopsis)
                 st.markdown(dibujo, unsafe_allow_html=True)
                 st.download_button("⬇ Mapa (.svg)", dibujo.encode("utf-8"), file_name=f"mapa_avisos_{nombres['es'][13:19]}.svg",
                                    mime="image/svg+xml")

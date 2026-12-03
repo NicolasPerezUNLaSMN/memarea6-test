@@ -128,7 +128,200 @@ def centros_sin_area(b):
     return out
 
 
-def svg(cat, b) -> str:
+# Posiciones de la sinopsis: «36S 48W», «3630S 04800W», «36S 048 00W», «36º17S 054º30W».
+# Sin espacio entre grados y minutos de latitud: en «55S34 35S54W» (longitud sin W) leería 34°35'S.
+_POS = r"(?<!\d)(\d{2})(?:º|°)?(\d{2})?S\s*(\d{2,3}?)(?:º|°| )?(\d{2})?W"
+_RUMBOS = {"N": (0, 1), "NE": (0.71, 0.71), "E": (1, 0), "SE": (0.71, -0.71), "S": (0, -1),
+           "SW": (-0.71, -0.71), "W": (-1, 0), "NW": (-0.71, 0.71)}
+
+
+def posiciones(texto):
+    """«36S 48W 43S 45W» → [(lon, lat), …]. Lo que no tiene latitud y longitud completas se saltea."""
+    out = []
+    for m in re.finditer(_POS, (texto or "").upper()):
+        la, lam, lo, lom = (int(x or 0) for x in m.groups())
+        out.append((-(lo + lom / 60), -(la + lam / 60)))
+    return out
+
+
+def _rumbo(mov):
+    """«MOV SE» → (0.71, -0.71) (este, norte); sin rumbo → None."""
+    m = re.search(r"\bMOV\s+(NE|NW|SE|SW|N|E|S|W)\b", (mov or "").upper())
+    return _RUMBOS[m.group(1)] if m else None
+
+
+def _circulacion(centro, pts):
+    """Avance (este, norte) de un frente asociado a una depresión: el sentido de la circulación
+    en el medio del frente. Hemisferio sur: alrededor de la depresión se gira en sentido horario."""
+    lon, lat = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
+    este, norte = (lon - centro[0]) * math.cos(math.radians(lat)), lat - centro[1]
+    largo = math.hypot(este, norte)
+    return (round(norte / largo, 2), round(-este / largo, 2)) if largo else None
+
+
+# ---------------------------------------------------------------- trazado de frentes (en pantalla)
+ARCO = 0.22          # con dos puntos: flecha del arco, en fracción del largo
+def _curva(pts, avance, curva=True):
+    """Puntos dictados → trazo denso. Pasa por todos los puntos (Catmull-Rom); con dos puntos
+    se arquea hacia donde avanza el frente (flecha de 22% del largo). Sin curva: la unión de los puntos."""
+    if not curva:
+        return list(pts)
+    if len(pts) == 2:
+        (x0, y0), (x1, y1) = pts
+        largo = math.hypot(x1 - x0, y1 - y0) or 1
+        nx, ny = -(y1 - y0) / largo, (x1 - x0) / largo
+        if avance and nx * avance[0] + ny * avance[1] < 0:
+            nx, ny = -nx, -ny
+        cx, cy = (x0 + x1) / 2 + nx * ARCO * largo, (y0 + y1) / 2 + ny * ARCO * largo
+        return [((1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1,
+                 (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1) for t in (i / 24 for i in range(25))]
+    out = []
+    for i in range(len(pts) - 1):
+        p0, p1, p2 = pts[max(i - 1, 0)], pts[i], pts[i + 1]
+        p3 = pts[min(i + 2, len(pts) - 1)]
+        for k in range(16):
+            t = k / 16
+            out.append(tuple(0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
+                                    + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in (0, 1)))
+    return out + [pts[-1]]
+
+
+def _lado(pts, avance):
+    """+1/-1: de qué lado de la línea (a la izquierda del sentido de los puntos) van los símbolos."""
+    (x0, y0), (x1, y1) = pts[0], pts[-1]
+    if not avance:
+        return 1
+    return 1 if (-(y1 - y0)) * avance[0] + (x1 - x0) * avance[1] >= 0 else -1
+
+
+def _a_lo_largo(pts, paso, inicio):
+    """Puntos cada «paso» px sobre el trazo: (x, y, tx, ty) con la tangente unitaria."""
+    hecho, objetivo = 0.0, inicio
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        seg = math.hypot(x1 - x0, y1 - y0)
+        while seg and hecho + seg >= objetivo:
+            f = (objetivo - hecho) / seg
+            yield x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, (x1 - x0) / seg, (y1 - y0) / seg
+            objetivo += paso
+        hecho += seg
+
+
+def _trozos(pts, largo):
+    """El trazo cortado en tramos de «largo» px (para el frente estacionario, rojo y azul alternados)."""
+    tramos, actual, hecho = [], [pts[0]], 0.0
+    for a, b_ in zip(pts, pts[1:]):
+        actual.append(b_)
+        hecho += math.hypot(b_[0] - a[0], b_[1] - a[1])
+        if hecho >= largo:
+            tramos.append(actual)
+            actual, hecho = [b_], 0.0
+    if len(actual) > 1:
+        tramos.append(actual)
+    return tramos
+
+
+def _poligono(pts, color):
+    return f'<polygon points="{" ".join(f"{round(a, 1)},{round(b_, 1)}" for a, b_ in pts)}" fill="{color}"/>'
+
+
+def _triangulo(x, y, tx, ty, nx, ny, color):
+    return _poligono([(x - tx * 5, y - ty * 5), (x + tx * 5, y + ty * 5), (x + nx * 7, y + ny * 7)], color)
+
+
+def _semicirculo(x, y, tx, ty, nx, ny, color):
+    return _poligono([(x + 5 * (math.cos(a) * tx + math.sin(a) * nx), y + 5 * (math.cos(a) * ty + math.sin(a) * ny))
+                      for a in (math.pi * k / 8 for k in range(9))], color)
+
+
+def _frente(c, pts, avance, ancho=2.5, paso=30, inicio=15):
+    """SVG de un frente o línea en pantalla: trazo (curvo o recto) y sus símbolos."""
+    traza = _curva(pts, avance, c.get("curva", False))
+    puntos = lambda q: " ".join(f"{round(x, 1)},{round(y, 1)}" for x, y in q)
+    guiones = f' stroke-dasharray="{c["guiones"]}"' if c.get("guiones") else ""
+    simbolos = c.get("simbolos")
+    out = []
+    if simbolos == "estacionario":
+        for i, tramo in enumerate(_trozos(traza, paso)):
+            out.append(f'<polyline points="{puntos(tramo)}" fill="none" '
+                       f'stroke="{c["color"] if i % 2 == 0 else c["color2"]}" stroke-width="{ancho}" stroke-linecap="round"/>')
+    else:
+        out.append(f'<polyline points="{puntos(traza)}" fill="none" stroke="{c["color"]}" stroke-width="{ancho}" '
+                   f'stroke-linecap="round" stroke-linejoin="round"{guiones}/>')
+    if simbolos:
+        lado = _lado(traza, avance)
+        for i, (x, y, tx, ty) in enumerate(_a_lo_largo(traza, paso, inicio)):
+            nx, ny = -ty * lado, tx * lado
+            if simbolos == "triangulos" or (simbolos == "alternados" and i % 2 == 0):
+                out.append(_triangulo(x, y, tx, ty, nx, ny, c["color"]))
+            elif simbolos in ("semicirculos", "alternados"):
+                out.append(_semicirculo(x, y, tx, ty, nx, ny, c["color"]))
+            elif i % 2 == 0:                     # estacionario: triángulo azul de un lado…
+                out.append(_triangulo(x, y, tx, ty, nx, ny, c["color"]))
+            else:                                # …y semicírculo rojo del otro
+                out.append(_semicirculo(x, y, tx, ty, -nx, -ny, c["color2"]))
+    return "".join(out)
+
+
+def sinopsis_geo(cat, b):
+    """Sistemas de la sinopsis que se pueden ubicar: centros, líneas (frentes, vaguadas…) y movimiento.
+
+    {"centros": [(tipo, lon, lat, presión)], "lineas": [(tipo, [(lon, lat)], avance)],
+     "flechas": [((lon, lat), (lon, lat), rótulo)]}. avance = (este, norte) hacia donde avanza la línea: si sale de una depresión (asociada o con un
+    extremo a menos de 2° del centro), el de la circulación horaria (hemisferio sur); si no, el de su
+    «MOV»; si tampoco, None (el mapa usa el típico del catálogo). Los sistemas ubicados solo por zona,
+    el gradiente y lo que no tiene posición no se dibujan.
+    """
+    ms = cat["mapa"].get("sinopsis", {})
+    centros, lineas, flechas = [], [], []
+
+    def linea(tipo, texto, mov="", centro=None):
+        pts = posiciones(texto)
+        if tipo in ms.get("lineas", {}) and len(pts) >= 2:
+            lineas.append([tipo, pts, _rumbo(mov), centro])
+
+    for s in b.get("sinopsis", []):
+        tipo = s.get("tipo", "")
+        pts = posiciones(s.get("pos", ""))
+        centro = pts[0] if tipo == "DEPRESION" and pts else None
+        if tipo in ms.get("centros", {}) and pts:
+            lon, lat = pts[0]
+            centros.append((tipo, lon, lat, (s.get("presion") or "").strip()))
+            fin = posiciones(s.get("exp_pos", ""))
+            rumbo = _rumbo(s.get("mov"))
+            if fin:
+                flechas.append(((lon, lat), fin[0], (s.get("exp_hora") or "").strip()))
+            elif rumbo:
+                dx, dy = rumbo
+                flechas.append(((lon, lat), (lon + 3 * dx, lat + 3 * dy), ""))
+        else:
+            linea(tipo, s.get("pos", ""), s.get("mov", ""))
+        linea(s.get("ext_tipo", ""), s.get("ext_pos", ""), s.get("ext_mov", ""), centro)
+        linea(s.get("asoc_tipo", ""), s.get("asoc_pos", ""), "", centro)
+    # Frente suelto que sale de una depresión, o del extremo de un frente de ella (el frío dictado
+    # aparte desde el punto triple del ocluido): toma esa depresión. A menos de 2° cuenta como el mismo punto.
+    cerca = lambda q, d: abs(q[0] - d[0]) <= 2 and abs(q[1] - d[1]) <= 2
+    anclas = [((lon, lat), (lon, lat)) for t, lon, lat, _ in centros if t == "DEPRESION"]
+    anclas += [(q, li[3]) for li in lineas if li[3] for q in (li[1][0], li[1][-1])]
+    for li in lineas:
+        tipo, pts, rumbo, centro = li
+        if not centro and ms["lineas"][tipo].get("simbolos"):
+            centro = next((c for q in (pts[0], pts[-1]) for punto, c in anclas if cerca(q, punto)), None)
+        li[:] = [tipo, pts, (_circulacion(centro, pts) if centro else None) or rumbo]
+    return {"centros": centros, "lineas": [tuple(li) for li in lineas], "flechas": flechas}
+
+
+def _letra(mc, zid):
+    letra = mc.get("letras", {}).get(zid)
+    return f'<tspan font-weight="700">{letra}</tspan> ' if letra else ""
+
+
+def _grados(lat):
+    g, m = divmod(round(abs(lat) * 60), 60)
+    return f"{g}°{m:02d}'S" if m else f"{g}°S"
+
+
+def svg(cat, b, sinopsis: bool = True) -> str:
+    """Mapa de avisos. Con sinopsis=True suma la situación sinóptica (centros, frentes, movimiento)."""
     mc = cat["mapa"]
     col = mc["colores"]
     hg = hielos_geo(cat, b.get("hielos", ""))
@@ -139,16 +332,40 @@ def svg(cat, b) -> str:
     p = _Proy(vista)
     viento, oleaje, rects = zonas_en_aviso(cat, b)
     centros = centros_sin_area(b)
-    alto_leyenda = 70 if hay_hielo else 44
-    H = p.alto + alto_leyenda
+    ms = mc.get("sinopsis", {})
+    sg = sinopsis_geo(cat, b) if sinopsis else {"centros": [], "lineas": [], "flechas": []}
+    hay_sinopsis = bool(sg["centros"] or sg["lineas"])
+    filas = 1 + hay_hielo + hay_sinopsis + 2          # avisos, hielos, sinopsis y referencias (dos filas)
+    H = p.alto + 18 + 26 * filas
+    mov = ms.get("movimiento", "#37474F")
     partes = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO} {H}" width="100%" role="img" '
-              f'aria-label="Mapa de zonas con aviso de temporal y de olas{" y hielos" if hay_hielo else ""}" font-family="sans-serif">',
+              f'aria-label="Mapa de zonas con aviso de temporal y de olas{" y hielos" if hay_hielo else ""}'
+              f'{" y situación sinóptica" if hay_sinopsis else ""}" font-family="sans-serif">',
               '<defs><pattern id="rayado-olas" width="8" height="8" patternUnits="userSpaceOnUse" '
               f'patternTransform="rotate(45)"><rect width="4" height="8" fill="{col["olas"]}" fill-opacity="0.75"/>'
               '</pattern><clipPath id="marco"><rect x="0" y="0" '
-              f'width="{ANCHO}" height="{p.alto}"/></clipPath></defs>',
+              f'width="{ANCHO}" height="{p.alto}"/></clipPath>'
+              '<marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+              f'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{mov}"/></marker></defs>',
               f'<rect x="0" y="0" width="{ANCHO}" height="{p.alto}" fill="{col["agua"]}"/>',
               '<g clip-path="url(#marco)">']
+
+    # grilla cada 10° (como el mapa de referencia del SMN); los rótulos van al final, arriba de todo
+    paso, grilla = mc.get("grilla"), []
+    if paso:
+        lat = math.floor(vista["norte"] / paso) * paso
+        while lat > vista["sur"]:
+            grilla.append(("lat", lat))
+            lat -= paso
+        lon = math.floor(vista["oeste"] / paso) * paso + paso
+        while lon < vista["este"]:
+            grilla.append(("lon", lon))
+            lon += paso
+        for eje, v in grilla:
+            (x1, y1), (x2, y2) = ((p.xy(vista["oeste"], v), p.xy(vista["este"], v)) if eje == "lat"
+                                  else (p.xy(v, vista["norte"]), p.xy(v, vista["sur"])))
+            partes.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#B7C2CB" stroke-width="0.6" '
+                          'stroke-dasharray="2 3"/>')
 
     orden = [z["id"] for z in todas_las_zonas(cat) if z["grupo"] == "oceanicas"] + \
             [z["id"] for z in todas_las_zonas(cat) if z["grupo"] == "costeras"]
@@ -201,6 +418,46 @@ def svg(cat, b) -> str:
             partes.append(f'<text x="{x + 5}" y="{y + 3}" font-size="9" fill="{col.get("tempano", "#1F4E79")}" '
                           f'paint-order="stroke" stroke="{col["agua"]}" stroke-width="2.5">{nombre}</text>')
 
+    # referencias del mapa viejo: países y estaciones NAVTEX
+    for pa in mc.get("paises", []):
+        x, y = p.xy(pa["lon"], pa["lat"])
+        partes.append(f'<text x="{x}" y="{y}" text-anchor="middle" font-size="12" letter-spacing="2" '
+                      f'fill="#8A8374">{pa["nombre"]}</text>')
+    navtex = col.get("navtex", "#7A1F1F")
+    for e in mc.get("estaciones_navtex", []):
+        x, y = p.xy(e["lon"], e["lat"])
+        partes.append(f'<circle cx="{x}" cy="{y}" r="3.5" fill="{navtex}" stroke="#FFFFFF" stroke-width="1.2">'
+                      f'<title>Estación NAVTEX {e["nombre"]}</title></circle>')
+        if e.get("rotulo", True):
+            partes.append(f'<text x="{x + e.get("dx", 6)}" y="{y + e.get("dy", 4)}" text-anchor="{e.get("ancla", "start")}" '
+                          f'font-size="8.5" font-style="italic" fill="{navtex}" paint-order="stroke" stroke="{col["agua"]}" '
+                          f'stroke-width="2.5">{e["nombre"]}</text>')
+
+    # situación sinóptica: líneas, movimiento y centros
+    for tipo, pts, avance in sg["lineas"]:
+        c = ms["lineas"][tipo]
+        avance = avance or c.get("avance")                       # (este, norte) → pantalla (y hacia abajo)
+        partes.append(_frente(c, [p.xy(*q) for q in pts], (avance[0], -avance[1]) if avance else None))
+    for ini, fin, rotulo in sg["flechas"]:
+        (x1, y1), (x2, y2) = p.xy(*ini), p.xy(*fin)
+        largo = math.hypot(x2 - x1, y2 - y1)
+        if largo < 20:
+            continue
+        x1, y1 = round(x1 + (x2 - x1) * 13 / largo, 1), round(y1 + (y2 - y1) * 13 / largo, 1)   # sin tapar la letra
+        partes.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{mov}" stroke-width="1.6" '
+                      f'stroke-dasharray="5 3" marker-end="url(#flecha)"/>')
+        if rotulo:
+            partes.append(f'<text x="{x2 + 5}" y="{y2 + 12}" font-size="10" fill="{mov}" paint-order="stroke" '
+                          f'stroke="{col["agua"]}" stroke-width="2.5">{rotulo}</text>')
+    for tipo, lon, lat, pres in sg["centros"]:
+        c = ms["centros"][tipo]
+        x, y = p.xy(lon, lat)
+        partes.append(f'<text x="{x}" y="{y + 7}" text-anchor="middle" font-size="20" font-weight="700" '
+                      f'fill="{c["color"]}" paint-order="stroke" stroke="{col["agua"]}" stroke-width="3">{c["letra"]}</text>')
+        if pres:
+            partes.append(f'<text x="{x}" y="{y + 20}" text-anchor="middle" font-size="10" font-weight="600" '
+                          f'fill="{c["color"]}" paint-order="stroke" stroke="{col["agua"]}" stroke-width="2.5">{pres}</text>')
+
     for zid in orden:
         zona = mc["zonas"].get(zid)
         if not zona:
@@ -221,15 +478,25 @@ def svg(cat, b) -> str:
         tam = "11" if costera or zona.get("rotulo_en") else "12"
         partes.append(f'<text x="{x}" y="{y + 4}" text-anchor="{ancla}" font-size="{tam}" font-weight="{peso}" '
                       f'fill="{col["texto"]}" paint-order="stroke" stroke="{col["agua"]}" stroke-width="3">'
-                      f'{zona["rotulo"]}</text>')
+                      f'{_letra(mc, zid)}{zona["rotulo"]}</text>')
     for lon, lat, num in centros:
         x, y = p.xy(lon, lat)
+        # La letra va solo si la sinopsis no dibuja ya esa depresión en el mismo lugar
+        ya = any(t == "DEPRESION" and abs(lo - lon) < 1 and abs(la - lat) < 1 for t, lo, la, _ in sg["centros"])
         partes.append(f'<circle cx="{x}" cy="{y}" r="16" fill="{col["viento"]}" fill-opacity="0.15" '
                       f'stroke="{col["viento"]}" stroke-width="1.5" stroke-dasharray="4 3"/>'
-                      f'<text x="{x}" y="{y + 5}" text-anchor="middle" font-size="14" font-weight="700" '
-                      f'fill="{col["viento"]}">D</text>'
-                      f'<text x="{x + 20}" y="{y + 4}" font-size="12" font-weight="600" fill="{col["viento"]}" '
-                      f'paint-order="stroke" stroke="{col["agua"]}" stroke-width="3">Aviso {num}</text>')
+                      + ("" if ya else f'<text x="{x}" y="{y + 5}" text-anchor="middle" font-size="14" '
+                                       f'font-weight="700" fill="{col["viento"]}">B</text>')
+                      + f'<text x="{x + 20}" y="{y - 6}" font-size="12" font-weight="600" fill="{col["viento"]}" '
+                        f'paint-order="stroke" stroke="{col["agua"]}" stroke-width="3">Aviso {num}</text>')
+    for eje, v in grilla:
+        if eje == "lat":
+            _, y = p.xy(vista["este"], v)
+            partes.append(f'<text x="{ANCHO - 4}" y="{y - 3}" text-anchor="end" font-size="10" fill="#6B7780">'
+                          f'{abs(v)}°S</text>')
+        else:
+            x, _ = p.xy(v, vista["norte"])
+            partes.append(f'<text x="{x + 3}" y="11" font-size="10" fill="#6B7780">{abs(v)}°W</text>')
     partes.append("</g>")
 
     # leyenda
@@ -246,10 +513,11 @@ def svg(cat, b) -> str:
         partes.append(f'<circle cx="549" cy="{y0 + 7}" r="8" fill="{col["viento"]}" fill-opacity="0.15" '
                       f'stroke="{col["viento"]}" stroke-width="1.2" stroke-dasharray="3 2"/>'
                       f'<text x="549" y="{y0 + 11}" text-anchor="middle" font-size="10" font-weight="700" '
-                      f'fill="{col["viento"]}">D</text>'
+                      f'fill="{col["viento"]}">B</text>'
                       f'<text x="564" y="{y0 + 12}" font-size="13" fill="{col["texto"]}">Depresión (aviso sin área)</text>')
+    y1 = y0
     if hay_hielo:
-        y1 = y0 + 26
+        y1 += 26
         hielo, tempano = col.get("hielo", "#5B8DB8"), col.get("tempano", "#1F4E79")
         partes.append(f'<rect x="16" y="{y1}" width="18" height="14" fill="{hielo}" fill-opacity="0.22"/>'
                       f'<line x1="16" y1="{y1}" x2="34" y2="{y1}" stroke="{hielo}" stroke-width="2"/>'
@@ -259,5 +527,51 @@ def svg(cat, b) -> str:
                       f'<text x="214" y="{y1 + 12}" font-size="13" fill="{col["texto"]}">Área de témpanos</text>')
         partes.append(f'<path d="M349,{y1 + 2} L353,{y1 + 12} L345,{y1 + 12} Z" fill="{tempano}"/>'
                       f'<text x="364" y="{y1 + 12}" font-size="13" fill="{col["texto"]}">Témpano (con nombre: mayor a 10 MN)</text>')
+    if hay_sinopsis:
+        y1 += 26
+        x = 16
+        items = []
+        if sg["centros"]:
+            ca = ms["centros"]
+            items.append((f'<text x="{x}" y="{y1 + 13}" font-size="15" font-weight="700" fill="{ca["DEPRESION"]["color"]}">B</text>'
+                          f'<text x="{x + 11}" y="{y1 + 13}" font-size="15" font-weight="700" fill="{ca["ANTICICLON"]["color"]}">A</text>',
+                          ca["DEPRESION"]["leyenda"]))
+        for tipo, c in ms["lineas"].items():
+            if any(t == tipo for t, _, _ in sg["lineas"]):
+                muestra = {**c, "curva": False}
+                items.append((_frente(muestra, [(x - 2, y1 + 11), (x + 26, y1 + 11)], (0, -1), ancho=2, paso=14, inicio=7),
+                              c["leyenda"]))
+        if sg["flechas"]:
+            items.append((f'<line x1="{x}" y1="{y1 + 8}" x2="{x + 20}" y2="{y1 + 8}" stroke="{mov}" stroke-width="1.6" '
+                          f'stroke-dasharray="5 3" marker-end="url(#flecha)"/>', "Movimiento"))
+        dy = 0                          # si no entra en una fila, sigue en la de abajo
+        for icono, texto in items:      # el ícono se arma en x=16 y se corre con un grupo
+            ancho = 44 + round(len(texto) * 6.4) + 16
+            if x > 16 and x + ancho > ANCHO:
+                x, dy = 16, dy + 26
+            partes.append(f'<g transform="translate({x - 16},{dy})">{icono}<text x="44" y="{y1 + 12}" font-size="13" '
+                          f'fill="{col["texto"]}">{texto}</text></g>')
+            x += ancho
+        y1 += dy
+    # referencias del mapa viejo: estación NAVTEX y áreas costeras con su letra y latitudes
+    navtex = col.get("navtex", "#7A1F1F")
+    refs = [f'<circle cx="25" cy="{{y}}" r="3.5" fill="{navtex}" stroke="#FFFFFF" stroke-width="1.2"/>'
+            f'<text x="36" y="{{y4}}" font-size="11" font-style="italic" fill="{navtex}">Estación NAVTEX</text>']
+    for zid, letra in mc.get("letras", {}).items():
+        zona = mc["zonas"].get(zid)
+        if not zona:
+            continue
+        rango = ""
+        if min(r[0] for r in zona["rect"]) <= -70:            # costera: de dónde a dónde, como el mapa viejo
+            rango = f' {_grados(max(r[3] for r in zona["rect"]))} a {_grados(min(r[1] for r in zona["rect"]))}'
+        refs.append(f'<text x="16" y="{{y4}}" font-size="11" fill="{col["texto"]}"><tspan font-weight="700">{letra}</tspan> '
+                    f'{zona["rotulo"]}<tspan fill="#6B7780">{rango}</tspan></text>')
+    for i, r in enumerate(refs):
+        fila, columna = divmod(i, 4)
+        yy = y1 + 26 * (fila + 1) + 7
+        partes.append(f'<g transform="translate({columna * 186},0)">' + r.replace("{y}", str(yy)).replace("{y4}", str(yy + 4)) + "</g>")
+    alto = y1 + 26 * 2 + 28                         # hasta la última fila de referencias
+    if alto != H:                                   # la leyenda de la sinopsis ocupó más de una fila
+        partes[0] = partes[0].replace(f'viewBox="0 0 {ANCHO} {H}"', f'viewBox="0 0 {ANCHO} {alto}"')
     partes.append("</svg>")
     return "".join(partes)
