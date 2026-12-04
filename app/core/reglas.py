@@ -339,7 +339,16 @@ def _alias(cat):
         for n in nombres:
             if n:
                 out[z["grupo"]].append((n, z["id"]))
+    # Un nombre corto que comparten dos zonas («sudeste»: de «costa sudeste» del Uruguay y de «area
+    # sudeste») queda para la zona cuyo nombre oficial es ese; si no es de ninguna, no se usa.
+    duenos = {}
     for g in out:
+        for n, zid in out[g]:
+            duenos.setdefault(n, set()).add(zid)
+    propio = {re.sub(r"^(area|costa)\s+(de\s+)?", "", re.sub(r"\(.*?\)", "", z["es"]).lower().strip()): z["id"]
+              for z in todas_las_zonas(cat)}
+    for g in out:
+        out[g] = [(n, zid) for n, zid in out[g] if len(duenos[n]) == 1 or propio.get(n) == zid]
         out[g].sort(key=lambda x: -len(x[0]))
     return out
 
@@ -355,10 +364,19 @@ def zona_al_inicio(linea, alias):
     return None, linea
 
 
+# Zonas que se llaman como un punto cardinal: «sudeste» es el área en «areas sudoeste y sudeste»,
+# pero no en «el sudeste del area sudoeste», «sector sudeste» ni «viento del sudeste».
+_CARDINAL = re.compile(r"(?:norte|sur|este|oeste|sudeste|sudoeste|noreste|noroeste)")
+_NO_ES_ZONA = re.compile(r"(?:\b(?:el|al|sector|hacia|del|desde)\s+)$")
+
+
 def zonas_mencionadas(texto, alias_todos):
     hallados, t = [], " " + texto + " "
     for nombre, zid in alias_todos:
+        cardinal = _CARDINAL.fullmatch(nombre)
         for m in re.finditer(rf"(?<![a-z]){re.escape(nombre)}(?![a-z])", t):
+            if cardinal and (_NO_ES_ZONA.search(t[:m.start()]) or re.match(r"\s+del?\b", t[m.end():])):
+                continue
             hallados.append((m.start(), zid))
             t = t[:m.start()] + " " * len(nombre) + t[m.end():]
     vistos, out = set(), []

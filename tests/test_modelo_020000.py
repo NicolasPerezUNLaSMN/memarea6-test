@@ -23,7 +23,9 @@ EJ = Path(__file__).parent / "ejemplos"
 
 # Única diferencia de contenido a propósito: el emitido del 02/12 dice «PROVOCARÁ» y el
 # del 30/11 «PROVOCARA»; queda sin tilde (todo el boletín va sin tildes, salvo la Ñ).
-CORRECCIONES = [("PROVOCARÁ", "PROVOCARA")]
+CORRECCIONES = [("PROVOCARÁ", "PROVOCARA"),
+                # Pedido del 04/12/2026: el encabezado dice que las olas también las da el SHN.
+                ("INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,"), ("SEA ICE AND ICEBERGS ISSUED BY SHN", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN")]
 
 
 def modelo_ref(n):

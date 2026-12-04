@@ -1,6 +1,10 @@
 services:
   memareavi:
-    build: .
+    build:
+      context: .
+      args:
+        # Commit que muestra la app como «Última actualización» (opcional, ver README)
+        APP_COMMIT: ${APP_COMMIT:-}
     image: smn/memareavi:latest
     container_name: memareavi
     restart: unless-stopped

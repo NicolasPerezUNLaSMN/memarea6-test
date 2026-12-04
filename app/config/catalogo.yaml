@@ -15,7 +15,7 @@ encabezado:
     # (día sin cero, como el emitido el 02/12/2026: «2-12-2026», «2026-12-2»)
     linea_fecha: "{d}-{mm}-{aaaa}, {hora} UTC."
     fecha_fin: "{d}-{mm}-{aaaa}"
-    lineas_fijas_2: ["SERVICIO METEOROLOGICO NACIONAL", "INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "PRESION EN HPA, ESCALA BEAUFORT PARA VIENTO."]
+    lineas_fijas_2: ["SERVICIO METEOROLOGICO NACIONAL", "INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "PRESION EN HPA, ESCALA BEAUFORT PARA VIENTO."]
     parte1_con_avisos: "1 PARTE AVISO DE TEMPORAL:"
     parte1_sin_avisos: ["1 PARTE", "NO HAY AVISOS"]
     parte2: "2 PARTE SINOPSIS GENERAL A LAS {hora}UTC"
@@ -27,7 +27,7 @@ encabezado:
     lineas_fijas_1: ["1:31:06:01:00", "SECURITE", "WEATHER BULLETIN FOR SHIPPING - METAREA 6-"]
     linea_fecha: "{aaaa}-{mm}-{d}, {hora} UTC."
     fecha_fin: "{aaaa}-{mm}-{d}"
-    lineas_fijas_2: ["NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
+    lineas_fijas_2: ["NATIONAL WEATHER SERVICE", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
     parte1_con_avisos: "PART 1 GALE WARNING:"
     parte1_sin_avisos: ["PART 1", "NO WARNINGS"]
     parte2: "PART 2 GENERAL SYNOPSIS AT {hora}UTC"
@@ -368,6 +368,9 @@ mapa:
     - {nombre: "Comodoro Rivadavia", lon: -67.48, lat: -45.86, ancla: start, dx: 6,  dy: -4}
     - {nombre: "Río Gallegos",       lon: -69.22, lat: -51.62, ancla: start, dx: 6,  dy: 12}
     - {nombre: "Ushuaia",            lon: -68.30, lat: -54.80, ancla: start, dx: 6,  dy: 13}
+  nota_fuente:                # al pie del mapa
+    - "Información de olas y hielos suministrada por el Servicio de Hidrografía Naval (SHN)."
+    - "Para más información y mayor precisión, consultar a dicho servicio."
   paises:
     - {nombre: "ARGENTINA", lon: -66.8, lat: -37.2}
     - {nombre: "URUGUAY",   lon: -55.6, lat: -33.6}
@@ -454,7 +457,7 @@ navtex:
   id: "WWST03 SABM"
   titulo: "WEATHER BULLETIN FOR NAVTEX STATIONS - METAREA 6 -"
   fecha: "{mes} {dd}, {hora}UTC "         # día con cero: «DECEMBER 02»
-  lineas_fijas: ["NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
+  lineas_fijas: ["NATIONAL WEATHER SERVICE", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN", "PRESSURE HPA", "BEAUFORT SCALE WINDS."]
   avisos_titulo: "GALE WARNING: "          # con espacio al final; solo si hay avisos para NAVTEX
   sin_avisos: "NO WARNINGS"
   sinopsis_titulo: "GENERAL SINOPSIS:"     # así, con «SINOPSIS», como en el emitido

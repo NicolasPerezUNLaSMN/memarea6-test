@@ -19,7 +19,9 @@ HIELOS = "\n".join(
 
 
 def modelo_ref(nombre):
-    return (EJ / nombre).read_text(encoding="utf-8")
+    # Pedido del 04/12/2026: el encabezado dice que las olas también las da el SHN.
+    return ((EJ / nombre).read_text(encoding="utf-8")
+            .replace("INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,").replace("SEA ICE AND ICEBERGS ISSUED BY SHN", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN"))
 
 
 def sistema(tipo, pos, presion="", mov="", evol=(), ext_tipo="", ext_pos="", navtex=False):

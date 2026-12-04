@@ -23,6 +23,15 @@ from core import (acceso, almacen, catalogo, envio, estadisticas, ia, interpreta
 ESTATICO = Path(__file__).resolve().parent / "static"
 st.set_page_config(page_title="meMareaVI", page_icon=str(ESTATICO / "favicon.png"), layout="wide")
 
+
+@st.cache_resource(ttl=600)
+def _actualizacion():
+    import version
+    return version.actualizacion(), version.cambios_recientes()
+
+
+ACTUALIZACION, CAMBIOS = _actualizacion()
+
 # ======================================================================
 # Ingreso (solo si hay proveedores en .streamlit/secrets.toml; si no, nombre a mano)
 # ======================================================================
@@ -200,7 +209,12 @@ with st.sidebar:
             ss.json_importado = subido.file_id
             recargar(json.load(subido))
 
-    st.caption(f"meMareaVI {__version__}" + (" · en prueba" if __version__.startswith("0.") else ""))
+    st.caption(f"meMareaVI {__version__}" + (" · en prueba" if __version__.startswith("0.") else "")
+               + (f"  \nÚltima actualización: {ACTUALIZACION}" if ACTUALIZACION else ""))
+    if CAMBIOS:
+        with st.expander("Últimos cambios"):
+            st.markdown(re.sub(r"^## \[?(.*?)\]?\s*$", r"**\1**", CAMBIOS, count=1, flags=re.M)
+                        .replace("### ", "##### "))
 
 LOGO = re.sub(r"<!--.*?-->|\s*\n\s*", "", (ESTATICO / "logo.svg").read_text(encoding="utf-8"))
 LOGO = LOGO.replace("<svg ", '<svg width="58" height="58" ', 1)

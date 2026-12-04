@@ -571,6 +571,12 @@ def svg(cat, b, sinopsis: bool = True) -> str:
         yy = y1 + 26 * (fila + 1) + 7
         partes.append(f'<g transform="translate({columna * 186},0)">' + r.replace("{y}", str(yy)).replace("{y4}", str(yy + 4)) + "</g>")
     alto = y1 + 26 * 2 + 28                         # hasta la última fila de referencias
+    # Fuente de olas y hielos (SHN), al pie
+    for i, renglon in enumerate(mc.get("nota_fuente", [])):
+        partes.append(f'<text x="16" y="{alto + 4 + 15 * i}" font-size="11" font-style="italic" '
+                      f'fill="#5A6670">{renglon}</text>')
+    if mc.get("nota_fuente"):
+        alto += 15 * len(mc["nota_fuente"]) + 6
     if alto != H:                                   # la leyenda de la sinopsis ocupó más de una fila
         partes[0] = partes[0].replace(f'viewBox="0 0 {ANCHO} {H}"', f'viewBox="0 0 {ANCHO} {alto}"')
     partes.append("</svg>")

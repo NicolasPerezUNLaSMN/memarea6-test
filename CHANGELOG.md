@@ -18,6 +18,10 @@ etiqueta en git (`v0.9.0`).
   depresión de la que salen (también el frío dictado aparte desde el punto
   triple). Con dos puntos, arco marcado. Los ejes de cuña, rectos y sin símbolos.
 - Estaciones NAVTEX en bordó, cursiva y más chicas que los nombres de las áreas.
+- Mapa: nota al pie con la fuente de olas y hielos (Servicio de Hidrografía
+  Naval) y la indicación de consultarlo para más información y precisión.
+- Barra lateral: fecha y commit de la última actualización del programa y los
+  últimos cambios.
 - Mapa de avisos en SVG (`mapa_avisos.svg`) en el paquete de envío a la web
   (nombre provisorio, a confirmar con web; el envío sigue sin implementar).
 
@@ -27,9 +31,19 @@ etiqueta en git (`v0.9.0`).
   revisar (delimitadores de las páginas web, base histórica) y cómo pasar a GitLab.
 
 ### Cambiado
+- Encabezado de los boletines: «INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS
+  SUMINISTRADA POR EL SHN,» / «WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN»
+  (antes solo hielos), también en el NAVTEX y en las páginas web.
 - Aviso por depresión con temporal alrededor de la misma (o sin dirección) sin
   área afectada: pasa de error a advertencia, y el mapa marca solo el centro de
   la depresión.
+
+### Corregido
+- «SUDESTE» a secas (por ejemplo «EN SUDOESTE Y SUDESTE») se tomaba como la
+  Costa Sudeste del Uruguay y el Área Sudeste no se pintaba en el mapa. Ahora
+  es el Área Sudeste; la costa uruguaya sigue con «costa sudeste (del
+  Uruguay)». Un punto cardinal de otra área («el sudeste del área sudoeste»,
+  «sector sudeste») ya no se toma como zona.
 
 ### Seguridad
 - Dependencias actualizadas por vulnerabilidades publicadas (`pip-audit`):

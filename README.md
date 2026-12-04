@@ -278,6 +278,14 @@ Hoy la app corre en (no hay servidor en el SMN):
 
   Usa `./data/` (montada en `/data`) y el `catalogo.yaml` del repositorio. El
   `.env` es opcional. Arranca solo con Docker (`restart: unless-stopped`).
+
+  La app muestra la «Última actualización». En Docker no hay git: sin más,
+  muestra la fecha en que se construyó la imagen. Para que muestre el commit,
+  construir así (PowerShell):
+
+  ```powershell
+  $env:APP_COMMIT = git log -1 --date=format:'%d/%m/%Y %H:%M' --format='%cd (%h)'; docker compose up -d --build
+  ```
   Después de cambiar el código o `requirements.txt` hay que reconstruir
   (`--build`); el catálogo no. Los logs rotan solos (3 archivos de 10 MB);
   las imágenes viejas se borran con `docker image prune`.
@@ -577,8 +585,10 @@ python scripts/probar_borradores.py --fecha 2026-07-24 --corrida 12 tests/borrad
 
 Versionado semántico en `app/version.py`. Mientras sea 0.x la app está en
 prueba; la 1.0.0 es la primera puesta en operación. La versión se ve en la
-barra lateral y queda guardada en cada boletín y en el registro
-(`version_app`). Para publicar: subir el número, pasar lo de «Sin publicar»
+barra lateral, junto con la «Última actualización» (fecha y commit, de git
+o de `APP_COMMIT`; en Docker sin git, la fecha de la imagen) y los «Últimos
+cambios» (el primer bloque del `CHANGELOG.md`), y queda guardada en cada
+boletín y en el registro (`version_app`). Para publicar: subir el número, pasar lo de «Sin publicar»
 del `CHANGELOG.md` a la versión nueva, commit y `git tag v0.10.0`.
 
 ## Diferencias con los boletines anteriores

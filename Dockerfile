@@ -11,6 +11,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ .
 COPY .streamlit/ .streamlit/
+COPY CHANGELOG.md .
+
+# Última actualización que muestra la app: el commit si se pasa al construir
+# (ver README, «Docker»); si no, la fecha en que se construyó la imagen.
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT
+RUN date -u +"%d/%m/%Y %H:%M UTC" > .construida
 
 RUN useradd --create-home --uid 1000 boletin \
     && mkdir -p /data \

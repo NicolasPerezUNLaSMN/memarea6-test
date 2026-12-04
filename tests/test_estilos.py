@@ -94,7 +94,7 @@ def test_navtex_formato():
     lineas = nav.rstrip("\n").split("\n")
     # Formato del modelo con avisos del 02/12 (ver test_modelo_020000.py)
     assert lineas[:9] == ["WWST03 SABM 081200", "WEATHER BULLETIN FOR NAVTEX STATIONS - METAREA 6 -",
-                          "NOVEMBER 08, 12:00UTC ", "NATIONAL WEATHER SERVICE", "SEA ICE AND ICEBERGS ISSUED BY SHN",
+                          "NOVEMBER 08, 12:00UTC ", "NATIONAL WEATHER SERVICE", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN",
                           "PRESSURE HPA", "BEAUFORT SCALE WINDS.", "", "GALE WARNING: "]
     assert lineas[9].startswith("WARNING 466 UPDATED: STRONG BARIC GRADIENT PROVOKES")
     assert "\n\n\n\nGENERAL SINOPSIS:\nSTRONG BARIC GRADIENT BETWEEN 50S-60S 40W-68W MOV E\nHIGH 1029HPA" in nav
