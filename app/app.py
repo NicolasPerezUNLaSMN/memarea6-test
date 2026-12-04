@@ -226,8 +226,8 @@ st.markdown(
     "</div></div>",
     unsafe_allow_html=True,
 )
-tab_bol, tab_fino, tab_arch, tab_est, tab_pal = st.tabs(
-    ["Boletín", "Ajuste fino", "Archivo", "Estadísticas", "Palabras habilitadas"])
+tab_bol, tab_fino, tab_arch, tab_est, tab_pal, tab_tut = st.tabs(
+    ["Boletín", "Ajuste fino", "Archivo", "Estadísticas", "Palabras habilitadas", "Tutorial"])
 
 # ======================================================================
 # BOLETÍN: texto claro → resultado
@@ -960,3 +960,14 @@ with tab_pal:
                 st.caption(s["nota"])
             st.dataframe([{"Se puede escribir": f["escribe"], "En el boletín": f["significa"]} for f in s["filas"]],
                          hide_index=True, width="stretch")
+
+with tab_tut:
+    # Video grabado recorriendo la app (scripts/grabar_tutorial.py), con los subtítulos adentro
+    VIDEO_TUTORIAL = ESTATICO / "tutorial" / "tutorial_memareavi.mp4"
+    st.caption("Recorrido por la app con un borrador inventado: cómo se carga el borrador, qué son los avisos "
+               "en amarillo (dudas) y en rojo (errores), los resultados, el mapa, «Ajuste fino» y "
+               "«Palabras habilitadas». Tiene subtítulos.")
+    if VIDEO_TUTORIAL.exists():
+        st.video(str(VIDEO_TUTORIAL))
+    else:
+        st.info("El video todavía no está generado (scripts/grabar_tutorial.py).")

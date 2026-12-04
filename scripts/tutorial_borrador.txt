@@ -1,0 +1,27 @@
+AVISOS:
+AVISO 501: depresion de 984 hpa en 52S 50W mov E provoca temporal fuerte del sector W con rafagas en area sudoeste y drake a partir del 05 a las 06 NAVTEX
+AVISO 502: fuerte gradiente barico provoca temporal del SW con rafagas a partir del 05 a las 12
+
+SITUACION:
+Depresion 984 hpa 52S 50W mov E se profundiza extiende frente frio 52S 50W 45S 47W 38S 50W NAVTEX
+Anticiclon 1028 hpa 38S 30W mov E
+
+PRONOSTICO COSTERO:
+Rio de la Plata interior: Leves a moderados del SE. Prob de lluvias. Vis buena a regular.
+Rio de la Plata exterior: Moderados del SE. Prob de lluvias. Vis buena a regular.
+Costa sudeste del Uruguay: Moderados del sector E. Prob de lluvias. Vis buena.
+Mar del Plata: Leves del NE rotando horario al sector N moderados. Vis buena.
+Bahia Blanca: Moderados del sector N. Vis buena.
+Peninsula Valdes: Moderados a regulares del NW con rafagas. Vis buena.
+Golfo San Jorge: Regulares del sector W con rafagas. Vis buena.
+Patagonia Sur: Fuertes del sector W con rafagas. Prob de chaparrones. Vis regular.
+Fin del mundo: Temporal del sector W con rafagas. Prob de chaparrones de nieve. Vis regular a mala.
+Islas Malvinas: Fuertes del sector W con rafagas. Lloviznas sueltas. Vis regular.
+
+AREAS OCEANICAS:
+Area norte: Leves a moderados del sector E. Vis buena.
+Area centro este: Moderados del NE. Vis buena.
+Area centro oeste: Moderados del sector N rotando antihorario al NW regulares. Vis buena.
+Area sudeste: Regulares del NW con rafagas. Prob de lluvias. Vis regular.
+Area sudoeste: Temporal fuerte del sector W con rafagas. Prob de chaparrones. Vis regular a mala.
+Drake: Temporal fuerte del sector W con rafagas. Prob de chaparrones de nieve. Vis mala.

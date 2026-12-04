@@ -17,6 +17,7 @@ pytest tests                       # tienen que pasar todos antes de cualquier c
 streamlit run app/app.py           # app local en http://localhost:8501
 python scripts/probar_borradores.py --fecha 2026-07-24 tests/borradores/navegante_24-7.docx
 docker compose up -d --build       # en contenedor (PUERTO=8502 si el 8501 está ocupado)
+python scripts/grabar_tutorial.py  # vuelve a grabar el video de la pestaña «Tutorial» (pip install playwright imageio-ffmpeg)
 ```
 
 ## Arquitectura
@@ -41,6 +42,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/palabras.py` | Palabras habilitadas (`config/palabras_habilitadas.yaml`) |
 | `app/core/envio.py` | Envío por FTP preparado: paquete y plan por destino (`config/envio.yaml`); el envío no está implementado |
 | `app/core/plantilla.py` | Template de Word para el borrador (renglones de ayuda con «»», que el intérprete ignora) |
+| `scripts/grabar_tutorial.py` | Graba el video tutorial (Playwright + Edge, subtítulos dentro del video) → `app/static/tutorial/tutorial_memareavi.mp4`; regrabarlo si cambia la interfaz |
 | `app/config/catalogo.yaml` | Todo el vocabulario, traducciones, zonas, estaciones NAVTEX, geometría del mapa |
 
 ## Reglas del proyecto

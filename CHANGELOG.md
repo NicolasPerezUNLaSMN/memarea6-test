@@ -22,6 +22,9 @@ etiqueta en git (`v0.9.0`).
   Naval) y la indicación de consultarlo para más información y precisión.
 - Barra lateral: fecha y commit de la última actualización del programa y los
   últimos cambios.
+- Pestaña «Tutorial» con un video subtitulado que recorre la app (borrador,
+  amarillos y rojos, resultados, mapa, ajuste fino, palabras habilitadas,
+  archivo y estadísticas). Se graba con `scripts/grabar_tutorial.py`.
 - Mapa de avisos en SVG (`mapa_avisos.svg`) en el paquete de envío a la web
   (nombre provisorio, a confirmar con web; el envío sigue sin implementar).
 

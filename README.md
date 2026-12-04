@@ -249,6 +249,8 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/config/envio.yaml` | Destinos FTP, archivos y accesos a Iridium/Inmarsat |
 | `app/config/palabras_habilitadas.yaml` | Lista que consultan los pronosticadores |
 | `tests/` | Reproducen boletines y borradores reales (`ejemplos/`, `borradores/`) |
+| `scripts/grabar_tutorial.py` | Graba el video tutorial recorriendo la app (borrador inventado en `scripts/tutorial_borrador.txt`) |
+| `app/static/tutorial/` | El video tutorial (.mp4, unos 4 MB) que muestra la pestaña «Tutorial» |
 
 **Regla principal**: el texto del boletín sale del catálogo, nunca escrito a
 mano en el código.
@@ -371,6 +373,30 @@ poner `confirmada: true`. Hasta entonces la app lo advierte en cada boletín.
 
 Los boletines finales se consultan en la pestaña «Archivo» (por período, con
 búsqueda en los textos y descarga en .zip).
+
+### Video tutorial
+
+La pestaña **«Tutorial»** tiene un video subtitulado (unos 5 minutos) que
+recorre la app con un borrador inventado: carga del borrador, qué es lo
+**amarillo** (dudas y advertencias: no bloquean, hay que revisarlas) y lo
+**rojo** (errores: bloquean la descarga hasta corregirlos), los tres boletines,
+el mapa, la descarga, «Ajuste fino», «Palabras habilitadas», «Archivo» y
+«Estadísticas».
+
+Se graba de nuevo cuando cambia la app (no se edita a mano):
+
+```bash
+pip install playwright imageio-ffmpeg     # solo para grabar; la app no los necesita
+python -m playwright install ffmpeg
+python scripts/grabar_tutorial.py         # usa el Edge instalado (o --navegador chrome)
+```
+
+El script levanta otra copia de la app con una carpeta de datos temporal (no
+toca `./data`), la maneja como un pronosticador, dibuja los subtítulos, el
+cursor y los resaltados dentro de la página y deja
+`app/static/tutorial/tutorial_memareavi.mp4`. Si cambian textos de botones o
+pestañas, hay que ajustar los pasos de `guion()`. `tests/test_tutorial.py`
+comprueba que el borrador del video siga dando la duda y el error que explica.
 
 ## Boletín NAVTEX (WWST03)
 
