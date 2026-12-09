@@ -63,7 +63,7 @@ def test_plan_dice_que_falta(corrida, monkeypatch):
     web = " ".join(plan["web"]["faltan"])
     assert "pronostico_navegante_mapa.html" in web and "ENVIO_WEB_CLAVE" in web and "inactivo" in web
     assert "navegae.htm" not in web and "navegai.htm" not in web          # las páginas de texto ya se arman
-    assert "mapa_avisos.svg" not in web                                   # el mapa SVG también
+    assert "mapa_avisos.svg" not in web and "mapa_avisos_polar.svg" not in web   # los mapas SVG también
     # WIS solo lleva textos: con contraseña y activo, queda listo
     monkeypatch.setenv("ENVIO_WIS_CLAVE", "prueba")
     conf = {**CONF, "destinos": {**CONF["destinos"], "wis": {**CONF["destinos"]["wis"], "activo": True}}}
@@ -90,3 +90,6 @@ def test_mapa_svg_para_la_web(corrida):
     p = {a["nombre"]: a for a in envio.paquete(CONF, "web", nombre)}
     assert p["mapa_avisos.svg"]["datos"] == mapa.svg(CAT, almacen.cargar(nombre)).encode("utf-8")
     assert p["mapa_avisos.svg"]["datos"].startswith(b"<svg")
+    # y en sector polar (pedido del 09/12/2026: los dos disponibles)
+    assert p["mapa_avisos_polar.svg"]["datos"] == mapa.svg(CAT, almacen.cargar(nombre), tipo="polar").encode("utf-8")
+    assert "ANTÁRTIDA" in p["mapa_avisos_polar.svg"]["datos"].decode("utf-8")

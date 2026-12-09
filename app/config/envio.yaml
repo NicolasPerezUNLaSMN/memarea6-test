@@ -15,7 +15,7 @@
 # Archivos que se pueden enviar: nombre en el destino → de dónde sale.
 # «origen» = un texto del archivo de boletines (es, en, navtex) o una
 # página web armada desde ese texto (html_es, html_en), el mapa de avisos
-# armado desde los datos archivados (mapa_svg) o una salida que
+# armado desde los datos archivados (mapa_svg; mapa_svg_polar en sector polar) o una salida que
 # todavía no existe (html_mapa*, PENDIENTE).
 archivos:
   BOLETINNAV.txt:     {origen: es,      descripcion: "WWST01, castellano"}
@@ -26,6 +26,7 @@ archivos:
   navegai.htm:        {origen: html_en, descripcion: "Página web en inglés (WWST02 en HTML, render.html)"}
   # Nuevo (no lo tenía el sistema anterior). REVISAR con web: nombre del archivo y dónde lo muestran.
   mapa_avisos.svg:    {origen: mapa_svg, descripcion: "Mapa de avisos (temporal, olas, hielos) en SVG, el mismo de la pestaña «Mapa»"}
+  mapa_avisos_polar.svg: {origen: mapa_svg_polar, descripcion: "El mismo mapa en sector polar, con la Antártida"}
   pronostico_navegante_mapa.html:  {origen: html_mapa,  descripcion: "Mapa de avisos para la web (PENDIENTE)"}
   pronostico_navegante_mapa2.html: {origen: html_mapa2, descripcion: "Segundo mapa para la web (PENDIENTE: ¿qué muestra?)"}
 
@@ -46,7 +47,8 @@ destinos:
     usuario: "interdpd"
     clave_env: "ENVIO_WEB_CLAVE"
     pasivo: true            # REVISAR: el mail no lo dice
-    archivos: [navegae.htm, navegai.htm, mapa_avisos.svg, pronostico_navegante_mapa.html, pronostico_navegante_mapa2.html]
+    archivos: [navegae.htm, navegai.htm, mapa_avisos.svg, mapa_avisos_polar.svg, pronostico_navegante_mapa.html,
+               pronostico_navegante_mapa2.html]
     referencia: "transmitir_htm.php"
 
   wis:

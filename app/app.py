@@ -385,17 +385,20 @@ with tab_bol:
                 from core import mapa
                 con_sinopsis = st.checkbox("Mostrar la situación sinóptica (centros, frentes y movimiento)",
                                            value=True, key="mapa_sinopsis")
-                vista = st.radio("Vista", ["Rectangular", "Sector polar (en prueba)"], horizontal=True,
-                                 key="mapa_vista", help="El sector polar suma la Antártida; es un prototipo "
-                                 "para comparar. El .svg que se descarga es el de la vista elegida.")
-                dibujo = mapa.svg(CAT, B, sinopsis=con_sinopsis,
-                                  tipo="polar" if vista.startswith("Sector") else "rectangular")
+                vista = st.radio("Vista", ["Rectangular", "Sector polar"], horizontal=True, key="mapa_vista",
+                                 help="Las dos vistas se pueden descargar; el sector polar suma la Antártida.")
+                dibujos = {t: mapa.svg(CAT, B, sinopsis=con_sinopsis, tipo=t) for t in ("rectangular", "polar")}
+                dibujo = dibujos["polar" if vista == "Sector polar" else "rectangular"]
                 if B.get("hielos", "").strip() and not mapa.hay_hielos(mapa.hielos_geo(CAT, B["hielos"])):
                     st.warning("Hay información de hielos, pero no se encontraron posiciones para dibujarla "
                                "(límite «1.», témpanos «2.» y «3.», áreas «4.»). Revisá el texto de hielos.")
                 st.markdown(dibujo, unsafe_allow_html=True)
-                st.download_button("⬇ Mapa (.svg)", dibujo.encode("utf-8"), file_name=f"mapa_avisos_{nombres['es'][13:19]}.svg",
-                                   mime="image/svg+xml")
+                cm = st.columns(2)
+                for col_m, (t, rotulo, sufijo) in zip(cm, (("rectangular", "⬇ Mapa rectangular (.svg)", ""),
+                                                           ("polar", "⬇ Mapa sector polar (.svg)", "_polar"))):
+                    col_m.download_button(rotulo, dibujos[t].encode("utf-8"), width="stretch", key=f"bajar_mapa_{t}",
+                                          file_name=f"mapa_avisos{sufijo}_{nombres['es'][13:19]}.svg",
+                                          mime="image/svg+xml")
             st.caption("Se puede retocar el texto antes de descargar; un cambio en un idioma no pasa al otro. "
                        "Al descargar, el archivo guarda la versión retocada.")
             sep = CAT["encabezado"]["separador_combinado"]

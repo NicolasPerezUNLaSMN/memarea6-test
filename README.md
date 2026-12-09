@@ -99,7 +99,7 @@ tablas del principio de `app/core/reglas.py` y se consultan en la pestaña
 | `WWST03_SABM_DDHHMM.txt` | Boletín NAVTEX (inglés, sin cortes de renglón) | Ídem | ~1 KB |
 | `WWST_SABM_DDHHMM_ES_EN.txt` | WWST01 + WWST02 juntos | Descarga «Ambos» | 11–13 KB |
 | `navegae.htm` / `navegai.htm` | WWST01 / WWST02 en HTML, formato del sistema anterior | Web pública (enlaces «Boletín en español/inglés» de smn.gob.ar/zonas_costeras) | 4–7 KB c/u |
-| `mapa_avisos.svg` | Mapa de zonas en aviso (temporal, olas, hielos) | Descarga desde «Mapa»; previsto para la web (nuevo) | 20–25 KB |
+| `mapa_avisos.svg` / `mapa_avisos_polar.svg` | Mapa de zonas en aviso (temporal, olas, hielos), rectangular y en sector polar con la Antártida | Descarga desde «Mapa» (los dos); previstos para la web (nuevos) | 20–25 KB / 70–80 KB |
 | `DATA_DIR/…` | Archivo, numeración y estadísticas | Ver «Datos y persistencia» | ~50 MB por año |
 
 Las descargas se habilitan solo si no hay errores. Si se retoca el texto en
@@ -460,9 +460,10 @@ oceánicas son exactas; las costeras usan sus límites norte-sur y un borde este
 aproximado del mapa de referencia del SMN (`catalogo.yaml` → `mapa`). La costa
 es de Natural Earth (dominio público).
 
-Hay una segunda vista, en prueba: **sector polar** (estereográfica polar con el
-meridiano 44°W hacia arriba, hasta 75°S, con la Antártida). Se elige en la pestaña
-«Mapa»; la vista por defecto se cambia en `catalogo.yaml` → `mapa.proyeccion`. Su costa
+Hay una segunda vista: **sector polar** (estereográfica polar con el meridiano 44°W
+hacia arriba, hasta 75°S, con la Antártida). En la pestaña «Mapa» se ve una u otra y
+se descargan las dos; las dos van en el paquete de la web. La que se muestra primero
+sale de `catalogo.yaml` → `mapa.proyeccion`. Su costa
 (`static/costa_polar.json`) se arma con `scripts/costa_natural_earth.py` a partir de
 `ne_50m_land.geojson` de Natural Earth.
 
@@ -573,7 +574,7 @@ Destinos del sistema anterior en `app/config/envio.yaml`:
 
 | Destino | Archivos |
 | --- | --- |
-| Web pública (www3) | `navegae.htm`, `navegai.htm`, `mapa_avisos.svg` (nuevo), dos mapas HTML (pendientes) |
+| Web pública (www3) | `navegae.htm`, `navegai.htm`, `mapa_avisos.svg` y `mapa_avisos_polar.svg` (nuevos), dos mapas HTML (pendientes) |
 | WMO/WIS (wis1) | `BULLETINNAVTEX.txt`, `BULLETINNAV.txt`, `BOLETINNAV.txt` |
 | INTRAMET | textos y páginas (a confirmar) |
 
