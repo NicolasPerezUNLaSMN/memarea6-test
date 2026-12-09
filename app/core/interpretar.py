@@ -57,8 +57,16 @@ def _resaltado(parrafo) -> bool:
     return False
 
 
+class ArchivoIlegible(ValueError):
+    """El archivo no se puede leer (por ejemplo, un .doc viejo de Word 97-2003)."""
+
+
 def leer_archivo(datos: bytes, nombre: str) -> str:
-    if nombre.lower().endswith(".docx"):
+    # Muchos «.doc» son en realidad .docx renombrados (empiezan con «PK», como todo .docx):
+    # se reconocen por el contenido, no por la extensión.
+    if datos[:4] == bytes.fromhex("d0cf11e0"):
+        raise ArchivoIlegible("Es un .doc viejo (Word 97-2003): abrilo en Word y guardalo como .docx.")
+    if nombre.lower().endswith((".docx", ".doc")) or datos[:2] == b"PK":
         import docx  # python-docx
 
         doc = docx.Document(io.BytesIO(datos))

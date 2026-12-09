@@ -27,6 +27,27 @@ etiqueta en git (`v0.9.0`).
   archivo y estadísticas). Se graba con `scripts/grabar_tutorial.py`.
 - Mapa de avisos en SVG (`mapa_avisos.svg`) en el paquete de envío a la web
   (nombre provisorio, a confirmar con web; el envío sigue sin implementar).
+- Intérprete: formas de los borradores de la noche y de Castro (oct–dic 2026):
+  tormentas «algunas fuertes», «aisladas, algunas fuertes», «(aisladas)
+  ocasionalmente fuertes» y lo mismo con «intensas» (en inglés SOME HVY / OCNL
+  HVY, a revisar); «chaparrones de lluvia y nieve»; «depre», «depr», «dep.»;
+  coordenadas «35 Sur», «31 Sur 43 oeste», «35s 40s 20w 30w» y
+  «50S- 60S Y 30W- 50W»; sección «ALERTAS»; «cambio - AVISO 461» (actualiza);
+  «aviso número 505»; «vientos de temporal fuerza 8/9/10»; «cambia hor»; «vis reg
+  a ocas mala»; «PASAJE DRAKE»; título de área con el paréntesis sin cerrar;
+  «07/12z» sin «el»; «el ocho a las 9», «el 8 las 6»; «moderados noreste» sin
+  «del»; «… cambiando el 8 a las 21:00 sw»; movimiento al final («al noreste»);
+  «asociado a frente cálido»; frentes que llegan a 20S; erratas (mejroando,
+  emjroando, pob, vprob, ptob, dfe, dle, vsi, uy fuertes, kluego, cabia…).
+  También en «Palabras habilitadas».
+- Se pueden arrastrar archivos «.doc»: los que en realidad son .docx (casi todos)
+  se leen; un .doc viejo de Word 97-2003 pide guardarlo como .docx.
+- Advertencia cuando una hora cae fuera del período de validez aunque el día sea
+  válido (corrida de 00: de 00 a 00 UTC; de 12: de 12 a 12), p. ej. «26/1200»
+  en la corrida del 25 a las 00.
+- Mapa: aviso si hay información de hielos pero no se encontraron posiciones
+  para dibujarla; las posiciones de hielos aceptan también «54°17'S 020°00'W» y
+  «54 17 S 020 00 W».
 
 ### Documentación
 - README reorganizado para desarrollo: diagramas de qué hace y qué falta,

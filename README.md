@@ -78,7 +78,7 @@ flowchart LR
 
 | Qué | Formato | De dónde | Obligatorio |
 | --- | --- | --- | --- |
-| Borrador del pronóstico | Word (.docx, lo **resaltado** va al NAVTEX), PDF, .txt o escrito en pantalla | El pronosticador, con su redacción de siempre. Hay un template de Word en la app | Sí |
+| Borrador del pronóstico | Word (.docx, o .doc que sea .docx renombrado; lo **resaltado** va al NAVTEX), PDF, .txt o escrito en pantalla | El pronosticador, con su redacción de siempre. Hay un template de Word en la app | Sí |
 | Informe de hielos | .txt del Servicio de Hidrografía Naval (`NAVAREAVI_AAAAMMDD_SMN.txt`, castellano + inglés) o pegado | SHN | No |
 | Archivo de olas | `BOL_METAREA_VI_ING…txt` o pegado; se usan solo las líneas `WARNING:` | SHN / modelo de olas | No |
 | Fecha y corrida | 00 o 12 UTC, en la barra lateral | El pronosticador | Sí |

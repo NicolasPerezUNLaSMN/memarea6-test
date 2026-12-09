@@ -27,9 +27,19 @@ def _hora(txt, b, donde, err, adv):
         err.append(f"{donde}: la hora «{txt}» no es válida.")
         return
     t = render.tiempos(b)
-    dias_validos = {t["inicio"].day, t["fin"].day}
+    inicio = t["inicio"]
+    fin = dt.datetime(t["fin"].year, t["fin"].month, t["fin"].day, inicio.hour)
+    dias_validos = {inicio.day, fin.day}
     if d not in dias_validos:
         adv.append(f"{donde}: el día {d:02d} de «{txt}» está fuera del período de validez.")
+        return
+    # Corrida de 00: de las 00 UTC del día a las 00 UTC del siguiente (12: de 12 a 12).
+    # «26/1200» en la corrida del 25 a las 00 cae fuera aunque el día exista en el período.
+    base = inicio if d == inicio.day else fin
+    momento = base.replace(hour=h, minute=mi)
+    if not inicio <= momento <= fin:
+        adv.append(f"{donde}: «{txt}» está fuera del período de validez "
+                   f"({inicio:%d/%H%M} a {fin:%d/%H%M} UTC).")
 
 
 def _fuerza(txt, donde, err, obligatoria=True):

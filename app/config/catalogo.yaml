@@ -145,6 +145,9 @@ fenomenos:
     GRANIZO:     {es: "GRANIZO", en: "HAIL"}
     SH_NIEVE:    {es: "SH DE NIEVE", en: "SNOW SH"}           # REVISAR
     SH_GRANIZO:  {es: "SH DE GRANIZO", en: "HAIL SH"}         # REVISAR
+    SH_AGUANIEVE: {es: "SH DE LLUVIA Y NIEVE MEZCLADA", en: "RAIN AND SNOW MIXTURE SH"}   # REVISAR
+    SH_AGUANIEVE: {es: "SH DE LLUVIA Y NIEVE MEZCLADA", en: "RAIN AND SNOW MIXTURE SH"}   # REVISAR
+    SH_AGUANIEVE: {es: "SH DE LLUVIA Y NIEVE MEZCLADA", en: "RAIN AND SNOW MIXTURE SH"}   # REVISAR
     NIEBLAS:     {es: "NIEBLAS", en: "FOG"}
     NEBLINAS:    {es: "NEBLINAS", en: "MIST"}
     BANCOS_NIEBLA: {es: "BANCOS DE NIEBLA", en: "FOG PATCHES"}  # REVISAR
@@ -166,6 +169,16 @@ fenomenos:
     DISPERSAS:     {es: "DISPERSAS", en: "SCT"}
     OCASIONALES:   {es: "OCASIONALES", en: "OCNL"}
     DEBILES:       {es: "DEBILES", en: "LIGHT"}
+    # «{f}» = el fenómeno: el calificativo va partido alrededor de él
+    INTENSAS:      {es: "INTENSAS", en: "HVY"}                                      # REVISAR
+    ALGUNAS_FUERTES:  {es: "{f}, ALGUNAS FUERTES", en: "{f}, SOME HVY"}             # REVISAR
+    ALGUNAS_INTENSAS: {es: "{f}, ALGUNAS INTENSAS", en: "{f}, SOME HVY"}            # REVISAR
+    OCNL_FUERTES:     {es: "{f} OCASIONALMENTE FUERTES", en: "OCNL HVY {f}"}        # REVISAR
+    OCNL_INTENSAS:    {es: "{f} OCASIONALMENTE INTENSAS", en: "OCNL HVY {f}"}       # REVISAR
+    AISLADAS_ALGUNAS_FUERTES:  {es: "{f} AISLADAS, ALGUNAS FUERTES", en: "ISOL {f}, SOME HVY"}            # REVISAR
+    AISLADAS_ALGUNAS_INTENSAS: {es: "{f} AISLADAS, ALGUNAS INTENSAS", en: "ISOL {f}, SOME HVY"}           # REVISAR
+    AISLADAS_OCNL_FUERTES:     {es: "{f} AISLADAS, OCASIONALMENTE FUERTES", en: "ISOL {f}, OCNL HVY"}     # REVISAR
+    AISLADAS_OCNL_INTENSAS:    {es: "{f} AISLADAS, OCASIONALMENTE INTENSAS", en: "ISOL {f}, OCNL HVY"}    # REVISAR
   # "despues: true" = en el texto va DESPUÉS de la evolución
   # (MEJORANDO DURANTE LA TARDE); si no, antes (A PARTIR DE LA MAÑANA MEJORANDO).
   momento:

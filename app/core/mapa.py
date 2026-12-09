@@ -56,12 +56,17 @@ def _coords_aviso(texto):
 
 
 # «54 17S 020 00W» (formato actual) o «5534S 02000W» (informes de 2026-09)
-_COORD = r"(\d{1,2}) ?(\d{2})S ?(\d{1,3}) ?(\d{2})W"
+# también «54°17'S 020°00'W» y «54 17 S 020 00 W» (texto pegado de un correo)
+_COORD = r"(\d{1,2})[ º°]?(\d{2})['’]? ?S ?(\d{1,3})[ º°]?(\d{2})['’]? ?W"
 
 
 def _lonlat(m):
     la, lam, lo, lom = (int(x) for x in m)
     return -(lo + lom / 60), -(la + lam / 60)
+
+
+def hay_hielos(hg) -> bool:
+    return bool(hg["limite"] or hg["areas"] or hg["tempanos"])
 
 
 def hielos_geo(cat, texto):
@@ -325,7 +330,7 @@ def svg(cat, b, sinopsis: bool = True) -> str:
     mc = cat["mapa"]
     col = mc["colores"]
     hg = hielos_geo(cat, b.get("hielos", ""))
-    hay_hielo = bool(hg["limite"] or hg["areas"] or hg["tempanos"])
+    hay_hielo = hay_hielos(hg)
     vista = dict(mc["vista"])
     if hay_hielo:
         vista["sur"] = mc.get("vista_sur_con_hielos", vista["sur"])

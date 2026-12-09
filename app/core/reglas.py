@@ -27,11 +27,18 @@ ABREVIATURAS = {
     "ext": "extiende", "antih": "antihorario", "anithorario": "antihorario", "incr": "aumentando",
     "decr": "disminuyendo", "des": "desmejorando", "desmej": "desmejorando",
     "dep": "depresion", "lev": "leves", "fte": "fuertes", "ftes": "fuertes",
+    # borradores de la noche (oct/nov 2026) y de Castro (dic 2026)
+    "depre": "depresion", "depr": "depresion", "hor": "horario", "hro": "horario", "ocas": "ocasionalmente",
+    "grad": "gradiente", "anticic": "anticiclon",
 }
 # Se aplican ANTES de expandir abreviaturas (dependen del contexto)
 PRE_ERRATAS = [
     (r"\bmej\.?\s+temp\w*", "mejoramientos temporarios"),
     (r"\b(mejoramientos?|mejoras?)\s+temp\b\.?", r"\1 temporarios"),      # «MEJORAMIENTOS TEMP»
+    (r"\bde ir\.?\s+var", "de dir var"),                                  # «de ir var»
+    (r"\bde ir\.?\s+var", "de dir var"),                                  # «de ir var»
+    (r"\bde ir\.?\s+var", "de dir var"),                                  # «de ir var»
+    (r"\bde ir\.?\s+var", "de dir var"),                                  # «de ir var»
     (r"\bdir\.?\s+variables?\b", "direcciones variables"),
     (r"\bsin pos\.?\b", "sin posicion"), (r"\bpos\.?\s+final\b", "posicion final"),
     (r"\bsin mov\.?\b", "sin movimiento"), (r"\bfe\b", "frente estacionario"),
@@ -76,6 +83,23 @@ ERRATAS = [
     (r"\bprobabilidad(?:es)? baja de\b", "baja probabilidad de"),
     (r"\b(\d{3,4})\s*hp a\b", r"\1hpa"),          # PDF: «987HP A»
     (r"\bhroario\b", "horario"), (r"\bantihoraio\b", "antihorario"), (r"\bdisminuyenod\b", "disminuyendo"),
+    # borradores de la noche (25/10, 31/10 y 07/11/2026) y de Castro (08/12/2026)
+    (r"\b(?:emjroando|mejroando|menjorando|mejornado|mejoarndo)\b", "mejorando"),
+    (r"\b(?:pob|vprob|ptob|prion|porb|prb)\b", "probabilidad"),
+    (r"\bdfe\b", "de"), (r"\bdle\b", "del"), (r"\bvsi\b", "vis"), (r"\buy fuertes\b", "muy fuertes"),
+    (r"\bfuiertes?\b", "fuertes"), (r"\bkluego\b", "luego"), (r"\bcabia\b", "cambia"), (r"\bcambias\b", "cambia"),
+    (r"\bmoviendise\b", "moviendose"), (r"\bposciion\b", "posicion"), (r"\brpafagas\b", "rafagas"),
+    (r"\bgradiente basico\b", "gradiente barico"), (r"\bha (?=(?:moderad|regular|fuerte|leve|muy))", "a "),
+    # «vientos de temporal fuerza 8» = temporal; fuerza 9 y 10 = temporal fuerte y muy fuerte
+    (r"\b(?:vientos? (?:de )?)?temporal(?:es)? (?:de )?fuerza 8\b", "temporal"),
+    (r"\b(?:vientos? (?:de )?)?temporal(?:es)? (?:de )?fuerza 9\b", "temporal fuerte"),
+    (r"\b(?:vientos? (?:de )?)?temporal(?:es)? (?:de )?fuerza 10\b", "temporal muy fuerte"),
+    (r"\bvientos? muy fuertes?\b", "muy fuertes"), (r"\bvientos? fuertes?\b", "fuertes"),
+    (r"(?<=\d)(?=(?:cambi|aument|dismin|rot|luego))", " "),               # «el 8 a las 21cambiando»
+    (r"\baviso (?:numero|nro|n|no)\b\s*", "aviso "),
+    (r"\b(el|del|hasta el) (\d{1,2}) las (?=\d)", r"\1 \2 a las "),        # «el 8 las 6»                     # «Aviso número 505»
+    # coordenadas habladas: «35 Sur», «31 Sur 43 oeste» → 35s, 31s 43w (no «45 oeste de 30»)
+    (r"\b(\d{2})º?\s+sur\b", r"\1s"), (r"\b(\d{2,3})º?\s+oeste\b(?!\s+de\b)", r"\1w"),
 ]
 
 FUERZAS = [  # (expresión, término de la escala) — las más largas primero
@@ -91,6 +115,7 @@ PUNTO_RX = (r"(norte|sur|este|oeste|noreste|nordeste|noroeste|sudeste|sureste|su
             r"|ne|nw|no|se|sw|so|n|s|e|o|w)")
 
 FENOMENOS = [  # (expresión, clave del catálogo)
+    (r"chaparr[oó]n(?:es)? de lluvias? y nieve(?: mezclad[ao]s?)?", "SH_AGUANIEVE"),
     (r"lluvias? y nieve(?: mezclad[ao]s?)?", "AGUANIEVE"),
     (r"chaparr[oó]n(?:es)? de nieve", "SH_NIEVE"),
     (r"chaparr[oó]n(?:es)? de granizo", "SH_GRANIZO"),
@@ -106,9 +131,18 @@ PROBABILIDADES = [
     (r"baja probabilidad(?:es)? de", "BAJA"),
     (r"probabilidad(?:es)?(?: de)?|probables?", "PROB"),
 ]
-CALIFICATIVOS = [(r"aislad[ao]s?\s+(?:[ey]\s+)?intermitentes?|intermitentes?\s+(?:[ey]\s+)?aislad[ao]s?",
+# «tormentas aisladas, algunas fuertes», «… ocasionalmente intensas»: se conserva lo que escribió
+_FUERTE, _INTENSA = r"fuertes?", r"intens[ao]s?"
+_AISL = r"aislad[ao]s?\s*,?\s*(?:y\s+)?"
+CALIFICATIVOS = [(_AISL + r"algun[ao]s\s+" + _FUERTE, "AISLADAS_ALGUNAS_FUERTES"),
+                 (_AISL + r"algun[ao]s\s+" + _INTENSA, "AISLADAS_ALGUNAS_INTENSAS"),
+                 (_AISL + r"ocasionalmente\s+" + _FUERTE, "AISLADAS_OCNL_FUERTES"),
+                 (_AISL + r"ocasionalmente\s+" + _INTENSA, "AISLADAS_OCNL_INTENSAS"),
+                 (r"algun[ao]s\s+" + _FUERTE, "ALGUNAS_FUERTES"), (r"algun[ao]s\s+" + _INTENSA, "ALGUNAS_INTENSAS"),
+                 (r"ocasionalmente\s+" + _FUERTE, "OCNL_FUERTES"), (r"ocasionalmente\s+" + _INTENSA, "OCNL_INTENSAS"),
+                 (r"aislad[ao]s?\s+(?:[ey]\s+)?intermitentes?|intermitentes?\s+(?:[ey]\s+)?aislad[ao]s?",
                   "AISLADAS_INTERMITENTES"), (r"aislad[ao]s?", "AISLADAS"), (r"intermitentes?", "INTERMITENTES"),
-                 (r"(?:algunas )?fuertes?", "FUERTES"), (r"dispers[ao]s?", "DISPERSAS"), (r"ocasionales", "OCASIONALES"),
+                 (_FUERTE, "FUERTES"), (_INTENSA, "INTENSAS"), (r"dispers[ao]s?", "DISPERSAS"), (r"ocasionales", "OCASIONALES"),
                  (r"debil(?:es)?", "DEBILES")]
 MOMENTOS = [
     (r"a partir (?:de )?(?:la )?madrugada", "DESDE_MADRUGADA"), (r"a partir (?:de )?(?:la )?mañana", "DESDE_MANANA"),
@@ -130,7 +164,7 @@ RELLENO = r"\b(de|y|e|o|con|el|la|las|los|del|a|al|en|sin|proba|algunas|costeras
 VIS = {"muy mala": "MUY_MALA", "muy malas": "MUY_MALA", "mala": "MALA", "malas": "MALA", "regular": "REGULAR",
        "regulares": "REGULAR", "buena": "BUENA", "buenas": "BUENA"}
 VIS_VAL = r"(muy malas?|malas?|regulares|regular|buenas?)"
-VIS_CON = r"(a|o|oca|ocasionalmente|ocnl)"
+VIS_CON = r"(a\s+ocasionalmente|a|o|oca|ocasionalmente|ocnl)"
 VIS_FRASE = re.compile(rf"^(?:vis\s+)?{VIS_VAL}(?:\s+{VIS_CON}\s+{VIS_VAL})*\s*$")
 
 RAFAGAS_RX = r"\b(?:ra[a-z]{0,3}f[a-z]{0,5}|raf)\b"
@@ -159,6 +193,7 @@ rotan rota aumenta aumentan disminuye disminuyen incrementando virando direccion
 nevada neblina chaparron llovizna aislada aislados intermitente debilitandose intensificandose profundizandose
 moviendose desplaza desplazandose cesa ceses fuera mejoras mejora sector sectores norte este oeste sur noreste
 noroeste sudeste sudoeste nordeste suroeste sureste mañana horas partir hasta luego tarde noche manteniendo
+intensas intensa intensos ocasionalmente algunas algunos alertas pasaje rincon
 """.split())
 
 TIPOS_SIN = [(r"anticiclon|\banti\b|\balta\b", "ANTICICLON"), (r"depresion|\bdepre\b|\bbaja\b", "DEPRESION"),
@@ -184,7 +219,7 @@ def normalizar(texto: str) -> str:
     for rx, bien in PRE_ERRATAS:
         t = re.sub(rx, bien, t)
     t = _letras(t)
-    sigue = r"(?=\s*\.\s*(?:de|del|a|al|con|y|en|var|variables|ne|nw|se|sw|so|n|s|e|w|o|norte|sur|este|oeste|\d)\b)"
+    sigue = r"(?=\s*\.\s*(?:(?:de|del|a|al|con|y|en|var|variables|ne|nw|se|sw|so|n|s|e|w|o|norte|sur|este|oeste)\b|\d))"
     for abrev, completa in ABREVIATURAS.items():
         # «prob. de lluvias» → sin punto; «lluvias aisl. regular» → el punto cierra la oración
         t = re.sub(rf"\b{abrev}\b{sigue}\s*\.", completa, t)
@@ -192,7 +227,44 @@ def normalizar(texto: str) -> str:
     for rx, bien in ERRATAS:
         t = re.sub(rx, bien, t)
     t = corregir_erratas(t)
+    t = _dias_en_letras(t)
     return re.sub(r"[ \t]+", " ", t)
+
+
+DIAS_EN_LETRAS = {n: i for i, n in enumerate(
+    "uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete "
+    "dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete "
+    "veintiocho veintinueve treinta".split(), start=1)}
+
+
+def _dias_en_letras(t: str) -> str:
+    """«el ocho a las 9» → «el 8 a las 9»."""
+    return re.sub(rf"\b(el|del|hasta el)\s+({'|'.join(DIAS_EN_LETRAS)})(?=\s+a\s+las?\s+\d)",
+                  lambda m: f"{m.group(1)} {DIAS_EN_LETRAS[m.group(2)]}", t)
+
+
+DIAS_EN_LETRAS = {n: i for i, n in enumerate(
+    "uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete "
+    "dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete "
+    "veintiocho veintinueve treinta".split(), start=1)}
+
+
+def _dias_en_letras(t: str) -> str:
+    """«el ocho a las 9» → «el 8 a las 9»."""
+    return re.sub(rf"\b(el|del|hasta el)\s+({'|'.join(DIAS_EN_LETRAS)})(?=\s+a\s+las?\s+\d)",
+                  lambda m: f"{m.group(1)} {DIAS_EN_LETRAS[m.group(2)]}", t)
+
+
+DIAS_EN_LETRAS = {n: i for i, n in enumerate(
+    "uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete "
+    "dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete "
+    "veintiocho veintinueve treinta".split(), start=1)}
+
+
+def _dias_en_letras(t: str) -> str:
+    """«el ocho a las 9» → «el 8 a las 9»."""
+    return re.sub(rf"\b(el|del|hasta el)\s+({'|'.join(DIAS_EN_LETRAS)})(?=\s+a\s+las?\s+\d)",
+                  lambda m: f"{m.group(1)} {DIAS_EN_LETRAS[m.group(2)]}", t)
 
 
 def corregir_erratas(t: str) -> str:
@@ -220,6 +292,7 @@ HORA_PATRONES = [
                r"(?::(?P<m>\d{2}))?(?:\s*(?:hs|horas|utc|z)\b)?"),
     re.compile(r"\b(?P<pre>el|del|desde el|hasta el|hasta|a partir(?: del?)?)\s+(?P<d>\d{1,2})\s+(?P<h>\d{1,2})\s*z\b"),
     re.compile(r"(?P<pre>)\b(?P<d>\d{1,2})\s+(?P<h>\d{2})\s*z\b"),
+    re.compile(r"(?P<pre>)\b(?P<d>\d{1,2})\s*/\s*(?P<h>\d{2})(?P<m>\d{2})?\s*z\b"),
     # «el 2800z», «a partir del 271500z» (día y hora pegados, con Z)
     re.compile(r"(?:\b(?P<pre>el|del|desde el|hasta el|hasta|a partir del?)\s+)?\b(?P<d>\d{2})(?P<h>\d{2})(?P<m>\d{2})?\s*z\b"),
 ]
@@ -260,7 +333,7 @@ def posiciones(texto: str) -> list[tuple[int, str]]:
     for m in POS_RX.finditer(t):
         g = m.groupdict()
         lat, lon = next((g[f"a{i}"], g[f"b{i}"]) for i in range(1, 6) if g[f"a{i}"])
-        if 25 <= int(lat) <= 78 and 5 <= int(lon) <= 99:
+        if 20 <= int(lat) <= 78 and 5 <= int(lon) <= 99:
             out.append((m.start(), f"{int(lat)}S {int(lon)}W"))
     return out
 
@@ -281,7 +354,7 @@ def oraciones(texto: str) -> list[str]:
 
 # ====================================================================== secciones
 SECCIONES = [
-    (re.compile(r"^(\d\s*)?(parte\s*)?(avisos?( de temporal)?|temporal(es)?|1 parte)$"), "avisos"),   # «TEMPORAL» solo
+    (re.compile(r"^(\d\s*)?(parte\s*)?(avisos?( de temporal)?|temporal(es)?|1 parte|alertas?)$"), "avisos"),   # «TEMPORAL» solo
     (re.compile(r"^(\d\s*(parte)?\s*\.?\s*)?(situacion|sinopsis)( general)?( sinoptica)?( a las.*)?$"), "sinopsis"),
     (re.compile(r"^(\d\s*parte\s*)?(pronosticos?( costeros?)?( de las costas)?|zonas costeras|costas)$"), "costeras"),
     (re.compile(r"^(\d\s*parte\s*)?pronostico de las .*$"), "costeras"),
@@ -325,7 +398,7 @@ def _alias(cat):
     extra = {"uruguay": ["costa se de uruguay", "se de uruguay", "sudeste de uruguay", "sudeste del uruguay"],
              "valdes": ["valdes", "peninsula de valdes"],
              "findm": ["costa del fin del mundo"], "malvinas": ["costa malvinas", "costa de malvinas"],
-             "drake": ["area drake"], "sanjorge": ["golfo de san jorge"]}
+             "drake": ["area drake", "pasaje drake"], "sanjorge": ["golfo de san jorge"]}
     for z in todas_las_zonas(cat):
         oficial = re.sub(r"\(.*?\)", "", z["es"]).lower().strip()
         nombres = set(z.get("alias", [])) | {oficial, re.sub(r"^(costa de|costa|area)\s+", "", oficial)}
@@ -355,7 +428,7 @@ def _alias(cat):
 
 def zona_al_inicio(linea, alias):
     for nombre, zid in alias:
-        m = re.match(rf"^{re.escape(nombre)}\b(?:\s*\([^)]*\))?\s*([:.;,]+|$)?\s*", linea)
+        m = re.match(rf"^{re.escape(nombre)}\b(?:\s*\([^)]*\)|\s*\([\dswoy\s,º-]*$)?\s*([:.;,]+|$)?\s*", linea)
         if not m:
             continue
         resto = linea[m.end():]
@@ -460,7 +533,10 @@ def _direccion(texto):
                rf"\b(?:del|al)\s+{PUNTO_RX}\b",
                rf"\ba\s+(ne|nw|se|sw|so|norte|sur|este|oeste|noreste|noroeste|sudeste|sudoeste)\b",
                rf"\b(?:horario|antihorario|anti)\s+(?:a\s+|al\s+)?{PUNTO_RX}\b",
-               rf"\b{FUERZA_RX}\s+(ne|nw|se|sw|so)\b"):
+               rf"^\W*{CAMBIO_RX}\s+(?:(?:en sentido\s+)?(?:anti)?horario\s+)?{PUNTO_RX}\s*$",
+               # «moderados noreste», «fuerte regulares sudoeste» (sin «del»)
+               rf"\b{FUERZA_RX}\s+(ne|nw|se|sw|so|norte|sur|este|oeste|noreste|nordeste|noroeste|sudeste|sureste"
+               r"|sudoeste|suroeste)\b"):
         m = re.search(rx, texto)
         if m:
             p = PUNTOS[m.group(1)]
@@ -575,7 +651,7 @@ def visibilidad(texto):
     for m in re.finditer(rf"{VIS_VAL}|\b{VIS_CON}\b", re.sub(r"^vis\s+", "", t)):
         v, c = m.group(1), m.group(2)
         if c:
-            rel = "hasta" if c in ("a", "o") else "ocnl"
+            rel = "hasta" if c in ("a", "o") else "ocnl"      # «a ocasionalmente» = ocasionalmente
             if rel == "ocnl" and not out["hasta"]:
                 out["ocnl_antes"] = True
         elif not out["v1"]:
@@ -758,12 +834,17 @@ def pronostico_zona(cuerpo, dudas, donde):
 ACTUALIZA_RX = re.compile(r"\b(?:se\s+)?a\w{0,2}uali[zs]\w*|\bsi(?:g|gu)e\s+vigente\b|\bcontin[uú]a(?:\s+vigente)?\b|"
                           r"\bse\s+mantiene(?:\s+vigente)?\b|\bpersiste\b|\b(?:se\s+)?ratific\w*|\b(?:se\s+)?renueva\b|"
                           r"\bvigente\b|\bupdate\w*")
-INICIO_AVISO = re.compile(r"^(?:navtex\s+)?(?:se actualiza|a\w{0,2}ualiz\w*|sigue vigente|nuevo\b|aviso\b|\d{3,4}\b)")
+INICIO_AVISO = re.compile(r"^(?:navtex\s+)?(?:se actualiza|a\w{0,2}ualiz\w*|sigue vigente|nuevo\b|aviso\b|cambio\b|"
+                          r"\d{3,4}\b)")
+# «cambio - AVISO 461: …» (borradores de la noche): el aviso sigue, con cambios
+CAMBIO_AVISO = re.compile(r"^\s*(?:navtex\s+)?(?:cambio|modifica\w*)\b")
 SIN_AVISOS = re.compile(r"^(no hay avisos?|sin avisos?|nil|no hay|ninguno)\b")
 
 
 def _area_coords(texto):
-    m = re.search(r"(\d{2})\s*s?\s*-\s*(\d{2})\s*s\s*,?\s*(\d{2,3})\s*w?\s*-\s*(\d{2,3})\s*w", texto)
+    m = (re.search(r"(\d{2})\s*s?\s*-\s*(\d{2})\s*s\s*,?\s*(?:y\s+)?(\d{2,3})\s*w?\s*-\s*(\d{2,3})\s*w", texto)
+         or re.search(r"(\d{2})\s*s\s+(?:a\s+|y\s+)?(\d{2})\s*s\s*,?\s*(?:y\s+)?(\d{2,3})\s*w\s+(?:a\s+|y\s+)?(\d{2,3})\s*w\b",
+                      texto))
     if m:
         return "{}S-{}S {}W-{}W".format(*m.groups()), False
     nums = []
@@ -801,7 +882,7 @@ def avisos(lineas, alias_todos, dudas):
         else:
             cuerpo = re.sub(r"^.*?\b(?:nuevo aviso|aviso nuevo|nuevo)\s*:?", "", t)
         donde = f"Aviso {a['numero'] or '(sin número)'}"
-        if ACTUALIZA_RX.search(t):
+        if ACTUALIZA_RX.search(t) or CAMBIO_AVISO.match(t):
             a["estado"] = "actualiza"
         cuerpo = re.sub(r"^\s*[:.]?\s*", "", ACTUALIZA_RX.sub(" ", cuerpo)).strip()
         cuerpo = re.sub(r"^[:.,\s]+", "", cuerpo)
@@ -850,7 +931,7 @@ def avisos(lineas, alias_todos, dudas):
         if re.search(r"a partir del?\s+\d+\s*/\s*\d{5,}", efecto):
             dudas.append({"donde": donde, "texto": texto, "motivo": "La hora de inicio no es válida. Revisar."})
         md = re.search(rf"(?:temporal(?: fuerte)?|fuerza\s+\d+|vientos?)\s+(.*?)(?:\b(?:con\s+)?{RAFAGAS_RX}|\ben\b|\bentre\b|$)", efecto)
-        a["dir"] = _direccion(md.group(1) if md else efecto)
+        a["dir"] = _direccion(md.group(1) if md else efecto) or _direccion(re.split(r"\b(?:en|entre)\b", efecto)[0])
         if not a["dir"] and re.search(r"\bal\s*rededor\b", efecto):       # «alrededor de la misma» / «al rededor»
             a["dir"] = "ALREDEDOR"
         m_donde = re.search(r"\b(?:en|entre)\b\s+(.*)$", re.sub(rf"(?:con\s+)?{RAFAGAS_RX}", " ", efecto))
@@ -879,7 +960,7 @@ NUEVO_SISTEMA = re.compile(r"\b(?:anticiclon|depresion|depre|ciclogenesis|fuerte
                            r"onda frontal|"
                            r"frente (?:fri[oa]|calido|caliente|ocluido|estacionario)|cfnt|wfnt|ofnt)\b")
 # Si el sistema viene después de estas palabras, es parte del anterior («extiende un frente frío»)
-ATADO_AL_ANTERIOR = re.compile(r"\b(?:extiende|extendiendo|asocia\w*|con|un|una|y|de|del|el|al|en|su|sus|navtex)\s*$")
+ATADO_AL_ANTERIOR = re.compile(r"\b(?:extiende|extendiendo|asocia\w*|con|un|una|y|de|del|el|al|a|en|su|sus|navtex)\s*$")
 
 
 # Sistema ubicado en una zona: lo que sigue a «en»/«sobre», hasta el movimiento o la evolución
@@ -907,6 +988,9 @@ def _mov(texto):
         return "MOV " + PUNTOS[m.group(1)]
     if re.search(r"sin movimientos?|estacionari|\bstnr\b", texto):
         return "STNR"
+    m = re.search(rf"\bal\s+{PUNTO_RX}\s*[.,]?\s*$", texto)       # «… 43S 61W al noreste»
+    if m and len(m.group(1)) > 2:
+        return "MOV " + PUNTOS[m.group(1)]
     return ""
 
 
@@ -933,7 +1017,7 @@ def sinopsis(lineas, dudas, alias_todos=()):
     bloques = []
     for l in lineas:
         cabeza = re.sub(r"^navtex\s+", "", l)[:28]
-        sigue = bool(bloques) and re.search(r"(?:\b(?:extiende|asocia\w*|con|en|y|de|un|el|al)|,)$", bloques[-1])
+        sigue = bool(bloques) and re.search(r"(?:\b(?:extiende|asocia\w*|con|en|y|de|un|el|al|a)|,)$", bloques[-1])
         if not bloques or (not sigue and (any(re.match(rf"(?:{rx})", cabeza) for rx, _ in TIPOS_SIN)
                                           or bloques[-1].endswith("."))):
             bloques.append(l)
@@ -944,7 +1028,7 @@ def sinopsis(lineas, dudas, alias_todos=()):
         texto, notas = sin_parentesis(blq)
         navtex = "navtex" in blq
         texto = re.sub(r"\bnavtex\b", " ", texto).strip()
-        partes = re.split(r"\b(?:extiende|asocia(?:do)?(?:\s+con)?)\b\s*(?:un\s+)?", texto)
+        partes = re.split(r"\b(?:extiende|asocia(?:do)?(?:\s+(?:con|a))?)\b\s*(?:un\s+)?", texto)
         principal = partes[0]
         tipo = next((k for rx, k in TIPOS_SIN if re.search(rx, principal[:30])), None)
         if not tipo:

@@ -104,7 +104,10 @@ def _item(cat, it, lang):
     mom_d = fc["momento"].get(it.get("momento", ""), {})
     mom = mom_d.get(lang, "")
     evo = fc["evolucion"].get(it.get("evol", ""), {}).get(lang, "")
-    nucleo = unir(prob, fen, cal) if lang == "es" else unir(prob, cal, fen)
+    if "{f}" in cal:            # «TORMENTAS AISLADAS, ALGUNAS FUERTES» / «ISOL STORMS, SOME HVY»
+        nucleo = unir(prob, cal.replace("{f}", fen))
+    else:
+        nucleo = unir(prob, fen, cal) if lang == "es" else unir(prob, cal, fen)
     cola = unir(evo, mom) if mom_d.get("despues") else unir(mom, evo)
     mom_evo = fc["momento"].get(it.get("momento_evol", ""), {}).get(lang, "")
     hora_evo = ""

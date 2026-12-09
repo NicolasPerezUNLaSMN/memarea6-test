@@ -132,7 +132,7 @@ def multi(label, opciones, obj, campo, key, fmt=None, **kw):
 
 
 def fmt_dic(dic, vacio="—"):
-    return lambda k: dic[k]["es"] if k and dic[k]["es"] else vacio
+    return lambda k: dic[k]["es"].replace("{f}", "…").strip(" ,") if k and dic[k]["es"] else vacio
 
 
 def vista_previa(fn):
@@ -243,12 +243,17 @@ with tab_bol:
                               width="stretch", help="Borrador con las secciones y las zonas ya escritas, en el orden "
                               "que mejor entiende la app. Se completa a la derecha de cada zona y se arrastra acá.")
         archivo = st.file_uploader("Arrastrá el Word, PDF o .txt, o escribí directamente abajo",
-                                   type=["docx", "pdf", "txt"], key="archivo")
+                                   type=["docx", "doc", "pdf", "txt"], key="archivo")
         if archivo is not None and archivo.file_id != ss.archivo_id:
-            ss.archivo_id = archivo.file_id
-            ss.texto = interpretar.leer_archivo(archivo.getvalue(), archivo.name)
-            ss.tver += 1
-            st.rerun()
+            try:
+                texto_archivo = interpretar.leer_archivo(archivo.getvalue(), archivo.name)
+            except interpretar.ArchivoIlegible as e:
+                st.error(f"{archivo.name}: {e}")
+            else:
+                ss.archivo_id = archivo.file_id
+                ss.texto = texto_archivo
+                ss.tver += 1
+                st.rerun()
         ss.texto = st.text_area("Texto claro", value=ss.texto, height=560, key=f"texto_{ss.tver}",
                                 label_visibility="collapsed")
         st.markdown("**Información de hielos**")
@@ -381,6 +386,9 @@ with tab_bol:
                 con_sinopsis = st.checkbox("Mostrar la situación sinóptica (centros, frentes y movimiento)",
                                            value=True, key="mapa_sinopsis")
                 dibujo = mapa.svg(CAT, B, sinopsis=con_sinopsis)
+                if B.get("hielos", "").strip() and not mapa.hay_hielos(mapa.hielos_geo(CAT, B["hielos"])):
+                    st.warning("Hay información de hielos, pero no se encontraron posiciones para dibujarla "
+                               "(límite «1.», témpanos «2.» y «3.», áreas «4.»). Revisá el texto de hielos.")
                 st.markdown(dibujo, unsafe_allow_html=True)
                 st.download_button("⬇ Mapa (.svg)", dibujo.encode("utf-8"), file_name=f"mapa_avisos_{nombres['es'][13:19]}.svg",
                                    mime="image/svg+xml")

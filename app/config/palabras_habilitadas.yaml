@@ -20,9 +20,9 @@ secciones:
       - {escribe: "regulares · reg · R", significa: "REGULARES → fuerza 5", clave: REGULARES}
       - {escribe: "fuertes · fuerte · fte · ftes · F", significa: "FUERTES → fuerza 6", clave: FUERTES}
       - {escribe: "muy fuertes · muy fuerte · MF", significa: "MUY FUERTES → fuerza 7", clave: MUY_FUERTES}
-      - {escribe: "temporal · temp · T", significa: "TEMPORAL → fuerza 8", clave: TEMPORAL}
-      - {escribe: "temporal fuerte · TF", significa: "TEMPORAL FUERTE → fuerza 9", clave: TEMPORAL_FUERTE}
-      - {escribe: "temporal muy fuerte · TMF", significa: "TEMPORAL MUY FUERTE → fuerza 10", clave: TEMPORAL_MUY_FUERTE}
+      - {escribe: "temporal · temp · T · vientos de temporal fuerza 8", significa: "TEMPORAL → fuerza 8", clave: TEMPORAL}
+      - {escribe: "temporal fuerte · TF · temporal fuerza 9", significa: "TEMPORAL FUERTE → fuerza 9", clave: TEMPORAL_FUERTE}
+      - {escribe: "temporal muy fuerte · TMF · temporal fuerza 10", significa: "TEMPORAL MUY FUERTE → fuerza 10", clave: TEMPORAL_MUY_FUERTE}
       - {escribe: "M A R · R A F · MF A F · moderados a regulares", significa: "Dos fuerzas: 4/5, 5/6, 7/6…"}
 
   - titulo: Dirección del viento
@@ -36,6 +36,7 @@ secciones:
       - {escribe: "NW · NO · noroeste", significa: "NW"}
       - {escribe: "SE · sudeste · sureste", significa: "SE"}
       - {escribe: "SW · SO · sudoeste · suroeste", significa: "SW"}
+      - {escribe: "moderados noreste · fuerte regulares sudoeste (sin «del»)", significa: "NE · SW"}
       - {escribe: "direcciones variables · dir variables · dd variables · de dir variables", significa: "VRB"}
 
   - titulo: Ráfagas
@@ -48,10 +49,11 @@ secciones:
       - {escribe: "aumentando · aumenta · incrementando · incr", significa: "INCR"}
       - {escribe: "disminuyendo · disminuye · decr", significa: "DECR"}
       - {escribe: "cambiando / rotando antihorario · AH · antih · anti", significa: "BACK"}
-      - {escribe: "cambiando / rotando horario · H", significa: "VEER"}
+      - {escribe: "cambiando / rotando horario · H · hor", significa: "VEER"}
       - {escribe: "cambiando a … (sin sentido)", significa: "VEER, y queda como duda para revisar"}
       - {escribe: "temporariamente · temporalmente", significa: "TEMPO"}
-      - {escribe: "el 27/15Z · el 2800Z · el 27 a las 15 · a partir 01/15", significa: "EL 27/1500 · EL 28/0000 · EL 01/1500"}
+      - {escribe: "el 27/15Z · el 2800Z · el 27 a las 15 · a partir 01/15 · 27/15z (sin «el»)", significa: "EL 27/1500 · EL 28/0000 · EL 01/1500"}
+      - {escribe: "el ocho a las 9 · el 8 las 6 · el 8 a las 21:00", significa: "EL 08/0900 · EL 08/0600 · EL 08/2100"}
 
   - titulo: Visibilidad
     filas:
@@ -60,7 +62,7 @@ secciones:
       - {escribe: "mala · M", significa: "MALA"}
       - {escribe: "muy mala · MM", significa: "MUY MALA"}
       - {escribe: "VIS R A M · regular a mala", significa: "REGULAR A MALA"}
-      - {escribe: "VIS B OC R · ocasionalmente · ocasional · ocnl · oca", significa: "BUENA OCNL REGULAR"}
+      - {escribe: "VIS B OC R · ocasionalmente · ocasional · ocnl · oca · ocas · reg a ocas mala", significa: "BUENA OCNL REGULAR"}
 
   - titulo: Fenómenos
     filas:
@@ -71,6 +73,7 @@ secciones:
       - {escribe: "lluvia y nieve mezclada", significa: "LLUVIA Y NIEVE MEZCLADA"}
       - {escribe: "nevadas", significa: "NEVADAS"}
       - {escribe: "chaparrones de nieve / de granizo", significa: "SH DE NIEVE / SH DE GRANIZO"}
+      - {escribe: "chaparrones de lluvia y nieve (mezclada)", significa: "SH DE LLUVIA Y NIEVE MEZCLADA"}
       - {escribe: "nieblas · neblinas · bancos de niebla", significa: "NIEBLAS · NEBLINAS · BANCOS DE NIEBLA"}
       - {escribe: "granizo · precipitaciones · inestable", significa: "GRANIZO · PRECIPITACIONES · INESTABLE"}
       - {escribe: "sin fenómenos", significa: "(nada)"}
@@ -83,7 +86,10 @@ secciones:
       - {escribe: "aisladas · aisl", significa: "AISLADAS"}
       - {escribe: "intermitentes", significa: "INTERMITENTES"}
       - {escribe: "aisladas intermitentes", significa: "AISLADAS INTERMITENTES"}
-      - {escribe: "fuertes · dispersas · ocasionales · débiles", significa: "FUERTES · DISPERSAS · OCASIONALES · DEBILES"}
+      - {escribe: "fuertes · intensas · dispersas · ocasionales · débiles", significa: "FUERTES · INTENSAS · DISPERSAS · OCASIONALES · DEBILES"}
+      - {escribe: "tormentas, algunas fuertes · algunas intensas", significa: "TORMENTAS, ALGUNAS FUERTES / INTENSAS"}
+      - {escribe: "tormentas aisladas, algunas fuertes · aisladas algunas intensas", significa: "TORMENTAS AISLADAS, ALGUNAS FUERTES / INTENSAS"}
+      - {escribe: "tormentas (aisladas) ocasionalmente fuertes · ocas intensas", significa: "TORMENTAS (AISLADAS,) OCASIONALMENTE FUERTES / INTENSAS"}
 
   - titulo: Evolución y momento del día
     filas:
@@ -104,7 +110,7 @@ secciones:
       después de «extiende» o «asociado» queda unido al sistema anterior.
     filas:
       - {escribe: "anticiclón · anti · alta", significa: "ANTICICLON"}
-      - {escribe: "depresión · dep · depre · baja", significa: "DEPRESION"}
+      - {escribe: "depresión · dep · dep. · depre · depre. · depr · baja", significa: "DEPRESION"}
       - {escribe: "frente frío · FF · CFNT", significa: "CFNT"}
       - {escribe: "frente cálido · FC · WFNT", significa: "WFNT"}
       - {escribe: "frente ocluido · FO · OFNT", significa: "OFNT"}
@@ -118,7 +124,9 @@ secciones:
       - {escribe: "INTSF · WKN · DPN · FLN · NC (abreviado)", significa: "INTSF · WKN · DPN · FLN · NC"}
       - {escribe: "fuerte gradiente bárico + zonas, con o sin «en» (FGB costa península de Valdés golfo de San Jorge mov NE)", significa: "FUERTE GRADIENTE BARICO COSTA PENINSULA DE VALDES GOLFO DE SAN JORGE MOV NE"}
       - {escribe: "sin pos final · SPF · con pos final · CPF", significa: "Con o sin posición esperada (EXP)"}
-      - {escribe: "32-45 · 53/38 · 32S 45W · 5338", significa: "32S 45W (latitud S, longitud W)"}
+      - {escribe: "32-45 · 53/38 · 32S 45W · 5338 · 32 Sur 45 oeste", significa: "32S 45W (latitud S, longitud W)"}
+      - {escribe: "… 43 Sur 61 oeste al noreste (movimiento al final, sin «mov»)", significa: "MOV NE"}
+      - {escribe: "… extiende frente frío … asociado a frente cálido …", significa: "ASOCIADO CON WFNT LINEA …"}
       - {escribe: "en / sobre + zona (frente frío en área pasaje de Drake, depresión sobre Malvinas)", significa: "CFNT EN AREA PASAJE DE DRAKE (…) · DEPRESION … EN COSTA DE ISLAS MALVINAS"}
 
   - titulo: NAVTEX
@@ -135,16 +143,16 @@ secciones:
 
   - titulo: Avisos de temporal
     filas:
-      - {escribe: "Título de la sección: AVISOS · AVISOS DE TEMPORAL · TEMPORAL · TEMPORALES · 1 PARTE", significa: "Empieza la sección de avisos"}
-      - {escribe: "489: … · aviso 489 …", significa: "Aviso con número"}
+      - {escribe: "Título de la sección: AVISOS · AVISOS DE TEMPORAL · TEMPORAL · TEMPORALES · ALERTAS · 1 PARTE", significa: "Empieza la sección de avisos"}
+      - {escribe: "489: … · aviso 489 … · aviso número 489", significa: "Aviso con número"}
       - {escribe: "depresión de 987 hPa en 36S48W …", significa: "DEPRESION 987HPA 36S 48W … (causa del aviso)"}
       - {escribe: "nuevo: … · aviso nuevo", significa: "Aviso nuevo: toma el número siguiente"}
       - {escribe: "temporal fuerte alrededor de la misma · al rededor · sin dirección", significa: "VIENTO FUERZA 9 ALREDEDOR DE LA MISMA CON RAFAGAS … (sin decir nada: sin dirección)"}
-      - {escribe: "actualiza · se actualiza · sigue vigente · se mantiene · continúa · ratifica · renueva", significa: "Actualización (conserva el número)"}
+      - {escribe: "actualiza · se actualiza · sigue vigente · se mantiene · continúa · ratifica · renueva · cambio - AVISO 461", significa: "Actualización (conserva el número)"}
       - {escribe: "cese · cesa", significa: "No se escribe en el boletín (queda para la numeración)"}
       - {escribe: "fuera · afuera", significa: "FUERA DEL AREA"}
       - {escribe: "provoca · provocará", significa: "PROVOCA · PROVOCARA"}
-      - {escribe: "en 35-40S 20-30W · entre … · nombre de la zona", significa: "Área afectada"}
+      - {escribe: "en 35-40S 20-30W · 35S-45S 20W-30W · 35s 40s 20w 30w · 35 Sur 40 Sur 20 oeste 30 oeste · entre … · nombre de la zona", significa: "Área afectada"}
       - {escribe: "a partir del 2800Z · desde el 28/00 · hasta el 28/12", significa: "A PARTIR DEL / HASTA EL"}
 
   - titulo: Partes de un área
