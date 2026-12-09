@@ -460,6 +460,12 @@ oceánicas son exactas; las costeras usan sus límites norte-sur y un borde este
 aproximado del mapa de referencia del SMN (`catalogo.yaml` → `mapa`). La costa
 es de Natural Earth (dominio público).
 
+Hay una segunda vista, en prueba: **sector polar** (estereográfica polar con el
+meridiano 44°W hacia arriba, hasta 75°S, con la Antártida). Se elige en la pestaña
+«Mapa»; la vista por defecto se cambia en `catalogo.yaml` → `mapa.proyeccion`. Su costa
+(`static/costa_polar.json`) se arma con `scripts/costa_natural_earth.py` a partir de
+`ne_50m_land.geojson` de Natural Earth.
+
 Tiene las referencias del mapa de la METAREA VI del SMN: letras A–G de las
 áreas costeras (con sus latitudes en la leyenda), estaciones NAVTEX, grilla
 cada 10° y los países. Además dibuja la **situación sinóptica** (se puede

@@ -351,6 +351,9 @@ mapa:
   vista: {oeste: -70, este: -18, norte: -32.5, sur: -61.5}
   # Con informe de hielos el mapa se estira al sur para que entren el límite y los témpanos.
   vista_sur_con_hielos: -67
+  # Proyección: «rectangular» (la de siempre) o «polar» (sector con la Antártida, en prueba).
+  proyeccion: rectangular
+  vista_polar: {oeste: -72, este: -16, norte: -32, sur: -75, centro: -44}
   colores: {viento: "#E4572E", olas: "#2E86DE", tierra: "#E9E5DA", agua: "#F3F7FA", borde: "#8A8F98", texto: "#14232B",
             hielo: "#5B8DB8", tempano: "#1F4E79", navtex: "#7A1F1F"}
   zonas:
@@ -387,6 +390,7 @@ mapa:
   paises:
     - {nombre: "ARGENTINA", lon: -66.8, lat: -37.2}
     - {nombre: "URUGUAY",   lon: -55.6, lat: -33.6}
+    - {nombre: "ANTÁRTIDA", lon: -52.0, lat: -72.5}      # solo se ve en el mapa polar
   # Situación sinóptica sobre el mapa (se puede ocultar en la pestaña «Mapa»).
   # Centros: letra (B baja, A alta) y presión. Frentes y líneas: color por tipo.
   sinopsis:

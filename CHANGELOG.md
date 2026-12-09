@@ -49,6 +49,11 @@ etiqueta en git (`v0.9.0`).
   para dibujarla; las posiciones de hielos aceptan también «54°17'S 020°00'W» y
   «54 17 S 020 00 W».
 
+- Mapa: vista en sector polar («porción de pizza», en prueba) que suma la
+  Antártida, elegible en la pestaña «Mapa»; por defecto sigue la rectangular
+  (`mapa → proyeccion` en el catálogo). Costa con la Antártida de Natural Earth
+  en `static/costa_polar.json` (`scripts/costa_natural_earth.py`).
+
 ### Documentación
 - README reorganizado para desarrollo: diagramas de qué hace y qué falta,
   entrada y salida, datos y persistencia con tamaños, lo pendiente y por

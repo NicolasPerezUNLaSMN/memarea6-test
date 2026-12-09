@@ -194,3 +194,21 @@ def test_hielos_con_grados_y_minutos():
     g = mapa.hielos_geo(CAT, t)
     assert len(g["limite"]) == 3 and g["tempanos"][0][0] == "A81"
     assert mapa.hay_hielos(g) and not mapa.hay_hielos(mapa.hielos_geo(CAT, "sin posiciones"))
+
+
+# ---------------------------------------------------------------- mapa en sector polar (prototipo)
+def test_mapa_polar_prototipo():
+    b, _ = generar("castro_navega.docx")
+    rect, polar = mapa.svg(CAT, b), mapa.svg(CAT, b, tipo="polar")
+    assert rect == mapa.svg(CAT, b, tipo="rectangular")          # por defecto, el de siempre
+    assert "ANTÁRTIDA" in polar and '<clipPath id="marco"><polygon' in polar
+    assert '<clipPath id="marco"><rect' in rect
+    # meridiano central vertical; los paralelos son arcos centrados en el polo
+    p = mapa.proyeccion(CAT["mapa"]["vista_polar"], "polar")
+    (x1, y1), (x2, y2) = p.xy(-44, -40), p.xy(-44, -60)
+    assert abs(x1 - x2) < 0.2 and y2 > y1
+    _, ya = p.xy(-60, -50)
+    _, yc = p.xy(-44, -50)
+    assert ya > yc                         # el arco de 50S baja hacia los costados (círculo alrededor del polo)
+    # la costa polar incluye la Antártida (más al sur que 70S)
+    assert min(lat for pol in mapa._costa(True) for _, lat in pol) < -70

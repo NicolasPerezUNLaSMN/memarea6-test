@@ -19,12 +19,14 @@ from . import olas, render
 from .catalogo import todas_las_zonas
 
 COSTA = Path(__file__).resolve().parent.parent / "static" / "costa.json"
+# Sector polar: más al sur, con la Antártida (scripts/costa_natural_earth.py)
+COSTA_POLAR = Path(__file__).resolve().parent.parent / "static" / "costa_polar.json"
 ANCHO = 760
 
 
-@lru_cache(maxsize=1)
-def _costa():
-    return json.loads(COSTA.read_text(encoding="utf-8"))
+@lru_cache(maxsize=2)
+def _costa(polar=False):
+    return json.loads((COSTA_POLAR if polar else COSTA).read_text(encoding="utf-8"))
 
 
 class _Proy:
@@ -44,6 +46,63 @@ class _Proy:
         x1, y1 = self.xy(oeste, norte)
         x2, y2 = self.xy(este, sur)
         return x1, y1, x2 - x1, y2 - y1
+
+    # --- formas geográficas (en la polar los paralelos son arcos: se muestrean)
+    def paralelo(self, lat, lon1, lon2):
+        return [self.xy(lon1, lat), self.xy(lon2, lat)]
+
+    def cuadro(self, oeste, sur, este, norte):
+        """Polígono de una caja de latitud y longitud (una zona, un aviso por coordenadas)."""
+        return (self.paralelo(norte, oeste, este) + self.paralelo(sur, este, oeste))
+
+    def marco(self):
+        return self.cuadro(self.o, self.s, self.e, self.n)
+
+
+class _ProyPolar(_Proy):
+    """Estereográfica polar sur con el meridiano central hacia arriba: el mapa es un sector
+    («porción de pizza») entre dos meridianos, con los paralelos como arcos centrados en el polo."""
+
+    PASO = 0.5           # grados entre puntos al dibujar un arco
+
+    def __init__(self, v):
+        self.o, self.e, self.n, self.s = v["oeste"], v["este"], v["norte"], v["sur"]
+        self.lon0 = v.get("centro", (self.o + self.e) / 2)
+        borde = [self._crudo(lon, lat) for lon, lat in self._borde()]
+        xs, ys = [x for x, _ in borde], [y for _, y in borde]
+        self.k = ANCHO / (max(xs) - min(xs))
+        self.dx, self.dy = -min(xs) * self.k, -min(ys) * self.k
+        self.alto = round((max(ys) - min(ys)) * self.k)
+
+    def _crudo(self, lon, lat):
+        r = math.tan(math.radians(90 + lat) / 2)
+        t = math.radians(lon - self.lon0)
+        return r * math.sin(t), -r * math.cos(t)
+
+    def xy(self, lon, lat):
+        x, y = self._crudo(lon, lat)
+        return round(x * self.k + self.dx, 1), round(y * self.k + self.dy, 1)
+
+    def paralelo(self, lat, lon1, lon2):
+        n = max(1, math.ceil(abs(lon2 - lon1) / self.PASO))
+        return [self.xy(lon1 + (lon2 - lon1) * i / n, lat) for i in range(n + 1)]
+
+    def _borde(self):
+        """(lon, lat) del contorno del sector: arco norte de oeste a este y arco sur de vuelta."""
+        n = max(1, math.ceil((self.e - self.o) / self.PASO))
+        lons = [self.o + (self.e - self.o) * i / n for i in range(n + 1)]
+        return [(lo, self.n) for lo in lons] + [(lo, self.s) for lo in reversed(lons)]
+
+    def marco(self):
+        return [self.xy(lon, lat) for lon, lat in self._borde()]
+
+
+def proyeccion(vista, tipo="rectangular"):
+    return _ProyPolar(vista) if tipo == "polar" else _Proy(vista)
+
+
+def _puntos(pts):
+    return " ".join(f"{x},{y}" for x, y in pts)
 
 
 def _coords_aviso(texto):
@@ -325,16 +384,32 @@ def _grados(lat):
     return f"{g}°{m:02d}'S" if m else f"{g}°S"
 
 
-def svg(cat, b, sinopsis: bool = True) -> str:
-    """Mapa de avisos. Con sinopsis=True suma la situación sinóptica (centros, frentes, movimiento)."""
+def svg(cat, b, sinopsis: bool = True, tipo: str | None = None) -> str:
+    """Mapa de avisos. Con sinopsis=True suma la situación sinóptica (centros, frentes, movimiento).
+
+    tipo: «rectangular» (el de siempre) o «polar» (sector con la Antártida); por defecto, el del
+    catálogo (mapa → proyeccion).
+    """
     mc = cat["mapa"]
     col = mc["colores"]
+    tipo = tipo or mc.get("proyeccion", "rectangular")
+    polar = tipo == "polar"
     hg = hielos_geo(cat, b.get("hielos", ""))
     hay_hielo = hay_hielos(hg)
-    vista = dict(mc["vista"])
-    if hay_hielo:
-        vista["sur"] = mc.get("vista_sur_con_hielos", vista["sur"])
-    p = _Proy(vista)
+    if polar:
+        vista = dict(mc["vista_polar"])
+    else:
+        vista = dict(mc["vista"])
+        if hay_hielo:
+            vista["sur"] = mc.get("vista_sur_con_hielos", vista["sur"])
+    p = proyeccion(vista, tipo)
+
+    def caja(oeste, sur, este, norte, attrs):
+        """Una caja de lat/lon: <rect> en la rectangular, polígono con arcos en la polar."""
+        if not polar:
+            x, y, w, h = p.rect(oeste, sur, este, norte)
+            return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" {attrs}/>'
+        return f'<polygon points="{_puntos(p.cuadro(oeste, sur, este, norte))}" {attrs}/>'
     viento, oleaje, rects = zonas_en_aviso(cat, b)
     centros = centros_sin_area(b)
     ms = mc.get("sinopsis", {})
@@ -348,11 +423,13 @@ def svg(cat, b, sinopsis: bool = True) -> str:
               f'{" y situación sinóptica" if hay_sinopsis else ""}" font-family="sans-serif">',
               '<defs><pattern id="rayado-olas" width="8" height="8" patternUnits="userSpaceOnUse" '
               f'patternTransform="rotate(45)"><rect width="4" height="8" fill="{col["olas"]}" fill-opacity="0.75"/>'
-              '</pattern><clipPath id="marco"><rect x="0" y="0" '
-              f'width="{ANCHO}" height="{p.alto}"/></clipPath>'
+              '</pattern><clipPath id="marco">'
+              + (f'<polygon points="{_puntos(p.marco())}"/>' if polar else
+                 f'<rect x="0" y="0" width="{ANCHO}" height="{p.alto}"/>') + '</clipPath>'
               '<marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
               f'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{mov}"/></marker></defs>',
-              f'<rect x="0" y="0" width="{ANCHO}" height="{p.alto}" fill="{col["agua"]}"/>',
+              (f'<polygon points="{_puntos(p.marco())}" fill="{col["agua"]}"/>' if polar else
+               f'<rect x="0" y="0" width="{ANCHO}" height="{p.alto}" fill="{col["agua"]}"/>'),
               '<g clip-path="url(#marco)">']
 
     # grilla cada 10° (como el mapa de referencia del SMN); los rótulos van al final, arriba de todo
@@ -367,6 +444,12 @@ def svg(cat, b, sinopsis: bool = True) -> str:
             grilla.append(("lon", lon))
             lon += paso
         for eje, v in grilla:
+            if polar:
+                pts = p.paralelo(v, vista["oeste"], vista["este"]) if eje == "lat" else \
+                    [p.xy(v, vista["norte"]), p.xy(v, vista["sur"])]
+                partes.append(f'<polyline points="{_puntos(pts)}" fill="none" stroke="#B7C2CB" '
+                              'stroke-width="0.6" stroke-dasharray="2 3"/>')
+                continue
             (x1, y1), (x2, y2) = ((p.xy(vista["oeste"], v), p.xy(vista["este"], v)) if eje == "lat"
                                   else (p.xy(v, vista["norte"]), p.xy(v, vista["sur"])))
             partes.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#B7C2CB" stroke-width="0.6" '
@@ -380,20 +463,18 @@ def svg(cat, b, sinopsis: bool = True) -> str:
             continue
         v, o = zid in viento, zid in oleaje
         for r in zona["rect"]:
-            x, y, w, h = p.rect(*r)
             relleno = col["viento"] if v else ("url(#rayado-olas)" if o else "none")
             op = "0.45" if v else "1"
-            partes.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{relleno}" fill-opacity="{op}" '
-                          f'stroke="{col["borde"]}" stroke-width="0.8"/>')
+            partes.append(caja(*r, f'fill="{relleno}" fill-opacity="{op}" stroke="{col["borde"]}" stroke-width="0.8"'))
             if v and o:
-                partes.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#rayado-olas)"/>')
+                partes.append(caja(*r, 'fill="url(#rayado-olas)"'))
 
     for (oeste, sur, este, norte), num in rects:
-        x, y, w, h = p.rect(oeste, sur, este, norte)
-        partes.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{col["viento"]}" fill-opacity="0.25" '
-                      f'stroke="{col["viento"]}" stroke-width="2" stroke-dasharray="6 4"/>')
-        partes.append(f'<text x="{x + 6}" y="{y + h - 8}" font-size="12" font-weight="600" fill="{col["viento"]}">'
-                      f'Aviso {num}</text>')
+        partes.append(caja(oeste, sur, este, norte, f'fill="{col["viento"]}" fill-opacity="0.25" '
+                                                   f'stroke="{col["viento"]}" stroke-width="2" stroke-dasharray="6 4"'))
+        x, y = p.xy(oeste, sur)
+        partes.append(f'<text x="{round(x + 6, 1)}" y="{round(y - 8, 1)}" font-size="12" font-weight="600" '
+                      f'fill="{col["viento"]}">Aviso {num}</text>')
 
     if hay_hielo:
         hielo = col.get("hielo", "#5B8DB8")
@@ -403,14 +484,17 @@ def svg(cat, b, sinopsis: bool = True) -> str:
                           f'stroke-width="1.2" stroke-dasharray="3 3"/>')
         if len(hg["limite"]) >= 2:
             lim = [p.xy(*q) for q in hg["limite"]]
-            fondo = p.alto + 50                   # cierra el polígono por debajo del marco
-            relleno = lim + [(lim[-1][0], fondo), (lim[0][0], fondo)]
+            if polar:                             # cierra el polígono por fuera del marco, más al sur
+                relleno = lim + p.paralelo(vista["sur"] - 8, hg["limite"][-1][0], hg["limite"][0][0])
+            else:
+                fondo = p.alto + 50               # cierra el polígono por debajo del marco
+                relleno = lim + [(lim[-1][0], fondo), (lim[0][0], fondo)]
             partes.append(f'<polygon points="{" ".join(f"{x},{y}" for x, y in relleno)}" fill="{hielo}" '
                           f'fill-opacity="0.22" stroke="none"/>')
             partes.append(f'<polyline points="{" ".join(f"{x},{y}" for x, y in lim)}" fill="none" '
                           f'stroke="{hielo}" stroke-width="2"/>')
 
-    for poligono in _costa():
+    for poligono in _costa(polar):
         puntos = " ".join(f"{x},{y}" for x, y in (p.xy(lon, lat) for lon, lat in poligono))
         partes.append(f'<polygon points="{puntos}" fill="{col["tierra"]}" stroke="#A8A291" stroke-width="0.7"/>')
 
@@ -496,13 +580,17 @@ def svg(cat, b, sinopsis: bool = True) -> str:
                         f'paint-order="stroke" stroke="{col["agua"]}" stroke-width="3">Aviso {num}</text>')
     for eje, v in grilla:
         if eje == "lat":
-            _, y = p.xy(vista["este"], v)
-            partes.append(f'<text x="{ANCHO - 4}" y="{y - 3}" text-anchor="end" font-size="10" fill="#6B7780">'
-                          f'{abs(v)}°S</text>')
+            x, y = p.xy(vista["este"], v)
+            x = ANCHO if not polar else x
+            partes.append(f'<text x="{round(x - 4, 1)}" y="{round(y - 3, 1)}" text-anchor="end" font-size="10" '
+                          f'fill="#6B7780">{abs(v)}°S</text>')
         else:
-            x, _ = p.xy(v, vista["norte"])
-            partes.append(f'<text x="{x + 3}" y="11" font-size="10" fill="#6B7780">{abs(v)}°W</text>')
+            x, y = p.xy(v, vista["norte"])
+            partes.append(f'<text x="{round(x + 3, 1)}" y="{round(y + 11, 1)}" font-size="10" fill="#6B7780">'
+                          f'{abs(v)}°W</text>')
     partes.append("</g>")
+    if polar:                                       # contorno del sector
+        partes.append(f'<polygon points="{_puntos(p.marco())}" fill="none" stroke="{col["borde"]}" stroke-width="1"/>')
 
     # leyenda
     y0 = p.alto + 16

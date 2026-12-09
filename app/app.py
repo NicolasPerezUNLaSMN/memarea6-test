@@ -385,7 +385,11 @@ with tab_bol:
                 from core import mapa
                 con_sinopsis = st.checkbox("Mostrar la situación sinóptica (centros, frentes y movimiento)",
                                            value=True, key="mapa_sinopsis")
-                dibujo = mapa.svg(CAT, B, sinopsis=con_sinopsis)
+                vista = st.radio("Vista", ["Rectangular", "Sector polar (en prueba)"], horizontal=True,
+                                 key="mapa_vista", help="El sector polar suma la Antártida; es un prototipo "
+                                 "para comparar. El .svg que se descarga es el de la vista elegida.")
+                dibujo = mapa.svg(CAT, B, sinopsis=con_sinopsis,
+                                  tipo="polar" if vista.startswith("Sector") else "rectangular")
                 if B.get("hielos", "").strip() and not mapa.hay_hielos(mapa.hielos_geo(CAT, B["hielos"])):
                     st.warning("Hay información de hielos, pero no se encontraron posiciones para dibujarla "
                                "(límite «1.», témpanos «2.» y «3.», áreas «4.»). Revisá el texto de hielos.")
