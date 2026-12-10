@@ -348,6 +348,51 @@ html:
     antes_separador: "<p></p>"
 
 # ---------------------------------------------------------------------
+# PÁGINAS WEB DEL MAPA (texto sobre el mapa, al pasar el mouse por cada zona)
+# anterior: pronostico_navegante_mapa.html, como el sistema viejo: imagen fija
+#   del servidor web (sectorizado.jpg) con un «image map» de círculos; cada
+#   círculo lleva en «title» el pronóstico de sus zonas en castellano y en
+#   inglés. Coordenadas en píxeles de esa imagen (no cambiarlas sin la imagen).
+# nuevo: pronostico_navegante_mapa_nuevo.html, con el mapa de avisos de la app
+#   (zonas, avisos, sinopsis, hielos) y el mismo texto por zona.
+# ---------------------------------------------------------------------
+web_mapa:
+  anterior:
+    titulo_pagina: "Servicio Meteorológico Nacional"
+    titulo: " Pronostico para zonas costeras y areas marítimas"
+    subtitulo: "El último pronóstico ingresado es el siguiente: "
+    imagen: "pronos/imagenes/sectorizado.jpg"
+    areas:
+      - {zonas: [uruguay],          coords: "320,118,10"}
+      - {zonas: [rdp_int, rdp_ext], coords: "305,136,10"}
+      - {zonas: [mdp],              coords: "297,157,10"}
+      - {zonas: [bblanca],          coords: "268,178,12"}
+      - {zonas: [valdes],           coords: "248,211,20"}
+      - {zonas: [sanjorge],         coords: "235,251,20"}
+      - {zonas: [patsur],           coords: "215,306,20"}
+      - {zonas: [malvinas],         coords: "279,323,20"}
+      - {zonas: [findm],            coords: "230,352,10"}
+      - {zonas: [norte],            coords: "438,156,30"}
+      - {zonas: [cestre],           coords: "500,243,40"}
+      - {zonas: [coeste],           coords: "350,247,40"}
+      - {zonas: [sudeste],          coords: "502,382,50"}
+      - {zonas: [sudoeste],         coords: "341,374,50"}
+      - {zonas: [drake],            coords: "239,397,30"}
+    icono: "gifs/gacet.gif"
+    enlaces:      # REVISAR con web: son los del sistema viejo (www3.smn.gov.ar)
+      - {url: "http://www3.smn.gov.ar/?mod=pron&id=10", texto: "INFORME COMPLETO EN ESPAÑOL"}
+      - {url: "http://www3.smn.gov.ar/?mod=pron&id=11", texto: "INFORME COMPLETO EN INGLÉS"}
+      - {url: "http://weather.gmdss.org/", texto: "TODAS LAS METAREAS"}
+  nuevo:
+    titulo: "Pronóstico para zonas costeras y áreas marítimas - METAREA VI"
+    ayuda: "Pasá el mouse o tocá una zona del mapa para ver su pronóstico."
+    todas: "Pronóstico de todas las zonas"
+    enlaces:      # REVISAR con web: navegae/navegai en la misma carpeta que esta página
+      - {url: "navegae.htm", texto: "Boletín completo en español"}
+      - {url: "navegai.htm", texto: "Complete bulletin in English"}
+      - {url: "https://weather.gmdss.org/", texto: "Todas las METAREAS"}
+
+# ---------------------------------------------------------------------
 # MAPA DE AVISOS
 # Rectángulos [oeste, sur, este, norte] en grados (oeste y sur negativos).
 # Las áreas oceánicas son exactas; las costeras usan sus límites norte-sur y

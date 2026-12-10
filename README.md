@@ -100,6 +100,7 @@ tablas del principio de `app/core/reglas.py` y se consultan en la pestaña
 | `WWST_SABM_DDHHMM_ES_EN.txt` | WWST01 + WWST02 juntos | Descarga «Ambos» | 11–13 KB |
 | `navegae.htm` / `navegai.htm` | WWST01 / WWST02 en HTML, con un título por parte, avisos y zonas destacados y hielos en letra fija (sin colores); el formato del sistema anterior sigue disponible | Web pública (enlaces «Boletín en español/inglés» de smn.gob.ar/zonas_costeras) | 4–7 KB c/u |
 | `mapa_avisos.svg` / `mapa_avisos_polar.svg` | Mapa de zonas en aviso (temporal, olas, hielos), rectangular y en sector polar con la Antártida | Descarga desde «Mapa» (los dos); previstos para la web (nuevos) | 20–25 KB / 70–80 KB |
+| `pronostico_navegante_mapa.html` / `pronostico_navegante_mapa_nuevo.html` | Mapa con el pronóstico de cada zona al pasar el mouse: el del sistema viejo (sobre `sectorizado.jpg` del servidor web) y el nuevo, sobre el mapa de avisos | Descarga desde «Mapa»; paquete de la web | 9 KB / 50–70 KB |
 | `DATA_DIR/…` | Archivo, numeración y estadísticas | Ver «Datos y persistencia» | ~50 MB por año |
 
 Las descargas se habilitan solo si no hay errores. Si se retoca el texto en
@@ -205,8 +206,8 @@ Por eso:
 
 - [ ] **Envío por FTP** (web pública www3, WMO/WIS wis1, INTRAMET): paquete y
       plan por destino ya están (`core/envio.py`, `config/envio.yaml`,
-      `enviar()` tiene la especificación). Faltan los mapas HTML
-      (`pronostico_navegante_mapa*.html`), qué recibe INTRAMET, codificación,
+      `enviar()` tiene la especificación). Falta el segundo mapa HTML
+      (`pronostico_navegante_mapa2.html`: ¿qué muestra?), qué recibe INTRAMET, codificación,
       CRLF y SOH/ETX de WIS, y las contraseñas (variables `ENVIO_*_CLAVE`,
       nunca en el repositorio).
 - [ ] **Respaldo automático** y diario de `data/` fuera de la máquina, con una
@@ -578,7 +579,7 @@ Destinos del sistema anterior en `app/config/envio.yaml`:
 
 | Destino | Archivos |
 | --- | --- |
-| Web pública (www3) | `navegae.htm`, `navegai.htm`, `mapa_avisos.svg` y `mapa_avisos_polar.svg` (nuevos), dos mapas HTML (pendientes) |
+| Web pública (www3) | `navegae.htm`, `navegai.htm`, `mapa_avisos.svg` y `mapa_avisos_polar.svg` (nuevos), `pronostico_navegante_mapa.html`, `pronostico_navegante_mapa_nuevo.html` (nuevo) y `pronostico_navegante_mapa2.html` (pendiente) |
 | WMO/WIS (wis1) | `BULLETINNAVTEX.txt`, `BULLETINNAV.txt`, `BOLETINNAV.txt` |
 | INTRAMET | textos y páginas (a confirmar) |
 

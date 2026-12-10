@@ -399,6 +399,15 @@ with tab_bol:
                     col_m.download_button(rotulo, dibujos[t].encode("utf-8"), width="stretch", key=f"bajar_mapa_{t}",
                                           file_name=f"mapa_avisos{sufijo}_{nombres['es'][13:19]}.svg",
                                           mime="image/svg+xml")
+                from core import web_mapa
+                cw = st.columns(2)
+                cw[0].download_button("⬇ Mapa web, como el anterior (.html)", web_mapa.anterior(CAT, B).encode("ascii"),
+                                      file_name="pronostico_navegante_mapa.html", mime="text/html", width="stretch",
+                                      key="bajar_web_mapa", help="Necesita la imagen sectorizado.jpg del servidor web.")
+                cw[1].download_button("⬇ Mapa web nuevo (.html)", web_mapa.nuevo(CAT, B).encode("ascii"),
+                                      file_name="pronostico_navegante_mapa_nuevo.html", mime="text/html",
+                                      width="stretch", key="bajar_web_mapa_nuevo",
+                                      help="El mapa de avisos con el pronóstico de cada zona al pasar el mouse.")
             st.caption("Se puede retocar el texto antes de descargar; un cambio en un idioma no pasa al otro. "
                        "Al descargar, el archivo guarda la versión retocada.")
             sep = CAT["encabezado"]["separador_combinado"]

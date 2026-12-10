@@ -15,8 +15,9 @@
 # Archivos que se pueden enviar: nombre en el destino → de dónde sale.
 # «origen» = un texto del archivo de boletines (es, en, navtex) o una
 # página web armada desde ese texto (html_es, html_en), el mapa de avisos
-# armado desde los datos archivados (mapa_svg; mapa_svg_polar en sector polar) o una salida que
-# todavía no existe (html_mapa*, PENDIENTE).
+# armado desde los datos archivados (mapa_svg; mapa_svg_polar en sector polar), las páginas del
+# mapa con el texto de cada zona (html_mapa: como el sistema viejo; html_mapa_nuevo: sobre el mapa
+# de avisos; core/web_mapa.py) o una salida que todavía no existe (PENDIENTE).
 archivos:
   BOLETINNAV.txt:     {origen: es,      descripcion: "WWST01, castellano"}
   BULLETINNAV.txt:    {origen: en,      descripcion: "WWST02, inglés"}
@@ -27,7 +28,9 @@ archivos:
   # Nuevo (no lo tenía el sistema anterior). REVISAR con web: nombre del archivo y dónde lo muestran.
   mapa_avisos.svg:    {origen: mapa_svg, descripcion: "Mapa de avisos (temporal, olas, hielos) en SVG, el mismo de la pestaña «Mapa»"}
   mapa_avisos_polar.svg: {origen: mapa_svg_polar, descripcion: "El mismo mapa en sector polar, con la Antártida"}
-  pronostico_navegante_mapa.html:  {origen: html_mapa,  descripcion: "Mapa de avisos para la web (PENDIENTE)"}
+  pronostico_navegante_mapa.html:  {origen: html_mapa,  descripcion: "Mapa con el pronóstico de cada zona al pasar el mouse, como el sistema viejo (imagen sectorizado.jpg del servidor)"}
+  # Nuevo. REVISAR con web: nombre y dónde se muestra.
+  pronostico_navegante_mapa_nuevo.html: {origen: html_mapa_nuevo, descripcion: "La misma idea sobre el mapa de avisos de la app (zonas, avisos, sinopsis, hielos)"}
   pronostico_navegante_mapa2.html: {origen: html_mapa2, descripcion: "Segundo mapa para la web (PENDIENTE: ¿qué muestra?)"}
 
 # Valores por defecto de cada destino (un destino los puede cambiar).
@@ -48,7 +51,7 @@ destinos:
     clave_env: "ENVIO_WEB_CLAVE"
     pasivo: true            # REVISAR: el mail no lo dice
     archivos: [navegae.htm, navegai.htm, mapa_avisos.svg, mapa_avisos_polar.svg, pronostico_navegante_mapa.html,
-               pronostico_navegante_mapa2.html]
+               pronostico_navegante_mapa_nuevo.html, pronostico_navegante_mapa2.html]
     referencia: "transmitir_htm.php"
 
   wis:

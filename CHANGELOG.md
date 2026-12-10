@@ -8,6 +8,13 @@ etiqueta en git (`v0.9.0`).
 ## [Sin publicar]
 
 ### Agregado
+- Páginas web del mapa con el pronóstico de cada zona al pasar el mouse
+  (`core/web_mapa.py`, descarga en la pestaña «Mapa» y en el paquete de la web):
+  `pronostico_navegante_mapa.html`, con la estructura del sistema viejo (imagen
+  `sectorizado.jpg` del servidor con un círculo por zona y el texto en castellano
+  e inglés), y `pronostico_navegante_mapa_nuevo.html`, la misma idea sobre el mapa
+  de avisos de la app (zonas, avisos, sinopsis, hielos), que además muestra el
+  texto al tocar una zona y lista todas las zonas.
 - Mapa: situación sinóptica (depresiones y anticiclones con su presión, frentes,
   vaguadas, ejes de cuña y movimiento), con una casilla para ocultarla, y las
   referencias del mapa de la METAREA VI del SMN (letras A–G de las costas con

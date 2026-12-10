@@ -384,11 +384,13 @@ def _grados(lat):
     return f"{g}°{m:02d}'S" if m else f"{g}°S"
 
 
-def svg(cat, b, sinopsis: bool = True, tipo: str | None = None) -> str:
+def svg(cat, b, sinopsis: bool = True, tipo: str | None = None, textos: dict | None = None) -> str:
     """Mapa de avisos. Con sinopsis=True suma la situación sinóptica (centros, frentes, movimiento).
 
     tipo: «rectangular» (el de siempre) o «polar» (sector con la Antártida); por defecto, el del
     catálogo (mapa → proyeccion).
+    textos: {id de zona: texto} para la página web del mapa: cada zona lleva encima un área
+    transparente (<g class="zona" data-zona=…>) con el texto como <title>, que aparece al pasar el mouse.
     """
     mc = cat["mapa"]
     col = mc["colores"]
@@ -672,5 +674,18 @@ def svg(cat, b, sinopsis: bool = True, tipo: str | None = None) -> str:
         alto += 15 * len(mc["nota_fuente"]) + 6
     if alto != H:                                   # la leyenda de la sinopsis ocupó más de una fila
         partes[0] = partes[0].replace(f'viewBox="0 0 {ANCHO} {H}"', f'viewBox="0 0 {ANCHO} {alto}"')
+    if textos:                                      # áreas para la página web (arriba de todo)
+        partes.append('<g clip-path="url(#marco)">')
+        for zid in orden:                           # oceánicas primero: las costeras quedan encima
+            zona = mc["zonas"].get(zid)
+            if not zona or not textos.get(zid):
+                continue
+            partes.append(f'<g class="zona" data-zona="{zid}" tabindex="0"><title>{_esc(textos[zid])}</title>'
+                          + "".join(caja(*r, 'fill="#000" fill-opacity="0"') for r in zona["rect"]) + "</g>")
+        partes.append("</g>")
     partes.append("</svg>")
     return "".join(partes)
+
+
+def _esc(t: str) -> str:
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")

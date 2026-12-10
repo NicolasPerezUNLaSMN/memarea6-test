@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from . import almacen, catalogo, mapa, render
+from . import almacen, catalogo, mapa, render, web_mapa
 
 RUTA = Path(__file__).resolve().parent.parent / "config" / "envio.yaml"
 TEXTOS = {"es", "en", "navtex"}          # orígenes que ya existen en el archivo de boletines
@@ -60,6 +60,13 @@ def paquete(conf: dict, destino: str, corrida: str) -> list[dict]:
         elif origen in HTML and HTML[origen] in textos:
             pagina = render.html(catalogo.cargar(), textos[HTML[origen]][1], HTML[origen])
             datos, motivo = codificar(pagina, aj.get("codificacion"), aj.get("fin_de_linea")), ""
+        elif origen in ("html_mapa", "html_mapa_nuevo"):   # páginas del mapa con texto por zona (web_mapa)
+            try:
+                b = almacen.cargar(corrida)
+                pagina = (web_mapa.anterior if origen == "html_mapa" else web_mapa.nuevo)(catalogo.cargar(), b)
+                datos, motivo = codificar(pagina, aj.get("codificacion"), aj.get("fin_de_linea")), ""
+            except FileNotFoundError:
+                datos, motivo = None, "La corrida no tiene los datos archivados (.json)."
         elif origen in ("mapa_svg", "mapa_svg_polar"):   # los mapas de la pestaña «Mapa», desde los datos archivados
             try:
                 tipo = "polar" if origen == "mapa_svg_polar" else "rectangular"
