@@ -245,7 +245,7 @@ Por eso:
       repositorio nuevo sin esa historia), el repositorio tiene que ser
       **privado**.
 - [ ] **Dónde corre**: hoy no hay servidor del SMN previsto; corre en una
-      máquina personal (local o Docker) y en Streamlit Cloud para pruebas.
+      máquina personal del COP (local o Docker) y en Streamlit Cloud para pruebas.
 
 Hecho: CI en cada push, versión visible y guardada, escritura atómica y copia
 de seguridad manual, dependencias sin vulnerabilidades conocidas.
@@ -288,7 +288,7 @@ mano en el código.
 
 Hoy la app corre en (no hay servidor en el SMN):
 
-- **Una máquina personal**, con Python 3.11 o más:
+- **Una máquina personal del COP**, con Python 3.11 o más:
 
   ```bash
   python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\Activate.ps1
