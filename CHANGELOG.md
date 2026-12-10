@@ -7,6 +7,11 @@ etiqueta en git (`v0.9.0`).
 
 ## [Sin publicar]
 
+### Corregido
+- Intérprete: un aviso con zonas y además un área por coordenadas («en Mar del
+  Plata, Bahía Blanca y entre 35S-40S, 20W-40W») toma las dos; antes se perdían
+  las coordenadas y había que agregarlas en «Ajuste fino».
+
 ### Cambiado
 - Mapa: el lado de los símbolos de un frente que sale de una depresión se decide
   tramo por tramo (giro horario donde sale de ella, hacia afuera donde la rodea), no

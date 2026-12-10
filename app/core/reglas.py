@@ -937,10 +937,15 @@ def avisos(lineas, alias_todos, dudas):
         m_donde = re.search(r"\b(?:en|entre)\b\s+(.*)$", re.sub(rf"(?:con\s+)?{RAFAGAS_RX}", " ", efecto))
         donde_txt = m_donde.group(1) if m_donde else ""
         a["zonas"] = sorted(zonas_mencionadas(donde_txt, alias_todos), key=lambda z: ORDEN_ZONAS.get(z, 99))
+        coords, dudoso = _area_coords(donde_txt)
         if not a["zonas"]:
-            a["coords"], dudoso = _area_coords(donde_txt)
+            a["coords"] = coords
             if dudoso:
                 dudas.append({"donde": donde, "texto": texto, "motivo": f"Se interpretó el área como {a['coords']}. Revisar."})
+        elif coords and not dudoso:
+            # zonas y además un área por coordenadas («en Mar del Plata, Bahía Blanca y entre 35S-40S,
+            # 20W-40W»): van las dos. Junto con zonas solo cuentan coordenadas escritas con S y W.
+            a["coords"] = coords
         if not a["zonas"] and not a["coords"] and not (a["causa"] == "DEPRESION" and a["dir"] in ("", "ALREDEDOR")):
             dudas.append({"donde": donde, "texto": texto, "motivo": "No se encontró el área afectada."})
         # Sin dirección es válido: una depresión da temporal de todas las direcciones («alrededor de la

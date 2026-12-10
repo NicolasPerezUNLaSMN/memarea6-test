@@ -113,3 +113,22 @@ def test_durante_el_final_del_periodo():
     items = []
     reglas.fenomenos(reglas.normalizar("prob de lluvias hacia el final del periodo"), items, [], "")
     assert items[0]["momento"] == "FINAL_PERIODO"
+
+
+def test_aviso_con_zonas_y_coordenadas_juntas():
+    """«en Mar del Plata, Bahía Blanca y entre 35S-40S, 20W-40W»: van las zonas y el área por
+    coordenadas (antes se perdían las coordenadas; pedido del 10/12/2026)."""
+    from core import modelo
+    for donde in ("en Mar del Plata, Bahía Blanca y entre 35S- 40S, 20W-40W",
+                  "en Mar del Plata, Bahia Blanca, etc... y entre 35S-40S, 20W-40W"):
+        txt = f"Avisos:\nAviso de temporal: vientos muy fuertes del sector sur con ráfagas {donde}"
+        b, _ = interpretar.a_boletin(CAT, interpretar.interpretar_texto(CAT, txt), modelo.nuevo_boletin(CAT))
+        a = b["avisos"][0]
+        assert (a["zonas"], a["coords"]) == (["mdp", "bblanca"], "35S-40S 20W-40W")
+        b["avisos"][0]["numero"] = "500"
+        assert "BAHIA BLANCA Y ENTRE 35S-40S 20W-40W" in render.generar(CAT, b, "es")
+        assert "BAHIA BLANCA COASTS AND BETWEEN 35S-40S 20W-40W" in render.generar(CAT, b, "en")
+    # con zonas, una hora no se toma como coordenadas
+    txt = "Avisos:\nAviso de temporal: vientos muy fuertes del sector sur en Mar del Plata a partir del 11 a las 12"
+    b, _ = interpretar.a_boletin(CAT, interpretar.interpretar_texto(CAT, txt), modelo.nuevo_boletin(CAT))
+    assert (b["avisos"][0]["zonas"], b["avisos"][0]["coords"]) == (["mdp"], "")
