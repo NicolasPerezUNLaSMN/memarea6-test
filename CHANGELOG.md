@@ -8,6 +8,12 @@ etiqueta en git (`v0.9.0`).
 ## [Sin publicar]
 
 ### Agregado
+- Envío por FTP (sigue sin enviar): «Archivo» → «Envío por FTP» tiene, por
+  destino, el botón «Probar conexión» (entra al servidor, va a la carpeta, la
+  lista y sale, sin subir ni borrar nada; dice qué archivos del destino ya están
+  con el mismo nombre) y la descarga de un simulacro (.zip con lo que se subiría
+  a cada destino). La contraseña se toma de `ENVIO_*_CLAVE` o se escribe solo
+  para la prueba. INTRAMET sin ruta: se queda en la carpeta en la que entra.
 - Páginas web del mapa con el pronóstico de cada zona al pasar el mouse
   (`core/web_mapa.py`, descarga en la pestaña «Mapa» y en el paquete de la web):
   `pronostico_navegante_mapa.html`, con la estructura del sistema viejo (imagen

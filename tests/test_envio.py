@@ -94,3 +94,92 @@ def test_mapa_svg_para_la_web(corrida):
     # y en sector polar (pedido del 09/12/2026: los dos disponibles)
     assert p["mapa_avisos_polar.svg"]["datos"] == mapa.svg(CAT, almacen.cargar(nombre), tipo="polar").encode("utf-8")
     assert "ANTÁRTIDA" in p["mapa_avisos_polar.svg"]["datos"].decode("utf-8")
+
+
+def test_nombres_de_archivo_por_destino():
+    """Los nombres los leen otros sistemas (confirmados el 10/12/2026): no se cambian sin acordarlo."""
+    d = CONF["destinos"]
+    assert (d["web"]["host"], d["web"]["ruta"], d["web"]["usuario"]) == \
+        ("www3.smn.gob.ar", "/var/www/htdocs/pronosticos/", "interdpd")
+    assert {"navegae.htm", "navegai.htm", "pronostico_navegante_mapa.html",
+            "pronostico_navegante_mapa_nuevo.html", "pronostico_navegante_mapa2.html"} <= set(d["web"]["archivos"])
+    assert (d["wis"]["host"], d["wis"]["ruta"], d["wis"]["usuario"]) == ("wis1.smn.gob.ar", "/", "crtba")
+    assert d["wis"]["archivos"] == ["BULLETINNAVTEX.txt", "BULLETINNAV.txt", "BOLETINNAV.txt"]
+    assert (d["intramet"]["host"], d["intramet"]["usuario"], d["intramet"]["pasivo"]) == \
+        ("intramet.smn.gob.ar", "navegante", True)
+
+
+def test_simulacro_zip(corrida):
+    import io
+    import zipfile
+    nombre, textos = corrida
+    z = zipfile.ZipFile(io.BytesIO(envio.simulacro(CONF, nombre)))
+    assert z.read("wis/BOLETINNAV.txt") == textos["es"].encode("utf-8")
+    assert "web/navegae.htm" in z.namelist() and "web/pronostico_navegante_mapa2.html" not in z.namelist()
+    leeme = z.read("web/LEEME.txt").decode("utf-8")
+    assert "interdpd@www3.smn.gob.ar:21/var/www/htdocs/pronosticos/" in leeme and "mapa2" in leeme
+
+
+class FTPFalso:
+    """Imita ftplib.FTP y anota lo que se le pide; cualquier subida o borrado hace fallar el test."""
+    llamadas: list = []
+    clave_buena = "buena"
+    archivos = ["BOLETINNAV.txt", "otro.txt"]
+
+    def __init__(self):
+        FTPFalso.llamadas = []
+
+    def connect(self, host, port, timeout):
+        self.llamadas.append(("connect", host, port))
+        return "220 hola"
+
+    def login(self, usuario, clave):
+        self.llamadas.append(("login", usuario))
+        if clave != self.clave_buena:
+            raise ftplib.error_perm("530 Login incorrect.")
+        return "230 ok"
+
+    def set_pasv(self, v):
+        self.llamadas.append(("pasv", v))
+
+    def cwd(self, ruta):
+        self.llamadas.append(("cwd", ruta))
+
+    def pwd(self):
+        return "/"
+
+    def nlst(self):
+        return list(self.archivos)
+
+    def quit(self):
+        self.llamadas.append(("quit",))
+
+    def close(self):
+        pass
+
+    def __getattr__(self, nombre):        # storbinary, rename, delete…: prohibido en la prueba
+        raise AssertionError(f"La prueba de conexión no puede usar {nombre}")
+
+
+import ftplib  # noqa: E402
+
+
+def test_probar_conexion_no_sube_nada(monkeypatch):
+    monkeypatch.delenv("ENVIO_WIS_CLAVE", raising=False)
+    r = envio.probar_conexion(CONF, "wis", "buena", ftp_cls=FTPFalso)
+    assert r["ok"] and r["carpeta"] == "/"
+    assert r["presentes"] == ["BOLETINNAV.txt"] and r["ausentes"] == ["BULLETINNAVTEX.txt", "BULLETINNAV.txt"]
+    assert [c[0] for c in FTPFalso.llamadas] == ["connect", "login", "pasv", "cwd", "quit"]
+
+
+def test_probar_conexion_informa_errores(monkeypatch):
+    monkeypatch.delenv("ENVIO_INTRAMET_CLAVE", raising=False)
+    sin_clave = envio.probar_conexion(CONF, "intramet", ftp_cls=FTPFalso)
+    assert not sin_clave["ok"] and "ENVIO_INTRAMET_CLAVE" in sin_clave["pasos"][-1]["detalle"]
+    assert FTPFalso.llamadas[-1] == ("quit",)
+    mala = envio.probar_conexion(CONF, "intramet", "mala", ftp_cls=FTPFalso)
+    assert not mala["ok"] and "530" in mala["pasos"][-1]["detalle"]
+    # la clave de la variable de entorno también sirve; intramet no tiene ruta: se queda en la carpeta inicial
+    monkeypatch.setenv("ENVIO_INTRAMET_CLAVE", "buena")
+    r = envio.probar_conexion(CONF, "intramet", ftp_cls=FTPFalso)
+    assert r["ok"] and ("cwd", None) not in FTPFalso.llamadas and not any(c[0] == "cwd" for c in FTPFalso.llamadas)

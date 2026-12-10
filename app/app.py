@@ -877,9 +877,12 @@ with tab_arch:
 
         with st.expander("Envío por FTP (en preparación: todavía no envía)"):
             st.caption("Lo que se mandaría de este boletín a cada destino, con el nombre de archivo que espera "
-                       "cada servidor. Destinos en config/envio.yaml; no se conecta a ningún servidor.")
-            for d in envio.plan(envio.cargar(), elegido):
-                st.markdown(f"**{d['nombre']}** · `{d['usuario']}@{d['host']}:{d['puerto']}{d['ruta']}`"
+                       "cada servidor (lo leen otros sistemas: no cambiarlo). Destinos en config/envio.yaml. "
+                       "«Probar conexión» entra al servidor, lista la carpeta y sale: no sube ni borra nada.")
+            conf_envio = envio.cargar()
+            for d in envio.plan(conf_envio, elegido):
+                st.markdown(f"**{d['nombre']}** · `{d['usuario']}@{d['host']}:{d['puerto']}"
+                            f"{d['ruta'] or ' (carpeta inicial)'}`"
                             f"{' · modo pasivo' if d['pasivo'] else ''} · "
                             + ("✅ listo" if d["listo"] else f"⏳ falta {len(d['faltan'])}"))
                 st.dataframe([{"Archivo": a["nombre"], "Sale de": a["origen"],
@@ -889,6 +892,27 @@ with tab_arch:
                 otros = [f for f in d["faltan"] if not any(f.startswith(a["nombre"]) for a in d["archivos"])]
                 if otros:
                     st.caption(" · ".join(otros))
+                c_clave, c_probar = st.columns([2, 1], vertical_alignment="bottom")
+                clave = c_clave.text_input(
+                    f"Contraseña de {d['usuario']}", type="password", key=f"envio_clave_{d['id']}",
+                    placeholder="Vacío = la de la variable " + conf_envio["destinos"][d["id"]]["clave_env"],
+                    help="Solo para esta prueba: no se guarda en ningún lado.")
+                if c_probar.button("Probar conexión", key=f"envio_probar_{d['id']}"):
+                    with st.spinner(f"Conectando a {d['host']}…"):
+                        prueba = envio.probar_conexion(conf_envio, d["id"], clave or None)
+                    for p in prueba["pasos"]:
+                        st.markdown(f"{'✅' if p['ok'] else '❌'} {p['paso']}"
+                                    + (f" — `{p['detalle']}`" if p["detalle"] else ""))
+                    if prueba["ok"]:
+                        st.success(f"Conexión correcta. Carpeta: `{prueba['carpeta']}`. "
+                                   f"Ya están en el servidor: {', '.join(prueba['presentes']) or 'ninguno'}. "
+                                   f"No están: {', '.join(prueba['ausentes']) or 'ninguno'}.")
+                    else:
+                        st.error("No se pudo completar la prueba. Desde fuera de la red del SMN (o sin VPN) "
+                                 "los servidores no responden; en Streamlit Cloud no van a andar.")
+            st.download_button("⬇ Simulacro (.zip con lo que se subiría a cada destino)",
+                               envio.simulacro(conf_envio, elegido), file_name=f"envio_{elegido}.zip",
+                               mime="application/zip", key=f"envio_zip_{elegido}")
             st.button("Enviar", disabled=True, help="Se habilita cuando se implemente el envío (core/envio.py).")
 
 # ======================================================================

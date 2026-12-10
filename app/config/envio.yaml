@@ -1,10 +1,13 @@
 # =====================================================================
 # ENVÍO POR FTP (etapa siguiente; HOY NO SE ENVÍA NADA)
 #
-# Destinos tomados del mail de Diego Villca (sistema anterior: scripts
-# transmitir_htm.php, transmitir_txt.php y ftpfunc.php). La app arma el
-# paquete de cada destino y muestra qué falta (core/envio.py), pero no se
-# conecta a ningún servidor hasta que se implemente core/envio.enviar().
+# Destinos tomados del mail de Diego Villca y confirmados el 10/12/2026
+# (sistema anterior: scripts transmitir_htm.php, transmitir_txt.php y
+# ftpfunc.php). Los NOMBRES de archivo los leen otros sistemas: no cambiarlos
+# sin acordarlo. La app arma el paquete de cada destino y muestra qué falta
+# (core/envio.py); lo único que hace con los servidores es la «Prueba de
+# conexión» (entra, va a la carpeta, lista y sale: no sube ni borra nada).
+# El envío (core/envio.enviar()) no está implementado.
 #
 # Las CONTRASEÑAS no van acá ni en el repositorio: se leen de la variable
 # de entorno indicada en «clave_env» (en el .env, o en los secrets de
@@ -67,7 +70,9 @@ destinos:
   intramet:
     nombre: "Intranet SMN (INTRAMET)"
     host: "intramet.smn.gob.ar"
-    ruta: "/"               # REVISAR: el mail no la dice
+    # REVISAR: no se sabe la ruta. null = la carpeta en la que entra el usuario
+    # (la «Prueba de conexión» la muestra; después se fija acá).
+    ruta: null
     usuario: "navegante"
     clave_env: "ENVIO_INTRAMET_CLAVE"
     pasivo: true            # el mail dice «modo pasivo»

@@ -589,6 +589,21 @@ emitido, con los retoques). Las contraseñas irán en `ENVIO_WEB_CLAVE`,
 `ENVIO_WIS_CLAVE` y `ENVIO_INTRAMET_CLAVE`; cada destino tiene
 `activo: false` hasta que se implemente `core/envio.enviar()`.
 
+Los nombres de archivo los leen otros sistemas: no se cambian sin acordarlo.
+
+Desde el mismo panel:
+
+- **Probar conexión** (por destino): entra al servidor, va a la carpeta, la
+  lista y sale. No sube ni borra nada. Informa cada paso y qué archivos del
+  destino ya están en el servidor con el mismo nombre (sirve para confirmar
+  carpeta y nombres). La contraseña sale de la variable `ENVIO_*_CLAVE` o se
+  escribe en el panel solo para la prueba (no se guarda). Los servidores son
+  internos: desde fuera de la red del SMN (sin VPN) o desde Streamlit Cloud no
+  responden, y un firewall puede cortar el modo pasivo. FTP manda la
+  contraseña sin cifrar.
+- **Simulacro**: un .zip con una carpeta por destino y los archivos tal cual
+  se subirían, más un `LEEME.txt` con el destino y lo que falta.
+
 ## Cambiar vocabulario o textos fijos
 
 Todo está en `app/config/catalogo.yaml`. La app lo vuelve a leer cuando

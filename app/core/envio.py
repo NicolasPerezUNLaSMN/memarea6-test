@@ -11,11 +11,17 @@ Lo que ya funciona, sin conectarse a nada:
   en sector polar, mapa_avisos_polar.svg).
 - plan(): por destino, qué archivos están listos y qué falta (mapas HTML todavía
   sin formato, contraseña no configurada, destino inactivo).
+- simulacro(): un .zip con lo que se subiría a cada destino, para revisarlo.
+- probar_conexion(): entra al servidor, va a la carpeta, lista y sale, sin subir
+  nada; dice qué archivos del destino ya están ahí con el mismo nombre.
 
 Lo que falta es enviar() (ver su docstring): el enganche es el botón «Enviar»
 de la pestaña «Boletín», que se habilitaría solo con un boletín archivado.
 """
+import ftplib
+import io
 import os
+import zipfile
 from pathlib import Path
 
 import yaml
@@ -93,9 +99,88 @@ def plan(conf: dict, corrida: str) -> list[dict]:
         if not aj.get("activo"):
             faltan.append("Destino inactivo (activo: false en config/envio.yaml).")
         out.append({"id": did, "nombre": dest["nombre"], "host": dest["host"], "puerto": aj.get("puerto", 21),
-                    "ruta": dest["ruta"], "usuario": dest["usuario"], "pasivo": aj.get("pasivo", True),
+                    "ruta": dest.get("ruta"), "usuario": dest["usuario"], "pasivo": aj.get("pasivo", True),
                     "archivos": archivos, "faltan": faltan, "listo": not faltan})
     return out
+
+
+def simulacro(conf: dict, corrida: str) -> bytes:
+    """Un .zip con una carpeta por destino y, adentro, los archivos tal cual se subirían
+    (nombre final, codificación y fin de línea del destino). No se conecta a nada."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for d in plan(conf, corrida):
+            for a in d["archivos"]:
+                if a["datos"] is not None:
+                    z.writestr(f"{d['id']}/{a['nombre']}", a["datos"])
+            z.writestr(f"{d['id']}/LEEME.txt",
+                       f"{d['nombre']}: ftp://{d['usuario']}@{d['host']}:{d['puerto']}{d['ruta'] or '(carpeta inicial)'}\n"
+                       f"Modo pasivo: {'sí' if d['pasivo'] else 'no'}\n"
+                       f"Archivos: {', '.join(a['nombre'] for a in d['archivos'])}\n"
+                       + ("Falta:\n" + "".join(f"- {f}\n" for f in d["faltan"]) if d["faltan"] else "Listo.\n"))
+    return buf.getvalue()
+
+
+def probar_conexion(conf: dict, destino: str, clave: str | None = None, timeout: float = 15,
+                    ftp_cls=ftplib.FTP) -> dict:
+    """Prueba de conexión a un destino: conecta, entra, va a la carpeta, lista y sale.
+
+    NO sube, no renombra ni borra nada. La contraseña sale de `clave` (escrita en la app,
+    no se guarda) o de la variable de entorno del destino. Devuelve
+    {ok, pasos: [{paso, ok, detalle}], carpeta, presentes, ausentes}: «presentes» son los
+    archivos del destino que ya están en el servidor (con el mismo nombre), útil para
+    confirmar que la carpeta y los nombres son los que usaba el sistema anterior.
+    """
+    dest = conf["destinos"][destino]
+    aj = _ajustes(conf, dest)
+    clave = clave or os.getenv(dest["clave_env"])
+    pasos: list[dict] = []
+    res = {"ok": False, "pasos": pasos, "carpeta": None, "presentes": [], "ausentes": []}
+
+    def paso(nombre, f):
+        try:
+            detalle = f()
+        except Exception as e:                       # noqa: BLE001 — se informa cualquier error
+            pasos.append({"paso": nombre, "ok": False, "detalle": f"{type(e).__name__}: {e}"})
+            return None, False
+        pasos.append({"paso": nombre, "ok": True, "detalle": detalle or ""})
+        return detalle, True
+
+    ftp = ftp_cls()
+    _, ok = paso(f"Conectar a {dest['host']}:{aj.get('puerto', 21)}",
+                 lambda: ftp.connect(dest["host"], int(aj.get("puerto", 21)), timeout=timeout))
+    if not ok:
+        return res
+    try:
+        if not clave:
+            pasos.append({"paso": f"Entrar como {dest['usuario']}", "ok": False,
+                          "detalle": f"Falta la contraseña (variable {dest['clave_env']} o escribirla para la prueba). "
+                                     "El servidor responde: la red llega."})
+            return res
+        _, ok = paso(f"Entrar como {dest['usuario']}", lambda: ftp.login(dest["usuario"], clave))
+        if not ok:
+            return res
+        ftp.set_pasv(bool(aj.get("pasivo", True)))
+        if dest.get("ruta"):
+            _, ok = paso(f"Ir a la carpeta {dest['ruta']}", lambda: ftp.cwd(dest["ruta"]))
+            if not ok:
+                return res
+        res["carpeta"], _ = paso("Carpeta actual", ftp.pwd)
+        nombres, ok = paso(f"Listar la carpeta (modo {'pasivo' if aj.get('pasivo', True) else 'activo'})",
+                           lambda: ftp.nlst())
+        if not ok:
+            return res
+        pasos[-1]["detalle"] = f"{len(nombres)} elementos"
+        hay = {n.rsplit("/", 1)[-1] for n in nombres}
+        res["presentes"] = [a for a in dest["archivos"] if a in hay]
+        res["ausentes"] = [a for a in dest["archivos"] if a not in hay]
+        res["ok"] = True
+        return res
+    finally:
+        try:
+            ftp.quit()
+        except Exception:                            # noqa: BLE001
+            ftp.close()
 
 
 def enviar(conf: dict, corrida: str, destinos: list[str] | None = None) -> list[dict]:
