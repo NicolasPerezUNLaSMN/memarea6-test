@@ -71,7 +71,7 @@ flowchart LR
 
     H["<b>Hecho</b><br/>• Interpretación sin IA de borradores reales<br/>• WWST01/02/03 idénticos a los modelos finales<br/>• Numeración de avisos de temporal y de olas<br/>• Hielos, olas y mapa de avisos<br/>• navegae.htm, navegai.htm, mapa .svg y mapas HTML<br/>• FTP: paquete, simulacro y prueba de conexión<br/>• Archivo, estadísticas CSV, copia de seguridad<br/>• Ingreso Microsoft/Google, Docker, CI, versiones"]:::hecho
     R["<b>Por revisar con otras áreas</b><br/>• Pronóstico: los REVISAR del catálogo<br/>• Web: delimitadores «p» de las .htm<br/>• Web: nombre y lugar del mapa .svg<br/>• Mariano: CSV en la base histórica<br/>• Modelo de aviso por depresión"]:::revisar
-    F["<b>Falta</b><br/>• Envío por FTP: subir los archivos (enviar())<br/>• pronostico_navegante_mapa2.html<br/>• Respaldo automático de DATA_DIR<br/>• Ingreso obligatorio y registro de actividad<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
+    F["<b>Falta</b><br/>• Envío por FTP: subir los archivos (enviar())<br/>• Respaldo automático de DATA_DIR<br/>• Ingreso obligatorio y registro de actividad<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
 
     H --> R --> F --> V1(["1.0.0<br/>puesta en operación"])
 ```
@@ -206,13 +206,22 @@ Por eso:
 - [ ] **Modelo final de un aviso por depresión** («EN … PROFUNDIZANDOSE»,
       «BETWEEN … AND …»).
 
+### A futuro (documentado, no para resolver ahora)
+
+- **Marambio**: esa oficina sigue con el sistema anterior, que genera
+  `pronostico_navegante_mapa2.html`. meMareaVI no lo genera ni lo envía, para
+  no pisarlo, y el sistema anterior sigue vivo mientras tanto. Si meMareaVI anda
+  bien, Marambio podría usarlo: olas e hielos son los mismos; falta definir si
+  su pronóstico es un borrador propio o centralizado y si sus salidas son
+  propias o se unifican. Detalle en
+  [`docs/DESARROLLO.md`](docs/DESARROLLO.md#8-a-futuro-marambio-documentado-no-resuelto).
+
 ### Falta implementar
 
 - [ ] **Envío por FTP** (web pública www3, WMO/WIS wis1, INTRAMET): destinos
       confirmados; paquete, plan, simulacro y prueba de conexión ya están
       (`core/envio.py`, `config/envio.yaml`). Falta `enviar()` (tiene la
-      especificación), el registro de envíos, el segundo mapa HTML
-      (`pronostico_navegante_mapa2.html`: ¿qué muestra?), la ruta y los archivos
+      especificación), el registro de envíos, la ruta y los archivos
       de INTRAMET, codificación/CRLF/SOH-ETX de WIS y las contraseñas (variables
       `ENVIO_*_CLAVE`, nunca en el repositorio). Todo detallado en
       [`docs/DESARROLLO.md`](docs/DESARROLLO.md#6-lo-que-falta-envío-por-ftp).
@@ -597,7 +606,7 @@ Destinos del sistema anterior en `app/config/envio.yaml`:
 
 | Destino | Archivos |
 | --- | --- |
-| Web pública (www3) | `navegae.htm`, `navegai.htm`, `mapa_avisos.svg` y `mapa_avisos_polar.svg` (nuevos), `pronostico_navegante_mapa.html`, `pronostico_navegante_mapa_nuevo.html` (nuevo) y `pronostico_navegante_mapa2.html` (pendiente) |
+| Web pública (www3) | `navegae.htm`, `navegai.htm`, `mapa_avisos.svg` y `mapa_avisos_polar.svg` (nuevos), `pronostico_navegante_mapa.html`, `pronostico_navegante_mapa_nuevo.html` (nuevo). `pronostico_navegante_mapa2.html` **no**: es de Marambio (ver «Pendiente y por revisar» → «A futuro») |
 | WMO/WIS (wis1) | `BULLETINNAVTEX.txt`, `BULLETINNAV.txt`, `BOLETINNAV.txt` |
 | INTRAMET | textos y páginas (a confirmar) |
 

@@ -87,4 +87,4 @@ def test_envio_arma_las_paginas_del_mapa(tmp_path, monkeypatch):
     p = {a["nombre"]: a for a in envio.paquete(envio.cargar(), "web", corrida)}
     assert p["pronostico_navegante_mapa.html"]["datos"] == web_mapa.anterior(CAT, almacen.cargar(corrida)).encode()
     assert p["pronostico_navegante_mapa_nuevo.html"]["datos"].startswith(b"<!DOCTYPE html>")
-    assert p["pronostico_navegante_mapa2.html"]["datos"] is None              # sigue pendiente
+    assert "pronostico_navegante_mapa2.html" not in p                      # es de Marambio: no se envía

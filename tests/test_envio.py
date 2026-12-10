@@ -61,8 +61,8 @@ def test_plan_dice_que_falta(corrida, monkeypatch):
     plan = {d["id"]: d for d in envio.plan(CONF, nombre)}
     assert not any(d["listo"] for d in plan.values())
     web = " ".join(plan["web"]["faltan"])
-    assert "pronostico_navegante_mapa2.html" in web and "ENVIO_WEB_CLAVE" in web and "desactivado" in web
-    assert len(plan["web"]["faltan"]) == 3 and len(plan["wis"]["faltan"]) == 2
+    assert "ENVIO_WEB_CLAVE" in web and "desactivado" in web
+    assert len(plan["web"]["faltan"]) == 2 and len(plan["wis"]["faltan"]) == 2
     assert any("Carpeta del servidor" in f for f in plan["intramet"]["faltan"])   # ruta: null
     assert not any("Carpeta" in f for f in plan["wis"]["faltan"])
     assert "pronostico_navegante_mapa.html" not in web and "pronostico_navegante_mapa_nuevo.html" not in web
@@ -105,11 +105,18 @@ def test_nombres_de_archivo_por_destino():
     assert (d["web"]["host"], d["web"]["ruta"], d["web"]["usuario"]) == \
         ("www3.smn.gob.ar", "/var/www/htdocs/pronosticos/", "interdpd")
     assert {"navegae.htm", "navegai.htm", "pronostico_navegante_mapa.html",
-            "pronostico_navegante_mapa_nuevo.html", "pronostico_navegante_mapa2.html"} <= set(d["web"]["archivos"])
+            "pronostico_navegante_mapa_nuevo.html"} <= set(d["web"]["archivos"])
     assert (d["wis"]["host"], d["wis"]["ruta"], d["wis"]["usuario"]) == ("wis1.smn.gob.ar", "/", "crtba")
     assert d["wis"]["archivos"] == ["BULLETINNAVTEX.txt", "BULLETINNAV.txt", "BOLETINNAV.txt"]
     assert (d["intramet"]["host"], d["intramet"]["usuario"], d["intramet"]["pasivo"]) == \
         ("intramet.smn.gob.ar", "navegante", True)
+
+
+def test_mapa2_de_marambio_nunca_se_envia():
+    """pronostico_navegante_mapa2.html lo genera y sube Marambio con el sistema anterior (10/12/2026):
+    si meMareaVI lo mandara, pisaría el de ellos."""
+    assert "pronostico_navegante_mapa2.html" not in CONF["archivos"]
+    assert all("pronostico_navegante_mapa2.html" not in d["archivos"] for d in CONF["destinos"].values())
 
 
 def test_simulacro_zip(corrida):
@@ -118,9 +125,9 @@ def test_simulacro_zip(corrida):
     nombre, textos = corrida
     z = zipfile.ZipFile(io.BytesIO(envio.simulacro(CONF, nombre)))
     assert z.read("wis/BOLETINNAV.txt") == textos["es"].encode("utf-8")
-    assert "web/navegae.htm" in z.namelist() and "web/pronostico_navegante_mapa2.html" not in z.namelist()
+    assert "web/navegae.htm" in z.namelist()
     leeme = z.read("web/LEEME.txt").decode("utf-8")
-    assert "interdpd@www3.smn.gob.ar:21/var/www/htdocs/pronosticos/" in leeme and "mapa2" in leeme
+    assert "interdpd@www3.smn.gob.ar:21/var/www/htdocs/pronosticos/" in leeme and "ENVIO_WEB_CLAVE" in leeme
 
 
 class FTPFalso:

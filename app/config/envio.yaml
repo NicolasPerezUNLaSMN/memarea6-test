@@ -34,7 +34,9 @@ archivos:
   pronostico_navegante_mapa.html:  {origen: html_mapa,  descripcion: "Mapa con el pronóstico de cada zona al pasar el mouse, como el sistema viejo (imagen sectorizado.jpg del servidor)"}
   # Nuevo. REVISAR con web: nombre y dónde se muestra.
   pronostico_navegante_mapa_nuevo.html: {origen: html_mapa_nuevo, descripcion: "La misma idea sobre el mapa de avisos de la app (zonas, avisos, sinopsis, hielos)"}
-  pronostico_navegante_mapa2.html: {origen: html_mapa2, descripcion: "Segundo mapa para la web (PENDIENTE: ¿qué muestra?)"}
+  # pronostico_navegante_mapa2.html NO va: es de la oficina de Marambio, que sigue
+  # usando el sistema anterior (que lo genera y lo sube). Si meMareaVI lo subiera,
+  # pisaría el de ellos. Ver docs/DESARROLLO.md, «A futuro: Marambio».
 
 # Valores por defecto de cada destino (un destino los puede cambiar).
 # null = usar los generales de la app (TXT_ENCODING / TXT_NEWLINE del .env).
@@ -54,7 +56,7 @@ destinos:
     clave_env: "ENVIO_WEB_CLAVE"
     pasivo: true            # REVISAR: el mail no lo dice
     archivos: [navegae.htm, navegai.htm, mapa_avisos.svg, mapa_avisos_polar.svg, pronostico_navegante_mapa.html,
-               pronostico_navegante_mapa_nuevo.html, pronostico_navegante_mapa2.html]
+               pronostico_navegante_mapa_nuevo.html]   # sin mapa2: es de Marambio
     referencia: "transmitir_htm.php"
 
   wis:

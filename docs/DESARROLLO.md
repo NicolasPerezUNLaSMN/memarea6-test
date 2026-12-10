@@ -129,7 +129,7 @@ pytest tests          # tienen que pasar todos antes de cada commit
 | **Subir los archivos** | ❌ | `envio.enviar()`: lanza `NotImplementedError`; la especificación está en su docstring |
 | **Registro de envíos** | ❌ | `DATA_DIR/envios/envios_AAAA.csv` (especificado en `enviar()`) |
 | **Botón «Enviar»** | ❌ (deshabilitado) | `app.py`, pestaña «Archivo» → «Envío por FTP» |
-| `pronostico_navegante_mapa2.html` | ❌ no se sabe qué muestra | `envio.yaml` (origen `html_mapa2`) |
+| `pronostico_navegante_mapa2.html` | — no corresponde: es de Marambio (sección 8) | **no se envía nunca**: pisaría el de ellos (test lo controla) |
 
 ### 6.2 Destinos
 
@@ -137,7 +137,7 @@ pytest tests          # tienen que pasar todos antes de cada commit
 
 | Destino | Host | Ruta | Usuario | Contraseña (variable) | Archivos | Sistema anterior |
 | --- | --- | --- | --- | --- | --- | --- |
-| Web pública | `www3.smn.gob.ar:21` | `/var/www/htdocs/pronosticos/` | `interdpd` | `ENVIO_WEB_CLAVE` | `navegae.htm`, `navegai.htm`, `pronostico_navegante_mapa.html`, `pronostico_navegante_mapa_nuevo.html` (nuevo), `pronostico_navegante_mapa2.html` (pendiente), `mapa_avisos.svg`, `mapa_avisos_polar.svg` (nuevos) | `transmitir_htm.php` |
+| Web pública | `www3.smn.gob.ar:21` | `/var/www/htdocs/pronosticos/` | `interdpd` | `ENVIO_WEB_CLAVE` | `navegae.htm`, `navegai.htm`, `pronostico_navegante_mapa.html`, `pronostico_navegante_mapa_nuevo.html` (nuevo), `mapa_avisos.svg`, `mapa_avisos_polar.svg` (nuevos) | `transmitir_htm.php` |
 | WMO/WIS | `wis1.smn.gob.ar:21` | `/` | `crtba` | `ENVIO_WIS_CLAVE` | `BULLETINNAVTEX.txt`, `BULLETINNAV.txt`, `BOLETINNAV.txt` | `transmitir_txt.php` |
 | INTRAMET | `intramet.smn.gob.ar:21`, pasivo | **desconocida** (`ruta: null`) | `navegante` | `ENVIO_INTRAMET_CLAVE` | «varios (HTML y TXT)»: hoy se pusieron todos | `ftpfunc.php` |
 
@@ -162,7 +162,6 @@ Qué texto lleva cada archivo:
      usuario;
    - qué archivos recibe exactamente: ver `ftpfunc.php`.
 3. **Web**:
-   - qué es `pronostico_navegante_mapa2.html`;
    - si se publican los `.svg` y `pronostico_navegante_mapa_nuevo.html`;
    - que `navegae/navegai` con secciones se ven bien. Si no, volver al
      formato viejo con `catalogo.yaml` → `html.formato: anterior`.
@@ -249,3 +248,35 @@ Ver «Pendiente y por revisar» → «Falta implementar» en el README:
 - proteger `master`;
 - limpiar la historia de git (tiene los borradores antes de anonimizarlos);
 - definir dónde corre (hoy no hay servidor del SMN).
+
+---
+
+## 8. A futuro: Marambio (documentado, no resuelto)
+
+La oficina de **Marambio** hace su propio pronóstico y sigue usando el
+**sistema anterior**. Ese sistema genera y sube a la web
+`pronostico_navegante_mapa2.html`.
+
+Por eso, hoy:
+
+- meMareaVI **no genera ni envía** `pronostico_navegante_mapa2.html`. Si lo
+  subiera a la misma carpeta de www3, pisaría el de Marambio. No figura en
+  `envio.yaml` y un test (`test_mapa2_de_marambio_nunca_se_envia`) lo
+  controla.
+- Mientras Marambio no se pase, **el sistema anterior no se puede apagar**:
+  convive con meMareaVI.
+
+La idea, si meMareaVI anda bien, es que Marambio también lo use. Queda por
+definir (no es para ahora):
+
+| Tema | Situación | Por definir |
+| --- | --- | --- |
+| Olas e hielos | Son los mismos archivos (SHN y BOL_METAREA_VI_ING) | Nada: se reusan `olas.py` y los hielos tal cual |
+| Pronóstico | Marambio escribe el suyo | ¿Un **borrador propio** de Marambio (con sus zonas) o un pronóstico **centralizado** que incluya sus zonas? |
+| Salidas | Marambio publica `pronostico_navegante_mapa2.html` (y lo que genere el sistema anterior) | ¿Salidas **propias** (otro juego de archivos) o se **unifican** con las de meMareaVI? |
+| Numeración de avisos | Una serie anual para el boletín (`registro.py`) | ¿Serie compartida o propia de Marambio? |
+| Zonas y mapa | El catálogo tiene las zonas de la METAREA VI que hoy se pronostican | ¿Qué zonas pronostica Marambio? Agregarlas al catálogo y al mapa |
+
+Antes de encararlo: ver qué genera hoy el sistema anterior para Marambio
+(contenido de `pronostico_navegante_mapa2.html` y otras salidas) y hablarlo
+con esa oficina.
