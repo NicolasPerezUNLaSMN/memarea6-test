@@ -70,7 +70,7 @@ flowchart LR
     classDef falta fill:#fff3cd,stroke:#b8860b,color:#5d4200,text-align:left
 
     H["<b>Hecho</b><br/>• Interpretación sin IA de borradores reales<br/>• WWST01/02/03 idénticos a los modelos finales<br/>• Numeración de avisos de temporal y de olas<br/>• Hielos, olas y mapa de avisos<br/>• navegae.htm, navegai.htm, mapa .svg y mapas HTML<br/>• FTP: paquete, simulacro y prueba de conexión<br/>• Archivo, estadísticas CSV, copia de seguridad<br/>• Ingreso Microsoft/Google, Docker, CI, versiones"]:::hecho
-    R["<b>Por revisar con otras áreas</b><br/>• Pronóstico: los REVISAR del catálogo<br/>• Web: delimitadores «p» de las .htm<br/>• Web: nombre y lugar del mapa .svg<br/>• Mariano: CSV en la base histórica<br/>• Modelo de aviso por depresión"]:::revisar
+    R["<b>Por revisar con otras áreas</b><br/>• Pronóstico: los REVISAR del catálogo<br/>• Web: delimitadores «p» de las .htm<br/>• Web: nombre y lugar del mapa .svg<br/>• Cómo llega el boletín a la base histórica<br/>• Modelo de aviso por depresión"]:::revisar
     F["<b>Falta</b><br/>• Envío por FTP: subir los archivos (enviar())<br/>• Respaldo automático de DATA_DIR<br/>• Ingreso obligatorio y registro de actividad<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
 
     H --> R --> F --> V1(["1.0.0<br/>puesta en operación"])
@@ -193,10 +193,10 @@ Por eso:
       unidos en un mismo `<p>`. Confirmar si la web los necesita así o si se
       pueden limpiar (`catalogo.yaml` → `html`, modelos en
       `tests/ejemplos/modelo_navega*_021200.htm`).
-- [ ] **Base histórica (con Mariano)**: verificar que los CSV de
-      `estadisticas/` (columnas, separador «;», UTF-8 con BOM, una fila por
-      zona y por aviso) entran bien en la base histórica. Si necesita otro
-      formato o columnas, se agrega una exportación.
+- [ ] **Base histórica**: averiguar cómo y cuándo llega hoy el boletín a la
+      base de datos histórica (probablemente un proceso que se dispara después
+      del envío a WIS). Los CSV de `estadisticas/` son aparte, para el uso
+      interno, y no dependen de eso.
 - [ ] **Mapa `.svg` para la web (con web)**: nombre del archivo
       (`mapa_avisos.svg` es provisorio), carpeta y dónde se muestra.
 - [ ] **Pronóstico**: los puntos `REVISAR` de `catalogo.yaml` (escala de
