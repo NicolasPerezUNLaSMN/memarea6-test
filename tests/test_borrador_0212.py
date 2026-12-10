@@ -180,3 +180,25 @@ def test_lado_de_los_frentes_por_la_circulacion():
     # con dos puntos el arco es marcado: flecha del 22 % del largo
     arco = mapa._curva([(0, 100), (200, 100)], (0, -1))
     assert round(100 - min(y for _, y in arco)) == 22
+
+
+def test_ocluido_que_rodea_a_la_depresion_lleva_los_simbolos_afuera():
+    """Un ocluido en gancho alrededor de la depresión: el lado de los símbolos se decide tramo por
+    tramo (giro horario donde sale de ella, afuera donde la rodea), no por la cuerda entre los
+    extremos, y no depende del orden de los puntos (pedido del 10/12/2026)."""
+    import math
+    from core import mapa
+
+    def xy(lon, lat):
+        return lon * 7, -lat * 10
+
+    for pos in ("45S 50W 40S 45W 42S 38W 48S 36W", "48S 36W 42S 38W 40S 45W 45S 50W"):
+        b = {"sinopsis": [{"tipo": "DEPRESION", "presion": "980", "pos": "45S 50W", "ext_tipo": "OFNT", "ext_pos": pos}]}
+        g = mapa.sinopsis_geo(CAT, b)
+        (tipo, pts, av), centro = g["lineas"][0], g["anclas"][0]
+        traza = mapa._curva([xy(*q) for q in pts], (av[0], -av[1]))
+        lado = mapa._lado(traza, (av[0], -av[1]), xy(*centro))
+        cx, cy = xy(*centro)
+        afuera = [(-ty * lado) * (x - cx) + (tx * lado) * (y - cy) > 0 for x, y, tx, ty in mapa._a_lo_largo(traza, 30, 15)]
+        assert sum(afuera) >= len(afuera) - 1, (pos, afuera)
+        assert math.isclose(sum(afuera) / len(afuera), 5 / 6, abs_tol=0.2)

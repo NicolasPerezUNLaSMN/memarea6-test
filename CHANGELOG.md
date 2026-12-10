@@ -8,6 +8,10 @@ etiqueta en git (`v0.9.0`).
 ## [Sin publicar]
 
 ### Cambiado
+- Mapa: el lado de los símbolos de un frente que sale de una depresión se decide
+  tramo por tramo (giro horario donde sale de ella, hacia afuera donde la rodea), no
+  por la recta entre sus extremos. Un ocluido en gancho alrededor de la depresión
+  ya no lleva los semicírculos hacia adentro. No depende del orden de las coordenadas.
 - «Envío por FTP»: cada destino dice «faltan N cosas» y las enumera (archivo que
   no se genera, carpeta sin confirmar, contraseña, envío desactivado a propósito)
   en lugar de un número suelto. INTRAMET cuenta la carpeta sin confirmar.

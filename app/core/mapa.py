@@ -250,8 +250,25 @@ def _curva(pts, avance, curva=True):
     return out + [pts[-1]]
 
 
-def _lado(pts, avance):
-    """+1/-1: de qué lado de la línea (a la izquierda del sentido de los puntos) van los símbolos."""
+def _lado(pts, avance, centro=None):
+    """+1/-1: de qué lado de la línea (a la izquierda del sentido de los puntos) van los símbolos.
+
+    Con la depresión de la que sale el frente (centro, en pantalla) se mira tramo por tramo, así
+    no depende del orden de los puntos ni de la forma: un ocluido que rodea a la depresión es un
+    gancho y la cuerda entre sus extremos no dice nada. En cada tramo cuentan el giro horario
+    alrededor de la depresión (hemisferio sur; manda en los tramos que salen de ella) y el lado de
+    afuera (manda en los que la rodean). Sin depresión, el avance de todo el frente con la cuerda."""
+    if centro:
+        cx, cy = centro
+        suma = 0.0
+        for x, y, tx, ty in _a_lo_largo(pts, 5, 0):
+            rx, ry = x - cx, y - cy
+            r = math.hypot(rx, ry)
+            if r:
+                # pantalla (y hacia abajo): giro horario = (-ry, rx); afuera = (rx, ry)
+                suma += (-ty) * (rx - ry) / r + tx * (ry + rx) / r
+        if abs(suma) > 1e-6:
+            return 1 if suma >= 0 else -1
     (x0, y0), (x1, y1) = pts[0], pts[-1]
     if not avance:
         return 1
@@ -297,8 +314,9 @@ def _semicirculo(x, y, tx, ty, nx, ny, color):
                       for a in (math.pi * k / 8 for k in range(9))], color)
 
 
-def _frente(c, pts, avance, ancho=2.5, paso=30, inicio=15):
-    """SVG de un frente o línea en pantalla: trazo (curvo o recto) y sus símbolos."""
+def _frente(c, pts, avance, ancho=2.5, paso=30, inicio=15, centro=None):
+    """SVG de un frente o línea en pantalla: trazo (curvo o recto) y sus símbolos.
+    centro: la depresión de la que sale (en pantalla), para el lado de los símbolos (_lado)."""
     traza = _curva(pts, avance, c.get("curva", False))
     puntos = lambda q: " ".join(f"{round(x, 1)},{round(y, 1)}" for x, y in q)
     guiones = f' stroke-dasharray="{c["guiones"]}"' if c.get("guiones") else ""
@@ -312,7 +330,7 @@ def _frente(c, pts, avance, ancho=2.5, paso=30, inicio=15):
         out.append(f'<polyline points="{puntos(traza)}" fill="none" stroke="{c["color"]}" stroke-width="{ancho}" '
                    f'stroke-linecap="round" stroke-linejoin="round"{guiones}/>')
     if simbolos:
-        lado = _lado(traza, avance)
+        lado = _lado(traza, avance, centro)
         for i, (x, y, tx, ty) in enumerate(_a_lo_largo(traza, paso, inicio)):
             nx, ny = -ty * lado, tx * lado
             if simbolos == "triangulos" or (simbolos == "alternados" and i % 2 == 0):
@@ -370,8 +388,9 @@ def sinopsis_geo(cat, b):
         tipo, pts, rumbo, centro = li
         if not centro and ms["lineas"][tipo].get("simbolos"):
             centro = next((c for q in (pts[0], pts[-1]) for punto, c in anclas if cerca(q, punto)), None)
-        li[:] = [tipo, pts, (_circulacion(centro, pts) if centro else None) or rumbo]
-    return {"centros": centros, "lineas": [tuple(li) for li in lineas], "flechas": flechas}
+        li[:] = [tipo, pts, (_circulacion(centro, pts) if centro else None) or rumbo, centro]
+    return {"centros": centros, "lineas": [tuple(li[:3]) for li in lineas], "flechas": flechas,
+            "anclas": [li[3] for li in lineas]}      # la depresión de cada línea (o None), mismo orden
 
 
 def _letra(mc, zid):
@@ -525,10 +544,11 @@ def svg(cat, b, sinopsis: bool = True, tipo: str | None = None, textos: dict | N
                           f'stroke-width="2.5">{e["nombre"]}</text>')
 
     # situación sinóptica: líneas, movimiento y centros
-    for tipo, pts, avance in sg["lineas"]:
+    for (tipo, pts, avance), centro in zip(sg["lineas"], sg.get("anclas") or [None] * len(sg["lineas"])):
         c = ms["lineas"][tipo]
         avance = avance or c.get("avance")                       # (este, norte) → pantalla (y hacia abajo)
-        partes.append(_frente(c, [p.xy(*q) for q in pts], (avance[0], -avance[1]) if avance else None))
+        partes.append(_frente(c, [p.xy(*q) for q in pts], (avance[0], -avance[1]) if avance else None,
+                              centro=p.xy(*centro) if centro else None))
     for ini, fin, rotulo in sg["flechas"]:
         (x1, y1), (x2, y2) = p.xy(*ini), p.xy(*fin)
         largo = math.hypot(x2 - x1, y2 - y1)
