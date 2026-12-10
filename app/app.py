@@ -884,17 +884,17 @@ with tab_arch:
                        "«Probar conexión» entra al servidor, lista la carpeta y sale: no sube ni borra nada.")
             conf_envio = envio.cargar()
             for d in envio.plan(conf_envio, elegido):
+                n = len(d["faltan"])
+                estado = "✅ listo para enviar" if d["listo"] else f"⏳ {'falta 1 cosa' if n == 1 else f'faltan {n} cosas'}:"
                 st.markdown(f"**{d['nombre']}** · `{d['usuario']}@{d['host']}:{d['puerto']}"
-                            f"{d['ruta'] or ' (carpeta inicial)'}`"
-                            f"{' · modo pasivo' if d['pasivo'] else ''} · "
-                            + ("✅ listo" if d["listo"] else f"⏳ falta {len(d['faltan'])}"))
+                            f"{d['ruta'] or ' (carpeta sin confirmar)'}`"
+                            f"{' · modo pasivo' if d['pasivo'] else ''} · {estado}")
+                if d["faltan"]:
+                    st.markdown("\n".join(f"- {f}" for f in d["faltan"]))
                 st.dataframe([{"Archivo": a["nombre"], "Sale de": a["origen"],
                                "Tamaño": f"{len(a['datos']) / 1000:.1f} KB" if a["datos"] else "—",
                                "Estado": "listo" if a["datos"] else a["motivo"]} for a in d["archivos"]],
                              hide_index=True, width="stretch")
-                otros = [f for f in d["faltan"] if not any(f.startswith(a["nombre"]) for a in d["archivos"])]
-                if otros:
-                    st.caption(" · ".join(otros))
                 c_clave, c_probar = st.columns([2, 1], vertical_alignment="bottom")
                 clave = c_clave.text_input(
                     f"Contraseña de {d['usuario']}", type="password", key=f"envio_clave_{d['id']}",

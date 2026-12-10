@@ -7,6 +7,11 @@ etiqueta en git (`v0.9.0`).
 
 ## [Sin publicar]
 
+### Cambiado
+- «Envío por FTP»: cada destino dice «faltan N cosas» y las enumera (archivo que
+  no se genera, carpeta sin confirmar, contraseña, envío desactivado a propósito)
+  en lugar de un número suelto. INTRAMET cuenta la carpeta sin confirmar.
+
 ## [0.10.0] - 2026-12-10
 
 Versión que se entrega a los desarrolladores (ver `docs/DESARROLLO.md`).

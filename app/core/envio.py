@@ -82,7 +82,7 @@ def paquete(conf: dict, destino: str, corrida: str) -> list[dict]:
         elif origen in TEXTOS or origen in HTML:
             datos, motivo = None, "La corrida no tiene este texto archivado."
         else:
-            datos, motivo = None, "Todavía no se genera (falta el formato del sistema anterior)."
+            datos, motivo = None, "Todavía no se genera: falta definir qué contiene (ver docs/DESARROLLO.md)."
         out.append({"nombre": nombre, "origen": origen, "datos": datos, "motivo": motivo})
     return out
 
@@ -94,10 +94,14 @@ def plan(conf: dict, corrida: str) -> list[dict]:
         aj = _ajustes(conf, dest)
         archivos = paquete(conf, did, corrida)
         faltan = [f"{a['nombre']}: {a['motivo']}" for a in archivos if a["datos"] is None]
+        if not dest.get("ruta"):
+            faltan.append("Carpeta del servidor sin confirmar (ruta en config/envio.yaml; "
+                          "«Probar conexión» muestra en cuál entra el usuario).")
         if not os.getenv(dest["clave_env"]):
-            faltan.append(f"Falta la contraseña (variable {dest['clave_env']}).")
+            faltan.append(f"Contraseña: falta la variable {dest['clave_env']}.")
         if not aj.get("activo"):
-            faltan.append("Destino inactivo (activo: false en config/envio.yaml).")
+            faltan.append("Envío desactivado a propósito (activo: false en config/envio.yaml) "
+                          "hasta que se implemente el envío.")
         out.append({"id": did, "nombre": dest["nombre"], "host": dest["host"], "puerto": aj.get("puerto", 21),
                     "ruta": dest.get("ruta"), "usuario": dest["usuario"], "pasivo": aj.get("pasivo", True),
                     "archivos": archivos, "faltan": faltan, "listo": not faltan})
