@@ -37,3 +37,31 @@ def COND(*pares):
 
 
 RESTO = {"tipo": "resto", "conds": []}
+
+
+_HIELOS_TITULO = ("INFORME DE HIELOS MARINOS Y TEMPANOS", "SEA ICE AND ICEBERGS REPORT")
+
+
+def hielos_al_final(txt: str) -> str:
+    """Pasa el informe de hielos de un boletín de referencia después de los sistemas de la parte 2.
+
+    Los boletines reales (y los modelos del 30/11) traen los hielos antes que la sinopsis; desde
+    el 10/12/2026 van después de los frentes, depresiones, etc. (pedido explícito).
+    """
+    import re
+    L, i = txt.split("\n"), 0
+    while i < len(L):
+        resumen = re.match(r"\d{6} UTC 1\.", L[i])
+        titulo = L[i].startswith(_HIELOS_TITULO)
+        if not (resumen or titulo):
+            i += 1
+            continue
+        fin = i
+        while titulo and not re.match(r"\d{6} UTC 1\.", L[fin]):
+            fin += 1
+        bloque, j = L[i:fin + 1], fin + 1
+        while j < len(L) and L[j].strip():
+            j += 1
+        L[i:j] = L[fin + 1:j] + bloque
+        i = j
+    return "\n".join(L)

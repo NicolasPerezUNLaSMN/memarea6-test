@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from core import catalogo, modelo, render, validar
-from ayudas import C, COND, F, RESTO, SZ, V, W
+from ayudas import C, COND, F, RESTO, SZ, V, W, hielos_al_final
 
 CAT = catalogo.cargar()
 EJ = Path(__file__).parent / "ejemplos"
@@ -79,7 +79,8 @@ def leer(nombre, correcciones):
     for viejo, nuevo in correcciones:
         assert viejo in txt, viejo
         txt = txt.replace(viejo, nuevo)
-    es, en = al_formato_30_11(txt).split("%\n\n")
+    # Desde el 10/12/2026 los hielos van después de los sistemas de la parte 2.
+    es, en = hielos_al_final(al_formato_30_11(txt)).split("%\n\n")
     return es, en
 
 

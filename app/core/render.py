@@ -4,6 +4,7 @@ Todo sale del catálogo. La IA solo interviene en los textos libres, cuyas
 traducciones llegan ya resueltas en b["traducciones"].
 """
 import datetime as dt
+import html as html_lib
 import re
 import unicodedata
 
@@ -400,13 +401,14 @@ def generar(cat: dict, b: dict, lang: str) -> str:
 
     L += blanco("antes_parte2")
     L.append(e["parte2"].format(hora=t["sinop"]))
+    L += intercalar([[linea_sistema(cat, s, lang)] for s in b["sinopsis"]], len(blanco("entre_sistemas")))
+    # Los hielos van después de los sistemas (frentes, depresiones…): pedido del 10/12/2026.
     if b.get("hielos", "").strip():
+        if b["sinopsis"]:
+            L += blanco("antes_hielos")
         if enc.get("hielos_tal_cual"):
             L += hielos_tal_cual(cat, b["hielos"], lang)
         L.append(hielos(cat, b["hielos"], lang))
-        if b["sinopsis"]:
-            L += blanco("despues_hielos")
-    L += intercalar([[linea_sistema(cat, s, lang)] for s in b["sinopsis"]], len(blanco("entre_sistemas")))
 
     L += blanco("antes_parte3")
     L.append(e["parte3"].format(ini=t["ini"], fin=t["fin_hora"], fecha_fin=fecha_fin))
@@ -504,11 +506,120 @@ def generar_navtex(cat: dict, b: dict) -> str:
 
 
 # ------------------------------------------------------------------ páginas web
-def html(cat, texto: str, lang: str) -> str:
-    """navegae.htm (es) / navegai.htm (en): el texto final del boletín con el formato HTML del sistema anterior.
+def html(cat, texto: str, lang: str, formato: str | None = None) -> str:
+    """navegae.htm (es) / navegai.htm (en), desde el texto final del boletín (también el retocado en pantalla):
+    la web dice lo mismo que lo transmitido.
 
-    Se arma desde el texto final (también el retocado en pantalla): la web dice lo mismo que lo transmitido.
+    formato «secciones» (por defecto, pedido del 10/12/2026): página con un título por parte, avisos y zonas
+    con el nombre destacado y los hielos en letra fija; sin colores. «anterior»: un <p> por renglón, como
+    el sistema viejo. Se elige en `catalogo.yaml` → `html.formato`.
     """
+    if (formato or cat["html"].get("formato", "secciones")) == "anterior":
+        return html_anterior(cat, texto, lang)
+    return html_secciones(cat, texto, lang)
+
+
+def _renglones_limpios(texto: str) -> list[str]:
+    """Renglones sin caracteres de control (SOH/ETX), sin espacios finales ni renglones vacíos al final."""
+    limpio = re.sub(r"[\x00-\x08\x0b-\x1f]", "", texto.replace("\r\n", "\n"))
+    renglones = [r.rstrip() for r in limpio.split("\n")]
+    while renglones and not renglones[-1]:
+        renglones.pop()
+    return renglones
+
+
+def _esc(t: str) -> str:
+    """Texto para HTML, solo ASCII (la Ñ como referencia), así no depende de la codificación del archivo."""
+    return html_lib.escape(t, quote=False).encode("ascii", "xmlcharrefreplace").decode("ascii")
+
+
+def html_secciones(cat, texto: str, lang: str) -> str:
+    """Página con secciones: encabezado, 1 parte (avisos), 2 parte (sistemas y hielos), 3 parte (zonas)."""
+    e, enc = cat["encabezado"][lang], cat["encabezado"]
+    titulo_hielos = cat["hielos"]["titulos"][lang]
+    resumen_hielos = re.compile(r"\d{6} UTC 1\.")
+    continuacion = enc.get("prefijo_continuacion", " ")
+
+    def parte(r):
+        if r in (e["parte1_con_avisos"], e["parte1_sin_avisos"][0]):
+            return "p1"
+        for k in ("parte2", "parte3"):
+            if r.startswith(e[k].split("{")[0]):
+                return "p" + k[-1]
+        return None
+
+    secciones, actual = {"cab": []}, "cab"
+    for r in _renglones_limpios(texto):
+        if not r.strip() or r in enc["pie"]:
+            continue
+        if parte(r):
+            actual = parte(r)
+            secciones[actual] = [r]
+        else:
+            secciones[actual].append(r)
+
+    def renglon_dl(r):
+        """«NOMBRE: texto» → nombre destacado; un renglón de continuación va dentro de la zona anterior."""
+        if r.startswith(continuacion) and not continuacion.strip():
+            nombre, _, resto = r.strip().partition(": ")
+            return f"<dd><b>{_esc(nombre)}:</b> {_esc(resto)}</dd>" if resto else f"<dd>{_esc(r.strip())}</dd>"
+        nombre, _, resto = r.partition(": ")
+        return f"<dt>{_esc(nombre)}</dt>\n<dd>{_esc(resto)}</dd>" if resto else f"<dd>{_esc(r)}</dd>"
+
+    cab = secciones["cab"]
+    titulo = next((x for x in cab if "METAREA" in x), cab[0] if cab else "").strip(" -")
+    fecha = next((x for x in cab if re.search(r"\d UTC\.?$", x)), "")
+    resto_cab = [x for x in cab if x.strip(" -") != titulo and x != fecha]
+    out = ["<!DOCTYPE html>", f'<html lang="{lang}">', "<head>", '<meta charset="utf-8">',
+           f"<title>{_esc(titulo)} {_esc(fecha)}</title>", f"<style>{cat['html']['estilo']}</style>", "</head>",
+           "<body>", "<header>", f"<h1>{_esc(titulo)}</h1>", f'<p class="fecha">{_esc(fecha)}</p>',
+           "<p>" + "<br>\n".join(_esc(x) for x in resto_cab) + "</p>", "</header>"]
+
+    if "p1" in secciones:
+        t, *avisos = secciones["p1"]
+        out += ["<section>", f"<h2>{_esc(t)}</h2>"]
+        if avisos and all(": " in a for a in avisos):
+            out += ["<dl>", *(renglon_dl(a) for a in avisos), "</dl>"]
+        else:
+            out += [f"<p>{_esc(a)}</p>" for a in avisos]
+        out.append("</section>")
+
+    if "p2" in secciones:
+        t, *resto = secciones["p2"]
+        i = next((n for n, r in enumerate(resto) if r.startswith(titulo_hielos) or resumen_hielos.match(r)), len(resto))
+        sistemas, hielos = resto[:i], resto[i:]
+        out += ["<section>", f"<h2>{_esc(t)}</h2>"]
+        if sistemas:
+            out += ["<ul>", *(f"<li>{_esc(x)}</li>" for x in sistemas), "</ul>"]
+        if hielos and hielos[0].startswith(titulo_hielos):
+            # el informe tal como llega; el mismo informe en un renglón (para el télex) no se repite
+            cuerpo = [x for x in hielos[1:] if not resumen_hielos.match(x)]
+            out += [f"<h3>{_esc(hielos[0])}</h3>", "<pre>" + "\n".join(_esc(x) for x in cuerpo) + "</pre>"]
+        elif hielos:
+            out += [f"<h3>{_esc(titulo_hielos)}</h3>", "<p>" + "<br>\n".join(_esc(x) for x in hielos) + "</p>"]
+        out.append("</section>")
+
+    if "p3" in secciones:
+        t, *resto = secciones["p3"]
+        out += ["<section>", f"<h2>{_esc(t)}</h2>"]
+        abierta = False
+        for r in resto:
+            if r in (e["costas"], e["oceanicas"]):
+                out += (["</dl>"] if abierta else []) + [f"<h3>{_esc(r.rstrip(':'))}</h3>", "<dl>"]
+                abierta = True
+                continue
+            if not abierta:
+                out.append("<dl>")
+                abierta = True
+            out.append(renglon_dl(r))
+        out += (["</dl>"] if abierta else []) + ["</section>"]
+
+    out += ["</body>", "</html>"]
+    return "\n".join(out) + "\n"
+
+
+def html_anterior(cat, texto: str, lang: str) -> str:
+    """Formato HTML del sistema anterior: un <p> por renglón (modelos navega*_021200.htm)."""
     hc = cat["html"][lang]
     sep = cat["encabezado"]["pie"][0]
     limpio = re.sub(r"[\x00-\x08\x0b-\x1f]", "", texto.replace("\r\n", "\n"))     # sin SOH/ETX

@@ -50,7 +50,8 @@ def test_sin_renglones_en_blanco_entre_sistemas_y_zonas():
                    "AL ESTE DE 45: R SECTOR W. VIS B\nRESTO: M SECTOR N. VIS B\nAREA SUDESTE: F SECTOR W. VIS R\n")
     b["hielos"] = "221400 UTC 1.LIMITE DE HIELO MARINO 5534S 02000W"
     es = render.generar(CAT, b, "es")
-    assert "5534S 02000W\nANTICICLON 1020HPA 38S 40W MOV E\nDEPRESION 998HPA" in es
+    # los hielos van después de los sistemas (pedido del 10/12/2026), sin renglón en blanco
+    assert "ANTICICLON 1020HPA 38S 40W MOV E\nDEPRESION 998HPA 53S 36W MOV E\n221400 UTC 1.LIMITE" in es
     assert "RIO DE LA PLATA INTERIOR: SECTOR N 4 VIS BUENA\nGOLFO DE SAN JORGE" in es
     assert "E DE 45W: SECTOR W 5 VIS BUENA\n RESTO DEL AREA: SECTOR N 4 VIS BUENA\nAREA SUDESTE" in es
 

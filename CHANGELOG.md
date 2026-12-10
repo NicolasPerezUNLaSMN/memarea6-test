@@ -61,6 +61,13 @@ etiqueta en git (`v0.9.0`).
   revisar (delimitadores de las páginas web, base histórica) y cómo pasar a GitLab.
 
 ### Cambiado
+- Páginas web `navegae.htm` / `navegai.htm`: ahora son una página HTML completa con
+  secciones, sin colores: título y fecha, un título por parte, avisos y zonas con
+  el nombre en negrita, sistemas en lista y el informe de hielos en letra fija. El
+  texto es el del boletín (sin el resumen de hielos en un renglón, la raya ni
+  NNNN=). El formato del sistema anterior sigue disponible (`html.formato: anterior`).
+- Parte 2 (sinopsis) de WWST01/WWST02 y páginas web: el informe de hielos va
+  después de los sistemas (frentes, depresiones, anticiclones…), no antes.
 - Encabezado de los boletines: «INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS
   SUMINISTRADA POR EL SHN,» / «WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN»
   (antes solo hielos), también en el NAVTEX y en las páginas web.

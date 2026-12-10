@@ -98,7 +98,7 @@ tablas del principio de `app/core/reglas.py` y se consultan en la pestaña
 | `WWST02_SABM_DDHHMM.txt` | Boletín en inglés | Ídem | 5–6 KB |
 | `WWST03_SABM_DDHHMM.txt` | Boletín NAVTEX (inglés, sin cortes de renglón) | Ídem | ~1 KB |
 | `WWST_SABM_DDHHMM_ES_EN.txt` | WWST01 + WWST02 juntos | Descarga «Ambos» | 11–13 KB |
-| `navegae.htm` / `navegai.htm` | WWST01 / WWST02 en HTML, formato del sistema anterior | Web pública (enlaces «Boletín en español/inglés» de smn.gob.ar/zonas_costeras) | 4–7 KB c/u |
+| `navegae.htm` / `navegai.htm` | WWST01 / WWST02 en HTML, con un título por parte, avisos y zonas destacados y hielos en letra fija (sin colores); el formato del sistema anterior sigue disponible | Web pública (enlaces «Boletín en español/inglés» de smn.gob.ar/zonas_costeras) | 4–7 KB c/u |
 | `mapa_avisos.svg` / `mapa_avisos_polar.svg` | Mapa de zonas en aviso (temporal, olas, hielos), rectangular y en sector polar con la Antártida | Descarga desde «Mapa» (los dos); previstos para la web (nuevos) | 20–25 KB / 70–80 KB |
 | `DATA_DIR/…` | Archivo, numeración y estadísticas | Ver «Datos y persistencia» | ~50 MB por año |
 
@@ -176,7 +176,11 @@ Por eso:
 
 ### Por validar con otras áreas
 
-- [ ] **Páginas web `navegae.htm` / `navegai.htm` (con web)**: reproducen
+- [ ] **Páginas web `navegae.htm` / `navegai.htm` (con web)**: desde el 10/12/2026
+      salen con secciones (`catalogo.yaml` → `html.formato: secciones`): página HTML
+      completa, sin colores, con el mismo texto del boletín (sin el resumen de hielos
+      en un renglón, la raya ni NNNN=). Confirmar con web que la muestran tal cual;
+      si algo la lee buscando los `<p>`, volver a `formato: anterior`, que reproduce
       carácter por carácter los HTML del sistema anterior, con sus
       delimitadores raros que nadie escribió a mano: `<html><head /><body>`
       sin cerrar, `<p>` por renglón sin `</p>`, `<p><p>` antes de la raya en

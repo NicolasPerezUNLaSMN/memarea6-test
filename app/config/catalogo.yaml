@@ -45,18 +45,19 @@ encabezado:
     antes_parte3: 2
     antes_oceanicas: 1
     antes_pie: {es: 1, en: 0}
-    # Sin renglones en blanco después de los hielos, entre sistemas ni entre
+    # Sin renglones en blanco antes de los hielos, entre sistemas ni entre
     # zonas: así salen los modelos finales del 02/12/2026 (ya revisados), que
     # mandan. El espaciado pedido el 01/12/2026 se sacó; para volver a ponerlo,
     # cambiar estos tres valores a 1.
-    despues_hielos: 0
+    antes_hielos: 0         # entre los sistemas y los hielos (los hielos van al final de la parte 2)
     entre_sistemas: 0
     entre_zonas: 0
   # Zona dividida: el primer renglón lleva el nombre de la zona; los demás
   # arrancan con este prefijo y solo la parte («␣RESTO DEL AREA: …»).
   prefijo_continuacion: " "
-  # Hielos en la parte 2: el informe tal como llega (renglón por renglón, con
-  # título) y después todo en un renglón. Si se pega en un solo renglón, va solo ese.
+  # Hielos al final de la parte 2 (después de los sistemas, pedido del 10/12/2026):
+  # el informe tal como llega (renglón por renglón, con título) y después todo en
+  # un renglón. Si se pega en un solo renglón, va solo ese.
   hielos_tal_cual: true
   # Caracteres de control de telecomunicaciones (SOH al inicio, ETX después
   # de NNNN=) que agregaba el sistema anterior. Activar solo si el canal de
@@ -322,14 +323,19 @@ olas:
   sin_avisos: {es: "", en: ""}   # texto si el archivo no trae avisos (vacío = no se agrega nada)
 
 # ---------------------------------------------------------------------
-# PÁGINAS WEB (navegae.htm, navegai.htm): el texto final pasado a HTML como lo
-# armaba el sistema anterior (ejemplos del 02/12/2026 12 UTC en tests/ejemplos/).
-# Cada renglón va precedido de <p>; los renglones del encabezado que empiezan
+# PÁGINAS WEB (navegae.htm, navegai.htm): el texto final pasado a HTML.
+# Formato «anterior», como lo armaba el sistema viejo (ejemplos del 02/12/2026
+# 12 UTC en tests/ejemplos/): cada renglón va precedido de <p>; los renglones del encabezado que empiezan
 # con «juntar» van en el mismo <p> que el anterior (separados por salto de
 # línea). Antes del separador va un renglón vacío: «antes_separador» es lo que
 # se escribe entre el último renglón y la raya.
 # ---------------------------------------------------------------------
 html:
+  # «secciones» (desde el 10/12/2026): página con un título por parte, avisos y zonas con el
+  # nombre en negrita, hielos en letra fija, sin colores. «anterior»: un <p> por renglón como el
+  # sistema viejo (si la web necesita ese formato, poner «anterior»: usa es/en de abajo).
+  formato: secciones
+  estilo: "body{max-width:60em;margin:1em auto;padding:0 1em;font-family:Georgia,'Times New Roman',serif;line-height:1.4}h1{font-size:1.4em;margin:0}h2{font-size:1.15em;border-bottom:1px solid;margin-top:1.6em}h3{font-size:1em;margin:1.2em 0 .4em}.fecha{font-weight:bold;margin:.2em 0 1em}dt{font-weight:bold;margin-top:.6em}dd{margin:0 0 0 2em}ul{padding-left:1.5em}pre{font-family:'Courier New',monospace;font-size:.95em;margin-left:2em;white-space:pre-wrap}"
   es:
     prefijo: "<html><head /><body>"
     sufijo: "<p>\n"

@@ -8,7 +8,7 @@ Sin ninguna diferencia de vocabulario ni de formato (el espaciado pedido el
 from pathlib import Path
 
 from core import catalogo, modelo, render
-from ayudas import C, COND, F, RESTO, SZ, V, W
+from ayudas import C, COND, F, RESTO, SZ, V, W, hielos_al_final
 
 CAT = catalogo.cargar()
 EJ = Path(__file__).parent / "ejemplos"
@@ -20,7 +20,8 @@ HIELOS = "\n".join(
 
 def modelo_ref(nombre):
     # Pedido del 04/12/2026: el encabezado dice que las olas también las da el SHN.
-    return ((EJ / nombre).read_text(encoding="utf-8")
+    # Pedido del 10/12/2026: los hielos van después de los sistemas de la parte 2.
+    return hielos_al_final((EJ / nombre).read_text(encoding="utf-8")
             .replace("INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,").replace("SEA ICE AND ICEBERGS ISSUED BY SHN", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN"))
 
 
