@@ -109,8 +109,9 @@ pytest tests          # tienen que pasar todos antes de cada commit
   - `.github/workflows/tests.yml` y `.gitlab-ci.yml` hacen lo mismo y tienen
     que quedar iguales.
   - Corren los tests en cada push, más un `pip-audit` informativo.
-- El repositorio tiene que ser **privado**: `tests/borradores/` tiene
-  nombres de pronosticadores.
+- Los borradores están anonimizados («pronosticador A, B…») desde el
+  10/12/2026, pero la historia de git todavía tiene los originales con
+  nombres: el repositorio tiene que seguir **privado** hasta que se limpie.
 
 ---
 
@@ -203,9 +204,10 @@ resumen:
 - Las contraseñas van **solo** en las variables `ENVIO_WEB_CLAVE`,
   `ENVIO_WIS_CLAVE` y `ENVIO_INTRAMET_CLAVE`. Nunca van en `envio.yaml` ni en
   git; un test lo controla.
-- **Docker**: en `.env` (está en `.gitignore`; ver `.env.example`).
-- **`streamlit run` directo**: la app **no** lee `.env`. Hay que definirlas
-  en la terminal antes de arrancar:
+- En el archivo `.env` de la raíz del repositorio (está en `.gitignore`; ver
+  `.env.example`). Lo leen Docker (`env_file`) y la app con `streamlit run`
+  (`core/entorno.py`, sin pisar las variables ya definidas).
+- O en la terminal, antes de arrancar:
 
   ```powershell
   $env:ENVIO_WIS_CLAVE = "..."
@@ -245,5 +247,5 @@ Ver «Pendiente y por revisar» → «Falta implementar» en el README:
 - manual de contingencia;
 - ingreso obligatorio y registro de actividad;
 - proteger `master`;
-- anonimizar `tests/borradores/`;
+- limpiar la historia de git (tiene los borradores antes de anonimizarlos);
 - definir dónde corre (hoy no hay servidor del SMN).

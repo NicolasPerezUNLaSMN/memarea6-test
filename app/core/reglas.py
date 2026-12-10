@@ -27,7 +27,7 @@ ABREVIATURAS = {
     "ext": "extiende", "antih": "antihorario", "anithorario": "antihorario", "incr": "aumentando",
     "decr": "disminuyendo", "des": "desmejorando", "desmej": "desmejorando",
     "dep": "depresion", "lev": "leves", "fte": "fuertes", "ftes": "fuertes",
-    # borradores de la noche (oct/nov 2026) y de Castro (dic 2026)
+    # borradores de la noche (oct/nov 2026) y dictados (dic 2026)
     "depre": "depresion", "depr": "depresion", "hor": "horario", "hro": "horario", "ocas": "ocasionalmente",
     "grad": "gradiente", "anticic": "anticiclon",
 }
@@ -83,7 +83,7 @@ ERRATAS = [
     (r"\bprobabilidad(?:es)? baja de\b", "baja probabilidad de"),
     (r"\b(\d{3,4})\s*hp a\b", r"\1hpa"),          # PDF: «987HP A»
     (r"\bhroario\b", "horario"), (r"\bantihoraio\b", "antihorario"), (r"\bdisminuyenod\b", "disminuyendo"),
-    # borradores de la noche (25/10, 31/10 y 07/11/2026) y de Castro (08/12/2026)
+    # borradores de la noche (25/10, 31/10 y 07/11/2026) y un dictado (08/12/2026)
     (r"\b(?:emjroando|mejroando|menjorando|mejornado|mejoarndo)\b", "mejorando"),
     (r"\b(?:pob|vprob|ptob|prion|porb|prb)\b", "probabilidad"),
     (r"\bdfe\b", "de"), (r"\bdle\b", "del"), (r"\bvsi\b", "vis"), (r"\buy fuertes\b", "muy fuertes"),

@@ -18,7 +18,7 @@ MODELO = (EJ / "modelo_pronostico_navegante_mapa.html").read_bytes().decode("lat
 
 
 def boletin():
-    p = Path(__file__).parent / "borradores" / "castro_navega.docx"
+    p = Path(__file__).parent / "borradores" / "pronosticador_b_dictado.docx"
     texto = interpretar.leer_archivo(p.read_bytes(), p.name)
     b, _ = interpretar.a_boletin(CAT, interpretar.interpretar_texto(CAT, texto),
                                  {"fecha": "2026-12-08", "corrida": "00", "hielos": ""})

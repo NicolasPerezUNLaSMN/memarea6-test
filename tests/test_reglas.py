@@ -69,9 +69,9 @@ def test_19_9_plantilla_vacia():
     assert "No hay pronóstico para ninguna zona." in validar.validar(CAT, b)[0]
 
 
-def test_palavecino_letras_y_sinopsis_en_un_renglon():
+def test_pronosticador_f_letras_y_sinopsis_en_un_renglon():
     """Borrador escrito con letras (M, R, F, MF, T; VIS B/R/M; CON R) y la sinopsis amontonada."""
-    b, dudas, es = boletin("navegante_palavecino2.docx", "2026-11-27")
+    b, dudas, es = boletin("pronosticador_f.docx", "2026-11-27")
     for linea in [
         "ANTICICLON 1022HPA 32S 45W MOV E NC",
         "CFNT LINEA 53S 38W 40S 46W MOV E NC",

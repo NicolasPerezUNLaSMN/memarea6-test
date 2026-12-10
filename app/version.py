@@ -8,7 +8,7 @@ Mientras sea 0.x la app está en prueba; la 1.0.0 es la primera puesta en operac
 Al cambiarla: actualizar CHANGELOG.md y etiquetar el commit (git tag v0.10.0).
 Se muestra en la app y queda guardada en cada boletín archivado y en el registro de avisos.
 """
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 
 def actualizacion() -> str:

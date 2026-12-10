@@ -30,10 +30,10 @@ def emitir(nombre, fecha, autor):
 
 
 def test_no_se_guarda_el_borrador(datos):
-    b, textos = emitir("navegante_palavecino2.docx", "2026-11-27", "Palavecino")
+    b, textos = emitir("pronosticador_f.docx", "2026-11-27", "Pronosticador F")
     assert b["texto_claro"]                                         # en memoria sí estaba
     guardado = json.loads((datos / "boletines" / "20261127_12Z.json").read_text(encoding="utf-8"))
-    assert "texto_claro" not in guardado and guardado["autor"] == "Palavecino"
+    assert "texto_claro" not in guardado and guardado["autor"] == "Pronosticador F"
     assert "texto_claro" not in almacen.cargar("20261127_12Z")
     t = almacen.textos("20261127_12Z")
     assert set(t) == {"es", "en", "navtex"}
@@ -41,32 +41,32 @@ def test_no_se_guarda_el_borrador(datos):
 
 
 def test_textos_retocados_reemplazan_los_generados(datos):
-    b, textos = emitir("navegante_palavecino2.docx", "2026-11-27", "")
+    b, textos = emitir("pronosticador_f.docx", "2026-11-27", "")
     almacen.guardar_textos(b, {**textos, "es": textos["es"] + "\nRETOCADO"})
     assert almacen.textos("20261127_12Z")["es"][1].endswith("RETOCADO")
 
 
 def test_listar_entre_fechas(datos):
-    emitir("navegante_palavecino2.docx", "2026-11-27", "")
+    emitir("pronosticador_f.docx", "2026-11-27", "")
     emitir("navegante_24-7.docx", "2026-07-24", "")
     assert almacen.listar_entre(dt.date(2026, 11, 1), dt.date(2026, 11, 30)) == ["20261127_12Z"]
     assert len(almacen.listar_entre(dt.date(2026, 1, 1), dt.date(2026, 12, 31))) == 2
 
 
 def test_estadisticas_del_periodo(datos):
-    emitir("navegante_palavecino2.docx", "2026-11-27", "Palavecino")
+    emitir("pronosticador_f.docx", "2026-11-27", "Pronosticador F")
     emitir("navegante_01-07.docx", "2026-07-01", "Otro")
     r = tablero.calcular(dt.date(2026, 11, 27), dt.date(2026, 11, 27))
     assert r["boletines"] == 1 and r["fuerza_max"] == 8
     assert r["avisos_temporal"] == 3                         # 490, 491 y el nuevo; 489 es solo un cese
-    assert list(r["por_autor"]["autor"]) == ["Palavecino"]
+    assert list(r["por_autor"]["autor"]) == ["Pronosticador F"]
     zonas = r["por_zona"].set_index("zona_id")
     assert zonas.loc["norte", "fuerza_max"] == 8 and zonas.loc["rdp_int", "fuerza_max"] == 4
     assert "LLUVIAS" in set(r["fenomenos"]["fenomeno"])
     assert len(r["por_dia"]) == 1 and r["por_dia"]["avisos_temporal"].iloc[0] == 3
 
     todo = tablero.calcular(dt.date(2026, 1, 1), dt.date(2026, 12, 31))
-    assert todo["boletines"] == 2 and set(todo["por_autor"]["autor"]) == {"Palavecino", "Otro"}
+    assert todo["boletines"] == 2 and set(todo["por_autor"]["autor"]) == {"Pronosticador F", "Otro"}
     assert tablero.calcular(dt.date(2025, 1, 1), dt.date(2025, 12, 31)) == {"vacio": True}
 
 

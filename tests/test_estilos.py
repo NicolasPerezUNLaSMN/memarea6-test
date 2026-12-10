@@ -20,8 +20,8 @@ def contiene(es, *lineas):
         assert l in es, l
 
 
-def test_kseminski_idem_resaltado_y_gradiente_en_sinopsis():
-    b, dudas, es = boletin("kseminski.docx", "2026-11-08")
+def test_pronosticador_d_idem_resaltado_y_gradiente_en_sinopsis():
+    b, dudas, es = boletin("pronosticador_d.docx", "2026-11-08")
     contiene(es,
              "AVISO 466 ACTUALIZADO: FUERTE GRADIENTE BARICO PROVOCA VIENTO FUERZA 8 DEL SECTOR W CON RAFAGAS EN COSTA "
              "PATAGONIA SUR COSTA FIN DEL MUNDO COSTA DE ISLAS MALVINAS AREA PASAJE DE DRAKE",
@@ -36,8 +36,8 @@ def test_kseminski_idem_resaltado_y_gradiente_en_sinopsis():
     assert validar.validar(CAT, b)[0] == []
 
 
-def test_cabral_telegrafico_cuadrantes_y_seccion_navtex():
-    b, dudas, es = boletin("cabral.docx", "2026-11-30")
+def test_pronosticador_a_telegrafico_cuadrantes_y_seccion_navtex():
+    b, dudas, es = boletin("pronosticador_a.docx", "2026-11-30")
     contiene(es,
              "ANTICICLON 1039HPA 34S 29W MOV E NC EXTIENDE EJE DE CUÑA EN 34S 29W 48S 27W 57S 27W MOV E",
              "ANTICICLON 1035HPA 53S 83W MOV NE EXP 45S 62W EL 01/0900",
@@ -50,8 +50,8 @@ def test_cabral_telegrafico_cuadrantes_y_seccion_navtex():
     assert "horario o antihorario" in motivos
 
 
-def test_guetti_cpf_spf_y_cambios_encadenados():
-    b, dudas, es = boletin("guetti.docx", "2026-11-20")
+def test_pronosticador_c_cpf_spf_y_cambios_encadenados():
+    b, dudas, es = boletin("pronosticador_c.docx", "2026-11-20")
     contiene(es,
              "DEPRESION 993HPA 43S 50W MOV S DPN EXP 45S 50W EL 21/1200 EXTIENDE OFNT EN 44S 41W 45S 57W 39S 56W MOV S",
              "DEPRESION 1011HPA 36S 29W MOV E WKN\n",
@@ -75,8 +75,8 @@ def test_un_renglon_por_elemento_2022():
     assert validar.validar(CAT, b)[0] == []
 
 
-def test_pdf_montero():
-    b, dudas, es = boletin("montero_1.pdf", "2026-11-14")
+def test_pdf_pronosticador_e():
+    b, dudas, es = boletin("pronosticador_e_1.pdf", "2026-11-14")
     contiene(es,
              "DEPRESION 978HPA 55S 47W MOV NE NC EXP 54S 25W EL 15/0000 EXTIENDE CFNT EN 54S 49W 53S 53W 53S 59W MOV E",
              "COSTA PATAGONIA SUR(48ºS - 54ºS): SECTOR W 5/6 CON RAFAGAS BACK SECTOR S 6/7 RAFAGAS CON INTENSIDAD 8 EL "
@@ -89,7 +89,7 @@ def test_pdf_montero():
 
 
 def test_navtex_formato():
-    b, _, _ = boletin("kseminski.docx", "2026-11-08")
+    b, _, _ = boletin("pronosticador_d.docx", "2026-11-08")
     nav = render.generar_navtex(CAT, b)
     lineas = nav.rstrip("\n").split("\n")
     # Formato del modelo con avisos del 02/12 (ver test_modelo_020000.py)

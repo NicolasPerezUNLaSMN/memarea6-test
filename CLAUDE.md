@@ -41,6 +41,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/disco.py` | Escritura atómica de todo lo que va a `DATA_DIR` |
 | `app/core/acceso.py` | Ingreso con Microsoft/Google y quién puede entrar |
 | `app/core/palabras.py` | Palabras habilitadas (`config/palabras_habilitadas.yaml`) |
+| `app/core/entorno.py` | Lee el `.env` al correr con `streamlit run` (Docker lo lee solo); no pisa lo ya definido |
 | `app/core/envio.py` | Envío por FTP preparado: paquete, plan, simulacro (.zip) y prueba de conexión por destino (`config/envio.yaml`; la prueba no sube nada); el envío no está implementado |
 | `app/core/plantilla.py` | Template de Word para el borrador (renglones de ayuda con «»», que el intérprete ignora) |
 | `scripts/grabar_tutorial.py` | Graba el video tutorial (Playwright + Edge, subtítulos dentro del video) → `app/static/tutorial/tutorial_memareavi.mp4`; regrabarlo si cambia la interfaz |
@@ -53,7 +54,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 - **Una forma nueva de escribir de los pronosticadores** se suma a las tablas de `reglas.py`, con un caso en `tests/`.
 - **Los tests reproducen boletines reales** (`tests/ejemplos/`, `tests/borradores/`). Si un cambio rompe esa reproducción, es una regresión salvo que se decida otra cosa explícitamente.
 - Los datos viven en `DATA_DIR` (por defecto `./data`; en Docker, `./data` montada en `/data`): archivo de boletines, `registro_avisos.json` (+ `.anterior`), `estadisticas/*.csv`. No hay base de datos y corre una sola instancia. **Todo archivo de `DATA_DIR` se escribe con `core/disco.escribir()`** (temporal + renombre atómico), nunca con `write_text`/`open("w")`. Si el registro no se puede leer, la app se detiene (`RegistroIlegible`) en vez de numerar desde 0. Ver «Datos y persistencia» en el README.
-- `tests/borradores/` tiene borradores reales con nombres de pronosticadores: el repo tiene que ser privado.
+- `tests/borradores/` tiene borradores reales, anonimizados el 10/12/2026 («pronosticador_a.docx»…, sin autores en los Word ni firmas). Un borrador nuevo se agrega anonimizado. La historia de git todavía tiene los originales con nombres: el repo tiene que ser privado.
 
 ## Decisiones ya tomadas (no volver a discutirlas sin pedido explícito)
 
@@ -81,7 +82,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 - Envío por FTP (web pública www3, WMO/WIS wis1, INTRAMET): **preparado, sin implementar**. Destinos y archivos en `app/config/envio.yaml` (contraseñas en variables `ENVIO_*_CLAVE`, nunca en el repo); `core/envio.py` arma el paquete desde el archivo de boletines y el plan por destino (panel en «Archivo»); `enviar()` tiene la especificación y lanza NotImplementedError. «Probar conexión» (`probar_conexion()`: connect, login, cwd, nlst, quit; nunca sube) y el simulacro .zip ya están. Los nombres de archivo de cada destino los leen otros sistemas (confirmados el 10/12/2026): no cambiarlos. Ruta de INTRAMET desconocida (`ruta: null`). navegae.htm y navegai.htm ya se generan (`render.html`: por secciones desde el 10/12/2026; el formato del sistema anterior queda con `catalogo.yaml` → `html.formato: anterior`), y los mapas `mapa_avisos.svg` y `mapa_avisos_polar.svg` (nuevos, para la web; nombres provisorios). También `pronostico_navegante_mapa.html` y `pronostico_navegante_mapa_nuevo.html` (`core/web_mapa.py`). Faltan: `pronostico_navegante_mapa2.html` (¿qué muestra?), archivos de INTRAMET, codificación/CRLF/SOH-ETX de WIS y las contraseñas (ver los PHP viejos transmitir_htm.php, transmitir_txt.php, ftpfunc.php). No implementar el envío sin pedido explícito.
 - Validar con web que navegae/navegai por secciones se muestran bien (si necesitan los delimitadores heredados, `html.formato: anterior`) y el nombre del .svg; con Mariano, que los CSV de estadísticas entren bien en la base histórica.
 - Confirmar con pronóstico los puntos marcados `REVISAR` en `catalogo.yaml` (escala de viento, estaciones NAVTEX, redacción de avisos de olas, inglés).
-- Camino a producción (1.0.0): lista en el README («Pendiente y por revisar» → «Falta implementar»): respaldo automático, manual de contingencia, ingreso obligatorio, registro de actividad, proteger `master`, anonimizar `tests/borradores/`.
+- Camino a producción (1.0.0): lista en el README («Pendiente y por revisar» → «Falta implementar»): respaldo automático, manual de contingencia, ingreso obligatorio, registro de actividad, proteger `master`, limpiar la historia de git de los borradores con nombres.
 
 ## Versiones y CI
 

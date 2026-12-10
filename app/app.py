@@ -16,6 +16,9 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core import entorno  # noqa: E402
+
+entorno.cargar_env()    # el .env del repositorio, también con «streamlit run» (no pisa lo ya definido)
 from version import __version__  # noqa: E402
 from core import (acceso, almacen, catalogo, envio, estadisticas, ia, interpretar, modelo, palabras, plantilla,  # noqa: E402
                   registro, render, tablero, validar)

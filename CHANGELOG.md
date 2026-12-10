@@ -7,7 +7,13 @@ etiqueta en git (`v0.9.0`).
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-10
+
+Versión que se entrega a los desarrolladores (ver `docs/DESARROLLO.md`).
+
 ### Agregado
+- Con `streamlit run` la app lee el `.env` de la carpeta del repositorio, como
+  Docker (`core/entorno.py`). Lo ya definido en la terminal manda.
 - Envío por FTP (sigue sin enviar): «Archivo» → «Envío por FTP» tiene, por
   destino, el botón «Probar conexión» (entra al servidor, va a la carpeta, la
   lista y sale, sin subir ni borrar nada; dice qué archivos del destino ya están
@@ -40,7 +46,7 @@ etiqueta en git (`v0.9.0`).
   archivo y estadísticas). Se graba con `scripts/grabar_tutorial.py`.
 - Mapa de avisos en SVG (`mapa_avisos.svg`) en el paquete de envío a la web
   (nombre provisorio, a confirmar con web; el envío sigue sin implementar).
-- Intérprete: formas de los borradores de la noche y de Castro (oct–dic 2026):
+- Intérprete: formas de los borradores de la noche y dictados (oct–dic 2026):
   tormentas «algunas fuertes», «aisladas, algunas fuertes», «(aisladas)
   ocasionalmente fuertes» y lo mismo con «intensas» (en inglés SOME HVY / OCNL
   HVY, a revisar); «chaparrones de lluvia y nieve»; «depre», «depr», «dep.»;
@@ -69,11 +75,17 @@ etiqueta en git (`v0.9.0`).
   en `static/costa_polar.json` (`scripts/costa_natural_earth.py`).
 
 ### Documentación
+- Guía para desarrolladores (`docs/DESARROLLO.md`): flujo interno de punta a
+  punta, datos del boletín, módulos, tests y lo que falta del envío por FTP
+  (estado, destinos, preguntas abiertas por área y cómo implementar `enviar()`).
 - README reorganizado para desarrollo: diagramas de qué hace y qué falta,
   entrada y salida, datos y persistencia con tamaños, lo pendiente y por
   revisar (delimitadores de las páginas web, base histórica) y cómo pasar a GitLab.
 
 ### Cambiado
+- Borradores de prueba anonimizados (`tests/borradores/`): archivos con nombre
+  de pronosticador renombrados («pronosticador_a.docx»…), sin autores en los
+  Word ni firmas. La historia de git todavía tiene los originales.
 - Páginas web `navegae.htm` / `navegai.htm`: ahora son una página HTML completa con
   secciones, sin colores: título y fecha, un título por parte, avisos y zonas con
   el nombre en negrita, sistemas en lista y el informe de hielos en letra fija. El

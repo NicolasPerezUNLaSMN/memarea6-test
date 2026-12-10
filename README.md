@@ -226,9 +226,12 @@ Por eso:
       etiquetadas.
 - [ ] Sacar del contenedor lo que no se usa con el intérprete por reglas
       (librería `anthropic`).
-- [ ] **Anonimizar** `tests/borradores/` (tienen nombres de pronosticadores)
-      sin romper los tests. Mientras tanto el repositorio tiene que ser
-      privado.
+- [x] **Anonimizar** `tests/borradores/`: hecho el 10/12/2026 (nombres de
+      archivo, autores de los Word y firmas → «pronosticador A, B…»).
+- [ ] **Historia de git**: los commits anteriores al 10/12/2026 todavía tienen
+      los borradores con nombres. Mientras no se limpie (o se arranque un
+      repositorio nuevo sin esa historia), el repositorio tiene que ser
+      **privado**.
 - [ ] **Dónde corre**: hoy no hay servidor del SMN previsto; corre en una
       máquina personal (local o Docker) y en Streamlit Cloud para pruebas.
 
@@ -280,6 +283,12 @@ Hoy la app corre en (no hay servidor en el SMN):
   pip install -r requirements.txt
   streamlit run app/app.py                            # http://localhost:8501
   ```
+
+  En Windows, si PowerShell no deja activar el entorno («la ejecución de
+  scripts está deshabilitada»), no hace falta activarlo:
+  `.venv\Scripts\python -m streamlit run app/app.py`. La app lee el `.env`
+  de la carpeta del repositorio (igual que Docker), sin pisar las variables ya
+  definidas en la terminal.
 
 - **Docker** (Docker Desktop o Docker Engine con Compose), en la misma máquina:
 

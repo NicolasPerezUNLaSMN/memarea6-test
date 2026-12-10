@@ -1,6 +1,6 @@
 """Pedidos del 09/12/2026 y borradores reales de la noche (tests/borradores/):
 metarea_25-10_00z.doc, metarea_31-10_00z.doc, metarea_07-11_00z.doc (en realidad .docx renombrados)
-y castro_navega.docx (dictado, 08/12/2026 00 UTC).
+y pronosticador_b_dictado.docx (dictado, 08/12/2026 00 UTC).
 
 - «tormentas, algunas fuertes», «aisladas, algunas fuertes», «ocasionalmente fuertes» y lo mismo con
   «intensas»: se perdía el «algunas» o se omitía la palabra;
@@ -22,7 +22,7 @@ from core import catalogo, interpretar, mapa, registro, reglas, render, validar
 CAT = catalogo.cargar()
 B = Path(__file__).parent / "borradores"
 NOCHE = {"metarea_25-10_00z.doc": "2026-10-25", "metarea_31-10_00z.doc": "2026-10-31",
-         "metarea_07-11_00z.doc": "2026-11-07", "castro_navega.docx": "2026-12-08"}
+         "metarea_07-11_00z.doc": "2026-11-07", "pronosticador_b_dictado.docx": "2026-12-08"}
 
 
 def generar(nombre):
@@ -49,9 +49,9 @@ def test_borradores_de_la_noche_sin_errores(nombre):
     errores, _ = validar.validar(CAT, b)
     assert errores == []
     assert len(b["zonas"]) == 16                      # las 10 costas y las 6 áreas
-    # única duda que queda: Castro escribió «cambiando … sw» sin sentido de giro
+    # única duda que queda: el pronosticador escribió «cambiando … sw» sin sentido de giro
     assert [d["motivo"][:40] for d in dudas] == (
-        ["El cambio de dirección no dice si es hor"] if nombre == "castro_navega.docx" else [])
+        ["El cambio de dirección no dice si es hor"] if nombre == "pronosticador_b_dictado.docx" else [])
 
 
 def test_doc_que_es_docx_y_doc_viejo():
@@ -94,8 +94,8 @@ def test_noche_31_10_y_07_11():
     assert [s["navtex"] for s in b["sinopsis"]] == [False, False, True, True]     # «(navtex)» y «)navtex)»
 
 
-def test_castro_dictado():
-    b, _ = generar("castro_navega.docx")
+def test_pronosticador_b_dictado():
+    b, _ = generar("pronosticador_b_dictado.docx")
     es = render.generar(CAT, b, "es")
     assert [(a["numero"], a["estado"]) for a in b["avisos"]][:2] == [("505", "cese"), ("503", "nuevo")]
     assert "DEPRESION 996HPA 31S 43W PROVOCARA VIENTO FUERZA 9 DEL SECTOR N CON RAFAGAS ENTRE 35S-40S 20W-30W " \
@@ -198,7 +198,7 @@ def test_hielos_con_grados_y_minutos():
 
 # ---------------------------------------------------------------- mapa en sector polar (prototipo)
 def test_mapa_polar_prototipo():
-    b, _ = generar("castro_navega.docx")
+    b, _ = generar("pronosticador_b_dictado.docx")
     rect, polar = mapa.svg(CAT, b), mapa.svg(CAT, b, tipo="polar")
     assert rect == mapa.svg(CAT, b, tipo="rectangular")          # por defecto, el de siempre
     assert "ANTÁRTIDA" in polar and '<clipPath id="marco"><polygon' in polar
