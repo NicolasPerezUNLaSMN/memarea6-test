@@ -73,6 +73,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 ## Documentación
 
 - `README.md`: uso, instalación y funcionamiento.
+- `docs/DESARROLLO.md`: guía para desarrolladores: flujo interno, datos del boletín, módulos, tests y **lo que falta del envío por FTP** (estado, destinos, preguntas abiertas, cómo implementar `enviar()`).
 - Documento funcional con diagramas: «meMareaVI — Documentación del sistema» (Claude Doc).
 
 ## Pendiente
@@ -80,7 +81,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 - Envío por FTP (web pública www3, WMO/WIS wis1, INTRAMET): **preparado, sin implementar**. Destinos y archivos en `app/config/envio.yaml` (contraseñas en variables `ENVIO_*_CLAVE`, nunca en el repo); `core/envio.py` arma el paquete desde el archivo de boletines y el plan por destino (panel en «Archivo»); `enviar()` tiene la especificación y lanza NotImplementedError. «Probar conexión» (`probar_conexion()`: connect, login, cwd, nlst, quit; nunca sube) y el simulacro .zip ya están. Los nombres de archivo de cada destino los leen otros sistemas (confirmados el 10/12/2026): no cambiarlos. Ruta de INTRAMET desconocida (`ruta: null`). navegae.htm y navegai.htm ya se generan (`render.html`: por secciones desde el 10/12/2026; el formato del sistema anterior queda con `catalogo.yaml` → `html.formato: anterior`), y los mapas `mapa_avisos.svg` y `mapa_avisos_polar.svg` (nuevos, para la web; nombres provisorios). También `pronostico_navegante_mapa.html` y `pronostico_navegante_mapa_nuevo.html` (`core/web_mapa.py`). Faltan: `pronostico_navegante_mapa2.html` (¿qué muestra?), archivos de INTRAMET, codificación/CRLF/SOH-ETX de WIS y las contraseñas (ver los PHP viejos transmitir_htm.php, transmitir_txt.php, ftpfunc.php). No implementar el envío sin pedido explícito.
 - Validar con web que navegae/navegai por secciones se muestran bien (si necesitan los delimitadores heredados, `html.formato: anterior`) y el nombre del .svg; con Mariano, que los CSV de estadísticas entren bien en la base histórica.
 - Confirmar con pronóstico los puntos marcados `REVISAR` en `catalogo.yaml` (escala de viento, estaciones NAVTEX, redacción de avisos de olas, inglés).
-- Camino a producción (1.0.0): lista en el README («Camino a producción»): respaldo automático, manual de contingencia, ingreso obligatorio, registro de actividad, proteger `master`, anonimizar `tests/borradores/`.
+- Camino a producción (1.0.0): lista en el README («Pendiente y por revisar» → «Falta implementar»): respaldo automático, manual de contingencia, ingreso obligatorio, registro de actividad, proteger `master`, anonimizar `tests/borradores/`.
 
 ## Versiones y CI
 

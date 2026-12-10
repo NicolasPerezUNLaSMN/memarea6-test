@@ -10,14 +10,16 @@ siempre** (Word, PDF, .txt o en pantalla) y la app arma los boletines de
 difusión con el formato exacto de lo emitido:
 
 - **WWST01** castellano, **WWST02** inglés y **WWST03** NAVTEX (inglés);
-- las páginas web `navegae.htm` / `navegai.htm` y el mapa de avisos (.svg);
+- las páginas web `navegae.htm` / `navegai.htm`, el mapa de avisos (.svg) y las
+  páginas del mapa con el pronóstico de cada zona (`pronostico_navegante_mapa*.html`);
 - el archivo de boletines, la numeración de avisos y los CSV de estadísticas.
 
 Estado: **versión de prueba** (0.x, ver `CHANGELOG.md`). El envío por FTP
 está preparado pero no implementado. Lo que falta está en
 [Pendiente y por revisar](#pendiente-y-por-revisar).
 
-> Para desarrollo: leer primero este README hasta «Pendiente y por revisar» y
+> **Para desarrollo**: empezar por [`docs/DESARROLLO.md`](docs/DESARROLLO.md)
+> (flujo interno, datos, módulos, tests y lo que falta del envío por FTP) y
 > `CLAUDE.md` (reglas del proyecto y decisiones ya tomadas). El documento
 > funcional con diagramas es «meMareaVI — Documentación del sistema»
 > (`docs/`).
@@ -49,11 +51,13 @@ flowchart LR
         S3["WWST03 NAVTEX"]
         S4["navegae.htm · navegai.htm"]
         S5["Mapa de avisos .svg"]
+        S6["pronostico_navegante_mapa.html<br/>y _nuevo.html"]
     end
-    G --> S1 & S2 & S3 & S4 & S5
+    G --> S1 & S2 & S3 & S4 & S5 & S6
 
     G --> DATA[("DATA_DIR<br/>archivo · numeración · estadísticas")]
     S1 & S2 & S3 --> P["Pronosticador descarga<br/>y transmite como hoy"]
+    DATA -.-> FTP["Envío por FTP: web, WIS, INTRAMET<br/>(preparado; falta subir)"]
     P -.-> SAT["Iridium GMDSS · Inmarsat MSDS<br/>(accesos desde la app)"]
 ```
 
@@ -65,9 +69,9 @@ flowchart LR
     classDef revisar fill:#e3f2fd,stroke:#1565c0,color:#0d47a1,text-align:left
     classDef falta fill:#fff3cd,stroke:#b8860b,color:#5d4200,text-align:left
 
-    H["<b>Hecho</b><br/>• Interpretación sin IA de borradores reales<br/>• WWST01/02/03 idénticos a los modelos finales<br/>• Numeración de avisos de temporal y de olas<br/>• Hielos, olas y mapa de avisos<br/>• navegae.htm, navegai.htm y mapa .svg<br/>• Archivo, estadísticas CSV, copia de seguridad<br/>• Ingreso Microsoft/Google, Docker, CI, versiones"]:::hecho
+    H["<b>Hecho</b><br/>• Interpretación sin IA de borradores reales<br/>• WWST01/02/03 idénticos a los modelos finales<br/>• Numeración de avisos de temporal y de olas<br/>• Hielos, olas y mapa de avisos<br/>• navegae.htm, navegai.htm, mapa .svg y mapas HTML<br/>• FTP: paquete, simulacro y prueba de conexión<br/>• Archivo, estadísticas CSV, copia de seguridad<br/>• Ingreso Microsoft/Google, Docker, CI, versiones"]:::hecho
     R["<b>Por revisar con otras áreas</b><br/>• Pronóstico: los REVISAR del catálogo<br/>• Web: delimitadores «p» de las .htm<br/>• Web: nombre y lugar del mapa .svg<br/>• Mariano: CSV en la base histórica<br/>• Modelo de aviso por depresión"]:::revisar
-    F["<b>Falta</b><br/>• Envío por FTP: web, WIS, INTRAMET<br/>• Mapas HTML de la web<br/>• Respaldo automático de DATA_DIR<br/>• Ingreso obligatorio y registro de actividad<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
+    F["<b>Falta</b><br/>• Envío por FTP: subir los archivos (enviar())<br/>• pronostico_navegante_mapa2.html<br/>• Respaldo automático de DATA_DIR<br/>• Ingreso obligatorio y registro de actividad<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
 
     H --> R --> F --> V1(["1.0.0<br/>puesta en operación"])
 ```
@@ -204,12 +208,14 @@ Por eso:
 
 ### Falta implementar
 
-- [ ] **Envío por FTP** (web pública www3, WMO/WIS wis1, INTRAMET): paquete y
-      plan por destino ya están (`core/envio.py`, `config/envio.yaml`,
-      `enviar()` tiene la especificación). Falta el segundo mapa HTML
-      (`pronostico_navegante_mapa2.html`: ¿qué muestra?), qué recibe INTRAMET, codificación,
-      CRLF y SOH/ETX de WIS, y las contraseñas (variables `ENVIO_*_CLAVE`,
-      nunca en el repositorio).
+- [ ] **Envío por FTP** (web pública www3, WMO/WIS wis1, INTRAMET): destinos
+      confirmados; paquete, plan, simulacro y prueba de conexión ya están
+      (`core/envio.py`, `config/envio.yaml`). Falta `enviar()` (tiene la
+      especificación), el registro de envíos, el segundo mapa HTML
+      (`pronostico_navegante_mapa2.html`: ¿qué muestra?), la ruta y los archivos
+      de INTRAMET, codificación/CRLF/SOH-ETX de WIS y las contraseñas (variables
+      `ENVIO_*_CLAVE`, nunca en el repositorio). Todo detallado en
+      [`docs/DESARROLLO.md`](docs/DESARROLLO.md#6-lo-que-falta-envío-por-ftp).
 - [ ] **Respaldo automático** y diario de `data/` fuera de la máquina, con una
       prueba de restauración.
 - [ ] **Manual de contingencia**: qué hacer si la app no levanta, cómo
@@ -248,7 +254,8 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/estadisticas.py` / `tablero.py` | CSV de estadísticas y su resumen entre fechas |
 | `app/core/almacen.py` / `disco.py` | Archivo de boletines, copia de seguridad, escritura atómica |
 | `app/core/acceso.py` | Ingreso con Microsoft/Google |
-| `app/core/envio.py` | Paquete y plan de envío por FTP (el envío no está implementado) |
+| `app/core/web_mapa.py` | Páginas web del mapa con el texto de cada zona |
+| `app/core/envio.py` | Envío por FTP: paquete, plan, simulacro y prueba de conexión (subir no está implementado) |
 | `app/core/plantilla.py` | Template de Word para el borrador |
 | `app/config/catalogo.yaml` | Todo el vocabulario, traducciones, zonas, estaciones NAVTEX, mapa |
 | `app/config/envio.yaml` | Destinos FTP, archivos y accesos a Iridium/Inmarsat |
@@ -574,6 +581,8 @@ ese archivo no se registra ningún nombre.
 Secrets*; en Docker se monta (línea comentada en `docker-compose.yml`).
 
 ## Envío por FTP (preparado, todavía no envía)
+
+Estado, preguntas abiertas y cómo implementarlo: [`docs/DESARROLLO.md`](docs/DESARROLLO.md#6-lo-que-falta-envío-por-ftp).
 
 Destinos del sistema anterior en `app/config/envio.yaml`:
 
