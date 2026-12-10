@@ -71,7 +71,7 @@ flowchart LR
 
     H["<b>Hecho</b><br/>• Interpretación sin IA de borradores reales<br/>• WWST01/02/03 idénticos a los modelos finales<br/>• Numeración de avisos de temporal y de olas<br/>• Hielos, olas y mapa de avisos<br/>• navegae.htm, navegai.htm, mapa .svg y mapas HTML<br/>• FTP: paquete, simulacro y prueba de conexión<br/>• Archivo, estadísticas CSV, copia de seguridad<br/>• Ingreso Microsoft/Google, Docker, CI, versiones"]:::hecho
     R["<b>Por revisar con otras áreas</b><br/>• Pronóstico: los REVISAR del catálogo<br/>• Web: delimitadores «p» de las .htm<br/>• Web: nombre y lugar del mapa .svg<br/>• Cómo llega el boletín a la base histórica<br/>• Modelo de aviso por depresión"]:::revisar
-    F["<b>Falta</b><br/>• Envío por FTP: subir los archivos (enviar())<br/>• Respaldo automático de DATA_DIR<br/>• Ingreso obligatorio y registro de actividad<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
+    F["<b>Falta</b><br/>• Envío por FTP: subir los archivos (enviar())<br/>• Respaldo automático de DATA_DIR<br/>• Manual de contingencia<br/>• Servidor donde correr (hoy no hay)"]:::falta
 
     H --> R --> F --> V1(["1.0.0<br/>puesta en operación"])
 ```
@@ -208,6 +208,11 @@ Por eso:
 
 ### A futuro (documentado, no para resolver ahora)
 
+- **Opcional, a evaluar**: hacer obligatorio el ingreso con cuenta (hoy es
+  opcional, `core/acceso.py`) y llevar un registro de actividad (quién generó,
+  retocó o descargó cada corrida). No es requisito para producción: cada
+  boletín archivado ya guarda la versión de la app y, si se ingresó con
+  cuenta, quién lo generó.
 - **Marambio**: esa oficina sigue con el sistema anterior, que genera
   `pronostico_navegante_mapa2.html`. meMareaVI no lo genera ni lo envía, para
   no pisarlo, y el sistema anterior sigue vivo mientras tanto. Si meMareaVI anda
@@ -229,8 +234,6 @@ Por eso:
       prueba de restauración.
 - [ ] **Manual de contingencia**: qué hacer si la app no levanta, cómo
       restaurar una copia, cómo volver al sistema anterior y a quién avisar.
-- [ ] **Ingreso obligatorio** en producción y **registro de actividad**
-      (quién generó, retocó o descargó cada corrida, y los errores).
 - [ ] **Proteger `master`** y publicar en producción solo versiones
       etiquetadas.
 - [ ] Sacar del contenedor lo que no se usa con el intérprete por reglas

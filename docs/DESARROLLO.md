@@ -244,10 +244,12 @@ Ver «Pendiente y por revisar» → «Falta implementar» en el README:
 
 - respaldo automático de `DATA_DIR`;
 - manual de contingencia;
-- ingreso obligatorio y registro de actividad;
 - proteger `master`;
 - limpiar la historia de git (tiene los borradores antes de anonimizarlos);
 - definir dónde corre (hoy no hay servidor del SMN).
+
+Opcional, no requisito: ingreso obligatorio con cuenta y registro de actividad
+(ver «A futuro» en el README).
 
 ---
 
