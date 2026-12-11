@@ -181,18 +181,15 @@ Por eso:
 
 ### Por validar con otras áreas
 
-- [ ] **Páginas web `navegae.htm` / `navegai.htm` (con web)**: desde el 10/12/2026
-      salen con secciones (`catalogo.yaml` → `html.formato: secciones`): página HTML
-      completa, sin colores, con el mismo texto del boletín (sin el resumen de hielos
-      en un renglón, la raya ni NNNN=). Confirmar con web que la muestran tal cual;
-      si algo la lee buscando los `<p>`, volver a `formato: anterior`, que reproduce
-      carácter por carácter los HTML del sistema anterior, con sus
-      delimitadores raros que nadie escribió a mano: `<html><head /><body>`
-      sin cerrar, `<p>` por renglón sin `</p>`, `<p><p>` antes de la raya en
-      castellano y `<p></p>` en inglés, y los renglones de presión/Beaufort
-      unidos en un mismo `<p>`. Confirmar si la web los necesita así o si se
-      pueden limpiar (`catalogo.yaml` → `html`, modelos en
-      `tests/ejemplos/modelo_navega*_021200.htm`).
+- [ ] **Páginas web `navegae.htm` / `navegai.htm`**: salen con el formato del
+      sistema anterior (`catalogo.yaml` → `html.formato: anterior`), carácter por
+      carácter, con sus delimitadores raros: `<html><head /><body>` sin cerrar,
+      `<p>` por renglón sin `</p>`, `<p><p>` antes de la raya en castellano y
+      `<p></p>` en inglés, y los renglones de presión/Beaufort unidos en un mismo
+      `<p>` (modelos en `tests/ejemplos/modelo_navega*_021200.htm`). **Hay un
+      proceso que los lee así**: el 10/12/2026 se probó un formato con secciones
+      (`formato: secciones`, sigue disponible) y lo rompió, por lo que el 11/12 se
+      volvió al anterior. Averiguar qué proceso es antes de cambiar el formato.
 - [ ] **Base histórica**: averiguar cómo y cuándo llega hoy el boletín a la
       base de datos histórica (probablemente un proceso que se dispara después
       del envío a WIS). Los CSV de `estadisticas/` son aparte, para el uso

@@ -1,4 +1,4 @@
-"""Páginas web navegae.htm / navegai.htm: formato por secciones (el de uso) y el del sistema anterior.
+"""Páginas web navegae.htm / navegai.htm: el formato del sistema anterior (el de uso) y el opcional por secciones.
 
 Modelos: lo que generó el sistema anterior el 02/12/2026 12 UTC (tests/ejemplos/modelo_navega*_021200.htm).
 Se compara solo la forma (prefijo, <p> por renglón, encabezado juntado, renglón vacío antes del separador,
@@ -47,21 +47,22 @@ def test_envio_arma_los_html(tmp_path, monkeypatch):
     conf = envio.cargar()
     destino = next(n for n, x in conf["destinos"].items() if "navegae.htm" in x["archivos"])
     arch = {a["nombre"]: a for a in envio.paquete(conf, destino, "20261202_00Z")}
-    es, en = arch["navegae.htm"]["datos"].decode("ascii"), arch["navegai.htm"]["datos"].decode("ascii")
-    assert es == render.html(CAT, (EJ / "modelo_WWST01_020000.txt").read_text(encoding="utf-8"), "es")
-    assert es.startswith("<!DOCTYPE html>") and "<h2>2 PARTE SINOPSIS GENERAL" in es
-    assert '<html lang="en">' in en and "<h2>PART 3 FORECAST" in en
+    # formato del sistema anterior (11/12/2026: el de secciones rompió un proceso que lee estos archivos)
+    assert CAT["html"]["formato"] == "anterior"
+    assert arch["navegae.htm"]["datos"] and arch["navegae.htm"]["datos"].startswith(b"<html><head /><body><p>WWST01")
+    assert arch["navegai.htm"]["datos"].startswith(b"<p><p>WWST02")
+    es = render.html(CAT, (EJ / "modelo_WWST01_020000.txt").read_text(encoding="utf-8"), "es")
+    assert arch["navegae.htm"]["datos"] == es.encode("utf-8")
 
 
-# ---------------------------------------------------------------- formato por secciones (10/12/2026)
+# ------------------------------------- formato por secciones (10/12/2026; opcional desde el 11/12/2026)
 def test_secciones_estructura_y_mismo_texto():
     import html as h
     import re
 
     from ayudas import hielos_al_final
     txt = hielos_al_final((EJ / "modelo_WWST01_301200.txt").read_text(encoding="utf-8"))
-    es = render.html(CAT, txt, "es")
-    assert CAT["html"]["formato"] == "secciones"
+    es = render.html(CAT, txt, "es", "secciones")
     assert es.startswith('<!DOCTYPE html>\n<html lang="es">') and es.endswith("</html>\n")
     assert "<h1>BOLETIN METEOROLOGICO PARA NAVEGANTES - METAREA 6</h1>" in es
     assert re.findall(r"<h2>(.*?)</h2>", es) == [
@@ -85,7 +86,7 @@ def test_secciones_estructura_y_mismo_texto():
 
 
 def test_secciones_ingles_y_zona_dividida():
-    en = render.html(CAT, (EJ / "modelo_WWST02_020000.txt").read_text(encoding="utf-8"), "en")
+    en = render.html(CAT, (EJ / "modelo_WWST02_020000.txt").read_text(encoding="utf-8"), "en", "secciones")
     assert '<html lang="en">' in en and "<h2>PART 1 GALE WARNING:</h2>" in en and "<h3>OCEANIC AREAS</h3>" in en
     assert "PRESSURE HPA<br>" in en
     assert "<dd><b>E OF 30W:</b> NW 5/6 WITH GUSTS" in en and "<dd><b>REST OF THE AREA:</b>" in en
@@ -94,5 +95,5 @@ def test_secciones_ingles_y_zona_dividida():
 def test_secciones_sin_avisos_y_sin_hielos():
     txt = ("WWST01 SABM 101200\nBOLETIN METEOROLOGICO PARA NAVEGANTES - METAREA 6 -\n10-12-2026, 12:00 UTC.\n"
            "1 PARTE\nNO HAY AVISOS\n\n\n2 PARTE SINOPSIS GENERAL A LAS 09:00UTC\nANTICICLON 1020HPA 38S 40W MOV E\n")
-    es = render.html(CAT, txt, "es")
+    es = render.html(CAT, txt, "es", "secciones")
     assert "<h2>1 PARTE</h2>\n<p>NO HAY AVISOS</p>" in es and "<h3>" not in es

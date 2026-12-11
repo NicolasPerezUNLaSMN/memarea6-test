@@ -8,6 +8,10 @@ etiqueta en git (`v0.9.0`).
 ## [Sin publicar]
 
 ### Corregido
+- `navegae.htm` / `navegai.htm` vuelven al formato del sistema anterior (un `<p>`
+  por renglón, idéntico a lo que generaba): el formato por secciones de la 0.10.0
+  rompió un proceso que lee esos archivos. El de secciones queda disponible
+  (`catalogo.yaml` → `html.formato: secciones`) pero no se usa.
 - Intérprete: un aviso con zonas y además un área por coordenadas («en Mar del
   Plata, Bahía Blanca y entre 35S-40S, 20W-40W») toma las dos; antes se perdían
   las coordenadas y había que agregarlas en «Ajuste fino».

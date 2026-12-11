@@ -510,11 +510,11 @@ def html(cat, texto: str, lang: str, formato: str | None = None) -> str:
     """navegae.htm (es) / navegai.htm (en), desde el texto final del boletín (también el retocado en pantalla):
     la web dice lo mismo que lo transmitido.
 
-    formato «secciones» (por defecto, pedido del 10/12/2026): página con un título por parte, avisos y zonas
-    con el nombre destacado y los hielos en letra fija; sin colores. «anterior»: un <p> por renglón, como
-    el sistema viejo. Se elige en `catalogo.yaml` → `html.formato`.
+    formato «anterior» (el de uso): un <p> por renglón, idéntico al sistema viejo. Lo lee otro proceso:
+    el formato «secciones» (10/12/2026: página con un título por parte, nombres destacados, hielos en letra
+    fija) lo rompió y se volvió al anterior el 11/12/2026. Se elige en `catalogo.yaml` → `html.formato`.
     """
-    if (formato or cat["html"].get("formato", "secciones")) == "anterior":
+    if (formato or cat["html"].get("formato", "anterior")) == "anterior":
         return html_anterior(cat, texto, lang)
     return html_secciones(cat, texto, lang)
 

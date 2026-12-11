@@ -163,8 +163,10 @@ Qué texto lleva cada archivo:
    - qué archivos recibe exactamente: ver `ftpfunc.php`.
 3. **Web**:
    - si se publican los `.svg` y `pronostico_navegante_mapa_nuevo.html`;
-   - que `navegae/navegai` con secciones se ven bien. Si no, volver al
-     formato viejo con `catalogo.yaml` → `html.formato: anterior`.
+   - qué proceso lee `navegae/navegai`: el 10/12/2026 un formato con secciones
+     lo rompió y el 11/12 se volvió al del sistema anterior
+     (`catalogo.yaml` → `html.formato: anterior`). No cambiar el formato sin
+     saber qué los lee.
 4. **Modo pasivo o activo** en www3 y wis1: no lo dice nadie; hoy está en
    pasivo.
 5. **¿FTP o FTPS?** El FTP plano manda la contraseña sin cifrar. Si los
