@@ -388,6 +388,7 @@ web_mapa:
     titulo: "Pronóstico para zonas costeras y áreas marítimas - METAREA VI"
     ayuda: "Pasá el mouse o tocá una zona del mapa para ver su pronóstico."
     todas: "Pronóstico de todas las zonas"
+    # Va en el mismo iframe que el mapa viejo; los enlaces abren en otra pestaña (target=_blank).
     enlaces:      # REVISAR con web: navegae/navegai en la misma carpeta que esta página
       - {url: "navegae.htm", texto: "Boletín completo en español"}
       - {url: "navegai.htm", texto: "Complete bulletin in English"}

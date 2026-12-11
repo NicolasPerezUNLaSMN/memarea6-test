@@ -112,6 +112,7 @@ def anterior(cat: dict, b: dict) -> str:
 
 
 _ESTILO = """body{max-width:820px;margin:1em auto;padding:0 1em;font-family:Georgia,'Times New Roman',serif;line-height:1.4}
+svg{display:block;max-width:100%;height:auto;max-height:85vh;margin:0 auto}
 h1{font-size:1.3em;margin:0}.validez{font-weight:bold;margin:.2em 0 .8em}.ayuda{font-style:italic;margin:.4em 0}
 .zona{cursor:pointer;outline:none}.zona:hover>*,.zona:focus>*,.zona.elegida>*{fill-opacity:.12;stroke:#14232B;stroke-width:2}
 #texto{min-height:4.5em;border:1px solid #888;padding:.5em .8em;margin:.6em 0;white-space:pre-line}
@@ -148,7 +149,9 @@ def nuevo(cat: dict, b: dict, tipo: str | None = None) -> str:
             # sin el nombre de la zona: «texto» o, en una zona dividida, «E DE 25W: texto»
             lista += [f"<dd>{_esc(x[len(z['es']):].lstrip(' :'))}</dd>" for x in renglones[z["id"]]["es"]]
     datos = json.dumps(renglones, ensure_ascii=True).replace("</", "<\\/")
-    enlaces = " &middot; ".join(f'<a href="{_esc(x["url"])}">{_esc(x["texto"])}</a>' for x in wc["enlaces"])
+    # La página va en un iframe del sitio: los enlaces abren en otra pestaña, no adentro del recuadro.
+    enlaces = " &middot; ".join(f'<a href="{_esc(x["url"])}" target="_blank" rel="noopener">{_esc(x["texto"])}</a>'
+                                for x in wc["enlaces"])
     return f"""<!DOCTYPE html>
 <html lang="es">
 <head>

@@ -8,6 +8,10 @@ etiqueta en git (`v0.9.0`).
 ## [Sin publicar]
 
 ### Corregido
+- `pronostico_navegante_mapa_nuevo.html` (va en el mismo iframe de la web que el
+  mapa viejo): los enlaces al boletín completo y a las METAREAS abren en otra
+  pestaña en vez de adentro del recuadro, y el mapa se achica para entrar en la
+  altura de la ventana.
 - `navegae.htm` / `navegai.htm` vuelven al formato del sistema anterior (un `<p>`
   por renglón, idéntico a lo que generaba): el formato por secciones de la 0.10.0
   rompió un proceso que lee esos archivos. El de secciones queda disponible

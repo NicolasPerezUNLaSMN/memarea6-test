@@ -75,7 +75,7 @@ def test_nuevo_mapa_con_texto_por_zona():
     assert "VALIDO HASTA LAS 00:00 UTC DEL DIA 9-12-2026" in pagina
     datos = json.loads(re.search(r'<script type="application/json" id="textos">(.*?)</script>', pagina, re.S)[1])
     assert datos["rdp_int"]["en"][0].startswith("INNER RIO DE LA PLATA: ")
-    assert '<a href="navegae.htm">' in pagina
+    assert '<a href="navegae.htm" target="_blank" rel="noopener">' in pagina   # va en un iframe: abre en otra pestaña
     assert "<dt>AREA NORTE (35S- 40S Y 20W- 55W)</dt>" in pagina and "<dd>E DE 30W: " in pagina
 
 
