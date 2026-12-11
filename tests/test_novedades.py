@@ -1,4 +1,5 @@
 """Casos detectados en las pruebas con pronosticadores."""
+
 from pathlib import Path
 
 from core import catalogo, interpretar, reglas, render
@@ -19,7 +20,7 @@ def test_lluvia_aislada_y_otro_fenomeno():
     assert es == "VRB 3 PROB DE LLUVIAS AISLADAS Y TORMENTAS VIS BUENA A REGULAR"
     assert en == "VRB 3 PROB OF ISOL RAIN AND STORMS VIS GOOD TO MODERATE"
     es, _ = _zona("Leves del sector N. Lluvias y tormentas aisladas. Buena.")
-    assert es == "SECTOR N 3 LLUVIAS TORMENTAS AISLADAS VIS BUENA"        # el calificativo es de las dos
+    assert es == "SECTOR N 3 LLUVIAS TORMENTAS AISLADAS VIS BUENA"  # el calificativo es de las dos
 
 
 def test_abreviatura_con_punto_al_final():
@@ -30,12 +31,14 @@ def test_abreviatura_con_punto_al_final():
 def test_variantes_de_actualizacion():
     cat_alias = reglas._alias(CAT)
     todos = sorted(cat_alias["costeras"] + cat_alias["oceanicas"], key=lambda x: -len(x[0]))
-    lineas = ["342 actualizar: fgb provoca temporal del sector W con rafagas en el area sudeste",
-              "AVISO 343 acualizo: fgb provoca temporal del sector N con rafagas en drake",
-              "Aviso 344: sige vigente fgb provoca temporal del sector S con rafagas en area sudoeste",
-              "AVISO 345 SE MANTIENE: depresion 990 en 50-40 provoca temporal fuerte del sector W en area sudeste",
-              "Aviso 346: continua vigente. fgb provoca temporal del NW en golfo san jorge",
-              "AVISO 347: fgb provocara temporal del sector W con rafagas en malvinas"]
+    lineas = [
+        "342 actualizar: fgb provoca temporal del sector W con rafagas en el area sudeste",
+        "AVISO 343 acualizo: fgb provoca temporal del sector N con rafagas en drake",
+        "Aviso 344: sige vigente fgb provoca temporal del sector S con rafagas en area sudoeste",
+        "AVISO 345 SE MANTIENE: depresion 990 en 50-40 provoca temporal fuerte del sector W en area sudeste",
+        "Aviso 346: continua vigente. fgb provoca temporal del NW en golfo san jorge",
+        "AVISO 347: fgb provocara temporal del sector W con rafagas en malvinas",
+    ]
     avisos = reglas.avisos([reglas.normalizar(l) for l in lineas], todos, [])
     assert [a["estado"] for a in avisos] == ["actualiza"] * 5 + ["nuevo"]
     assert avisos[3]["causa"] == "DEPRESION" and avisos[3]["detalle"] == "990HPA 50S 40W"
@@ -60,28 +63,40 @@ def test_estilo_una_letra():
     # la sección NAVTEX del borrador marca el aviso nuevo y dos sistemas
     assert [a["navtex"] for a in b["avisos"]] == [True]
     assert [s["navtex"] for s in b["sinopsis"]] == [True, False, False, True]
-    assert dudas == []          # el aviso nuevo sin número recibe el siguiente al generar
+    assert dudas == []  # el aviso nuevo sin número recibe el siguiente al generar
 
 
 def test_mejorando_y_desmejorando_con_o_sin_tiempo():
     casos = {
-        "Regulares del sector W. Probabilidad de lluvias, desmejorando hacia el final del periodo. Regular.":
-            ("PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO", "PROB OF RAIN WORSENING TOWARDS THE END OF THE PERIOD"),
-        "Regulares del sector W. Prob de lluvias des hacia el final del periodo. Regular.":
-            ("PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO", "PROB OF RAIN WORSENING TOWARDS THE END OF THE PERIOD"),
-        "Regulares del sector W. Prob de lluvias mej el 24 a las 18. Regular.":
-            ("PROB DE LLUVIAS MEJORANDO EL 24/1800", "PROB OF RAIN IMPR BY 24/1800"),
-        "Regulares del sector W. Lluvias aisladas mejorando a partir del 24/1800. Regular.":
-            ("LLUVIAS AISLADAS MEJORANDO A PARTIR DEL 24/1800", "ISOL RAIN IMPR FROM 24/1800"),
-        "Regulares del sector W. Prob de lluvias, des el 24/18z. Regular.":
-            ("PROB DE LLUVIAS DESMEJORANDO EL 24/1800", "PROB OF RAIN WORSENING BY 24/1800"),
-        "Regulares del sector W. Lluvias. Desmejorando. Regular.":
-            ("LLUVIAS DESMEJORANDO", "RAIN WORSENING"),
-        "Regulares del sector W. Desmejorando hacia el final del periodo. Regular.":
-            ("DESMEJORANDO HACIA EL FINAL DEL PERIODO", "WORSENING TOWARDS THE END OF THE PERIOD"),
-        "Regulares del sector W. Lluvias mejorando hacia la noche luego desmejorando hacia el final del periodo. Regular.":
-            ("LLUVIAS MEJORANDO HACIA LA NOCHE LUEGO DESMEJORANDO HACIA EL FINAL DEL PERIODO",
-             "RAIN IMPR BY NIGHT NXT WORSENING TOWARDS THE END OF THE PERIOD"),
+        "Regulares del sector W. Probabilidad de lluvias, desmejorando hacia el final del periodo. Regular.": (
+            "PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO",
+            "PROB OF RAIN WORSENING TOWARDS THE END OF THE PERIOD",
+        ),
+        "Regulares del sector W. Prob de lluvias des hacia el final del periodo. Regular.": (
+            "PROB DE LLUVIAS DESMEJORANDO HACIA EL FINAL DEL PERIODO",
+            "PROB OF RAIN WORSENING TOWARDS THE END OF THE PERIOD",
+        ),
+        "Regulares del sector W. Prob de lluvias mej el 24 a las 18. Regular.": (
+            "PROB DE LLUVIAS MEJORANDO EL 24/1800",
+            "PROB OF RAIN IMPR BY 24/1800",
+        ),
+        "Regulares del sector W. Lluvias aisladas mejorando a partir del 24/1800. Regular.": (
+            "LLUVIAS AISLADAS MEJORANDO A PARTIR DEL 24/1800",
+            "ISOL RAIN IMPR FROM 24/1800",
+        ),
+        "Regulares del sector W. Prob de lluvias, des el 24/18z. Regular.": (
+            "PROB DE LLUVIAS DESMEJORANDO EL 24/1800",
+            "PROB OF RAIN WORSENING BY 24/1800",
+        ),
+        "Regulares del sector W. Lluvias. Desmejorando. Regular.": ("LLUVIAS DESMEJORANDO", "RAIN WORSENING"),
+        "Regulares del sector W. Desmejorando hacia el final del periodo. Regular.": (
+            "DESMEJORANDO HACIA EL FINAL DEL PERIODO",
+            "WORSENING TOWARDS THE END OF THE PERIOD",
+        ),
+        "Regulares del sector W. Lluvias mejorando hacia la noche luego desmejorando hacia el final del periodo. Regular.": (
+            "LLUVIAS MEJORANDO HACIA LA NOCHE LUEGO DESMEJORANDO HACIA EL FINAL DEL PERIODO",
+            "RAIN IMPR BY NIGHT NXT WORSENING TOWARDS THE END OF THE PERIOD",
+        ),
     }
     for texto, (es, en) in casos.items():
         r_es, r_en = _zona(texto)

@@ -12,12 +12,15 @@ se emitió en cada corrida. El estado (último número, avisos vigentes) se
 calcula repasando las corridas anteriores a la que se genera, así que volver a
 generar la misma corrida no gasta números nuevos.
 """
+
 import datetime as dt
 import json
 
 from version import __version__
 
-from . import almacen, disco, olas, render
+from . import almacen, disco, logs, olas, render
+
+log = logs.logger(__name__)
 
 VACIO = {"arranque": {"anio": None, "viento": 0, "olas": 0, "vigentes_viento": []}, "corridas": {}}
 
@@ -39,14 +42,18 @@ def cargar() -> dict:
     for candidato in (p, p.with_name(p.name + ".anterior")):
         try:
             reg = json.loads(candidato.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            log.warning("No se pudo leer %s (%s): se prueba la copia anterior", candidato.name, e)
             continue
         reg.setdefault("arranque", dict(VACIO["arranque"]))
         reg.setdefault("corridas", {})
         return reg
-    raise RegistroIlegible(f"No se puede leer {p} ni su copia {p.name}.anterior. Restaurá la carpeta de datos "
-                           "desde una copia de seguridad, o renombrá el archivo dañado y cargá el último número "
-                           "y los vigentes en «Numeración de avisos».")
+    log.error("Registro de avisos ilegible: %s y su copia .anterior. La app no sigue.", p)
+    raise RegistroIlegible(
+        f"No se puede leer {p} ni su copia {p.name}.anterior. Restaurá la carpeta de datos "
+        "desde una copia de seguridad, o renombrá el archivo dañado y cargá el último número "
+        "y los vigentes en «Numeración de avisos»."
+    )
 
 
 def guardar(reg: dict):
@@ -62,8 +69,10 @@ def estado_previo(reg: dict, clave: str) -> tuple[dict, dict]:
     """(vigentes {serie: {numero: datos}}, último número del año {serie: n}) antes de la corrida `clave`."""
     anio = int(clave[:4])
     arr = reg.get("arranque", {})
-    vig = {"viento": {int(n): {"numero": int(n), "desde": "arranque"} for n in arr.get("vigentes_viento", [])},
-           "olas": {}}
+    vig = {
+        "viento": {int(n): {"numero": int(n), "desde": "arranque"} for n in arr.get("vigentes_viento", [])},
+        "olas": {},
+    }
     ult = {"viento": 0, "olas": 0}
     if arr.get("anio") == anio:
         ult = {"viento": int(arr.get("viento") or 0), "olas": int(arr.get("olas") or 0)}
@@ -85,23 +94,33 @@ def numerar(cat: dict, b: dict, reg: dict | None = None) -> dict:
     reg = reg if reg is not None else cargar()
     clave = clave_corrida(b)
     vig, ult = estado_previo(reg, clave)
-    info = {"vigentes_sin_mencionar": [], "no_vigentes": [], "ya_usados": [], "asignados": [],
-            "ultimo_viento": ult["viento"], "ultimo_olas": ult["olas"]}
+    info = {
+        "vigentes_sin_mencionar": [],
+        "no_vigentes": [],
+        "ya_usados": [],
+        "asignados": [],
+        "ultimo_viento": ult["viento"],
+        "ultimo_olas": ult["olas"],
+    }
 
     # ---- temporal
     # El siguiente número arranca después del más alto conocido: el del registro o el más alto que
     # ya trae el borrador (si una corrida no pasó por la app, el registro local quedó atrás y
     # el aviso nuevo repetiría un número: el 02/12/2026 salía 496 dos veces). Solo cuentan los
     # avisos nuevos: uno que se actualiza o cesa puede traer un número del año anterior.
-    escritos = [int(a["numero"]) for a in b.get("avisos", [])
-                if str(a.get("numero", "")).strip().isdigit() and not a.get("numero_auto")
-                and a.get("estado", "nuevo") == "nuevo"]
+    escritos = [
+        int(a["numero"])
+        for a in b.get("avisos", [])
+        if str(a.get("numero", "")).strip().isdigit()
+        and not a.get("numero_auto")
+        and a.get("estado", "nuevo") == "nuevo"
+    ]
     siguiente = max([ult["viento"], *escritos])
     mencionados = set()
     for a in b.get("avisos", []):
         num = str(a.get("numero", "")).strip()
         if a.get("numero_auto") and a.get("estado", "nuevo") == "nuevo":
-            num = ""                    # se vuelve a asignar (la corrida pudo cambiar)
+            num = ""  # se vuelve a asignar (la corrida pudo cambiar)
         if not num and a.get("estado", "nuevo") == "nuevo":
             siguiente += 1
             a["numero"], a["numero_auto"] = str(siguiente), True
@@ -143,17 +162,37 @@ def registrar(cat: dict, b: dict, reg: dict | None = None, autor: str = "") -> d
     """Guarda lo emitido en esta corrida (reemplaza lo que hubiera de la misma corrida)."""
     guardar_al_final = reg is None
     reg = reg if reg is not None else cargar()
-    viento = [{"numero": int(a["numero"]), "estado": a.get("estado", "nuevo"), "zonas": a.get("zonas", []),
-               "coords": a.get("coords", ""), "texto": render.linea_aviso(cat, b, a, "es")}
-              for a in b.get("avisos", []) if str(a.get("numero", "")).isdigit()]
-    olas_reg = [{"numero": int(n), "estado": b.get("olas_estados", {}).get(n, "nuevo"), "area": area}
-                for n, area in b.get("olas_areas", {}).items()]
+    viento = [
+        {
+            "numero": int(a["numero"]),
+            "estado": a.get("estado", "nuevo"),
+            "zonas": a.get("zonas", []),
+            "coords": a.get("coords", ""),
+            "texto": render.linea_aviso(cat, b, a, "es"),
+        }
+        for a in b.get("avisos", [])
+        if str(a.get("numero", "")).isdigit()
+    ]
+    olas_reg = [
+        {"numero": int(n), "estado": b.get("olas_estados", {}).get(n, "nuevo"), "area": area}
+        for n, area in b.get("olas_areas", {}).items()
+    ]
     olas_reg += [{"numero": n, "estado": "cese", "area": ""} for n in b.get("olas_ceses", [])]
-    entrada = {"generado": dt.datetime.now().isoformat(timespec="seconds"), "autor": autor,
-               "version_app": __version__, "viento": viento}
+    entrada = {
+        "generado": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),  # UTC
+        "autor": autor,
+        "version_app": __version__,
+        "viento": viento,
+    }
     if (b.get("olas") or "").strip():
         entrada["olas"] = olas_reg
     reg.setdefault("corridas", {})[clave_corrida(b)] = entrada
+    log.info(
+        "Corrida %s registrada: avisos de temporal %s; de olas %s",
+        clave_corrida(b),
+        [f"{a['numero']} {a['estado']}" for a in viento] or "ninguno",
+        [f"{a['numero']} {a['estado']}" for a in entrada.get("olas", [])] or "ninguno",
+    )
     if guardar_al_final:
         guardar(reg)
     return reg
@@ -162,6 +201,10 @@ def registrar(cat: dict, b: dict, reg: dict | None = None, autor: str = "") -> d
 def resumen(reg: dict | None = None, clave: str | None = None) -> dict:
     """Estado para mostrar: último número y vigentes a partir de la corrida `clave` (por defecto, después de todo)."""
     reg = reg if reg is not None else cargar()
-    vig, ult = estado_previo(reg, clave or f"{dt.date.today().year}123199")
-    return {"ultimo_viento": ult["viento"], "ultimo_olas": ult["olas"],
-            "vigentes_viento": sorted(vig["viento"]), "vigentes_olas": {n: e.get("area", "") for n, e in vig["olas"].items()}}
+    vig, ult = estado_previo(reg, clave or f"{dt.datetime.now(dt.UTC).year}123199")
+    return {
+        "ultimo_viento": ult["viento"],
+        "ultimo_olas": ult["olas"],
+        "vigentes_viento": sorted(vig["viento"]),
+        "vigentes_olas": {n: e.get("area", "") for n, e in vig["olas"].items()},
+    }

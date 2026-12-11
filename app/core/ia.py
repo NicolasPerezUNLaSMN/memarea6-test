@@ -3,6 +3,7 @@
 Solo se usa si está definida la variable ANTHROPIC_API_KEY. Todo lo demás
 del boletín se genera sin IA, a partir del catálogo.
 """
+
 import json
 import os
 import re
@@ -39,7 +40,7 @@ def traducir(cat: dict, textos: list[str]) -> dict[str, str]:
         "2. Usá las equivalencias y abreviaturas OMM del glosario; si un término está ahí, usalo tal cual.\n"
         "3. No agregues ni quites información. Coordenadas, horas (DD/HHMM) y números se copian igual.\n"
         "4. Los nombres propios de lugares quedan en castellano (ej. GOLFO DE SAN JORGE).\n"
-        "5. Respondé SOLO con un objeto JSON {\"texto original\": \"TRADUCCION\"}, sin nada más.\n\n"
+        '5. Respondé SOLO con un objeto JSON {"texto original": "TRADUCCION"}, sin nada más.\n\n'
         f"GLOSARIO (castellano = inglés):\n{_glosario(cat)}"
     )
     cliente = Anthropic()

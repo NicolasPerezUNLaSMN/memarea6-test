@@ -1,98 +1,57 @@
 # meMareaVI — Guía para desarrolladores
 
-Para quien toma el proyecto. Primero, cómo funciona por dentro; después, lo
-que falta (el envío por FTP), con lo que ya está hecho y lo que hay que
+Para quien toma el proyecto: cómo trabajar, cómo saber que no se rompió nada y
+lo que falta (el envío por FTP), con lo que ya está hecho y lo que hay que
 averiguar.
 
 Leer antes:
 
-- **`README.md`**: qué hace la app, cómo se usa y cómo se pone en marcha.
-- **`CLAUDE.md`**: reglas del proyecto y **decisiones ya tomadas**. El
-  formato de los boletines, el vocabulario en inglés, la numeración y el
-  orden de los avisos no se rediscuten sin pedido explícito de pronóstico.
+- **[`README.md`](../README.md)**: qué hace la app, cómo se usa y cómo se pone en marcha.
+- **[`arquitectura.md`](arquitectura.md)**: cómo funciona por dentro (flujo,
+  datos, módulos, otros sistemas).
+- **[`decisiones/`](decisiones/README.md)** y **`CLAUDE.md`**: reglas del
+  proyecto y **decisiones ya tomadas**. El formato de los boletines, el
+  vocabulario en inglés, la numeración y el orden de los avisos no se
+  rediscuten sin pedido explícito de pronóstico.
+- Operación: [`runbook.md`](runbook.md), [`entradas-salidas.md`](entradas-salidas.md),
+  [`almacenamiento.md`](almacenamiento.md), [`red-y-acceso.md`](red-y-acceso.md).
 
 ---
 
-## 1. En una frase
+## 1. Cómo trabajar
 
-El pronosticador escribe el boletín en texto claro, como siempre. La app lo
-interpreta **con reglas, sin IA**, a datos estructurados. Los controla y, con
-reglas fijas y el vocabulario de `catalogo.yaml`, genera los boletines de
-difusión con el formato exacto de lo emitido. Archiva solo los boletines
-finales, numera los avisos y escribe las estadísticas.
-
-## 2. Flujo de punta a punta
-
-```mermaid
-flowchart TD
-    A["Borrador: Word / PDF / .txt / pantalla<br/>+ informe de hielos (SHN) + archivo de olas"] --> L
-    L["interpretar.leer_archivo()<br/>Word: lo resaltado = NAVTEX"] --> T
-    T["interpretar.interpretar_texto()<br/>→ reglas.py (sin IA)"] --> AB
-    AB["interpretar.a_boletin()<br/>datos → boletín (dict, ver modelo.py)<br/>+ «dudas»: lo que no se reconoció"] --> AF
-    AF["Ajuste fino (formulario)<br/>edita el mismo dict"] --> G
-    G["app.generar_salida()"] --> N["registro.numerar()<br/>números de aviso nuevos"]
-    N --> R["render.generar_todo()<br/>WWST01 · WWST02 · WWST03"]
-    R --> V{"validar.validar()<br/>errores / advertencias"}
-    V -- "con errores" --> X["se muestran; descargas bloqueadas;<br/>no se guarda nada"]
-    V -- "sin errores" --> S["almacen.guardar()  → DATA_DIR/boletines/<br/>registro.registrar() → registro_avisos.json<br/>estadisticas.exportar() → estadisticas/*.csv"]
-    S --> P["Pantalla: textos (retocables), mapa,<br/>páginas web, descargas"]
-    P -- "descarga con retoques" --> GT["almacen.guardar_textos()<br/>el archivo queda con lo emitido"]
-    GT --> E["Archivo → Envío por FTP<br/>envio.paquete() / plan() / simulacro()<br/>probar_conexion() · enviar() = FALTA"]
-```
-
-Puntos importantes:
-
-- **El borrador nunca se guarda** (`almacen.NO_SE_GUARDA`): solo los
-  boletines finales y sus datos `.json`.
-- **Lo que se envía sale del archivo de boletines**, no de la pantalla. Así
-  incluye los retoques que el pronosticador hizo a mano en el texto final.
-- **`app.py` no tiene lógica de contenido**: solo muestra y conecta. Todo lo
-  que define qué texto sale está en `core/` y en `config/catalogo.yaml`.
-- **Escritura**: todo archivo de `DATA_DIR` se escribe con
-  `core/disco.escribir()` (temporal + renombre atómico). Si
-  `registro_avisos.json` no se puede leer, la app se detiene
-  (`RegistroIlegible`) en vez de numerar desde 0.
-
-## 3. El boletín como datos
-
-Un `dict` serializable a JSON (`core/modelo.py`). Es lo que se archiva como
-`DATA_DIR/boletines/AAAAMMDD_HHZ.json`:
-
-| Clave | Qué es |
-| --- | --- |
-| `fecha`, `corrida` | Día del pronóstico y corrida (`"00"` / `"12"`) |
-| `avisos` | Lista: número, estado (nuevo/actualizado/cesado), causa, fuerza, dirección, ráfagas, zonas… |
-| `sinopsis` | Sistemas: depresiones, anticiclones, frentes, vaguadas, con posición, presión, movimiento y evolución |
-| `zonas` | Por zona: subzonas con viento, fenómenos, visibilidad y cambios en el tiempo |
-| `hielos` | Informe del SHN tal cual (texto) |
-| `olas`, `olas_excluir`, `olas_incluir` | Archivo de olas y qué áreas van al boletín |
-| `traducciones` | Textos libres traducidos a mano (o con IA, opcional) |
-
-Las zonas, la geometría del mapa y todo el vocabulario están en
-`app/config/catalogo.yaml`.
-
-## 4. Módulos
-
-| Módulo | Entrada → salida |
-| --- | --- |
-| `reglas.py` | texto claro → datos. Tablas al principio (ABREVIATURAS, ERRATAS, FENOMENOS, MOMENTOS…). Una forma nueva de escribir se agrega acá, con un test |
-| `interpretar.py` | archivo → texto; texto → datos (`reglas` o IA); datos → boletín (`a_boletin`) |
-| `validar.py` | boletín → (errores, advertencias). Los errores bloquean descargas y archivo |
-| `registro.py` | numeración de avisos (temporal correlativo anual; olas con serie propia; reinicio el 1/1) |
-| `render.py` | boletín → WWST01/02/03; texto → `navegae.htm`/`navegai.htm` (`html()`) |
-| `mapa.py` | boletín → SVG (rectangular o sector polar) |
-| `web_mapa.py` | boletín → `pronostico_navegante_mapa.html` (como el viejo) y `_nuevo.html` |
-| `olas.py` | archivo BOL_METAREA_VI_ING → avisos de olas (solo líneas WARNING) |
-| `almacen.py` / `disco.py` | archivo de boletines, copia de seguridad, escritura atómica |
-| `estadisticas.py` / `tablero.py` | CSV por año y resumen entre fechas |
-| `acceso.py` | ingreso Microsoft/Google (solo si hay `.streamlit/secrets.toml`) |
-| `envio.py` | **envío por FTP: preparado, `enviar()` sin implementar** (sección 6) |
-| `palabras.py`, `plantilla.py`, `ia.py` | lista de palabras habilitadas, template de Word, traducción opcional con IA |
-
-## 5. Tests: cómo saber que no se rompió nada
+Sigue la guía de desarrollo del SMN (secciones 4, 6 y 9).
 
 ```bash
-pip install -r requirements.txt pytest
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt -r requirements-dev.txt
+ruff format . && ruff check .                         # formato y lint (el CI falla si no pasan)
+pytest tests                                          # tienen que pasar todos antes de cada commit
+```
+
+- **Python 3.12**: el mismo en `pyproject.toml`, `Dockerfile`, CI, devcontainer
+  y README (un test lo controla).
+- **Ramas**: la principal (`master`; `main` en la organización del SMN) se
+  protege; cada cambio en una rama corta (`feat/…`, `fix/…`, `docs/…`) que
+  vuelve por PR/MR revisado por otra persona y con el CI en verde.
+- **Commits**: uno por cambio, en castellano, con Conventional Commits
+  (`feat: …`, `fix: …`, `docs: …`, `test: …`, `chore: …`). Los commits
+  anteriores al 11/12/2026 no siguen ese formato.
+- **Versiones**: `app/version.py` y `pyproject.toml` (un test controla que
+  coincidan); cada cambio para el usuario va a `CHANGELOG.md` → «Sin
+  publicar»; al publicar, etiqueta `vX.Y.Z` y la imagen con la misma etiqueta.
+- **Configuración**: todo lo que cambia entre ambientes va en variables de
+  entorno; una variable nueva se agrega a `.env.example` (un test lo controla)
+  y, si tiene valores posibles fijos, a `entorno.validar()`.
+- **Logs**: `log = logs.logger(__name__)` y `log.info(...)`, nunca `print`.
+  Nunca contraseñas, el texto del borrador ni datos personales.
+- **Fechas**: en UTC (`dt.datetime.now(dt.UTC)`).
+- **Errores, pedidos y mejoras**: como issues del repositorio.
+
+## 2. Tests: cómo saber que no se rompió nada
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
 pytest tests          # tienen que pasar todos antes de cada commit
 ```
 
@@ -108,16 +67,21 @@ pytest tests          # tienen que pasar todos antes de cada commit
 - **CI**:
   - `.github/workflows/tests.yml` y `.gitlab-ci.yml` hacen lo mismo y tienen
     que quedar iguales.
-  - Corren los tests en cada push, más un `pip-audit` informativo.
+  - En cada push: `ruff format --check`, `ruff check`, los tests, la
+    construcción de la imagen de Docker con una prueba de humo (arranca y
+    responde el chequeo de salud) y un `pip-audit` informativo.
+- `test_proyecto.py` controla la coherencia con la guía del SMN: versión,
+  Python 3.12 en todos lados, `.env.example` completo, valores de las
+  variables y formato de los logs.
 - Los borradores están anonimizados («pronosticador A, B…») desde el
   10/12/2026, pero la historia de git todavía tiene los originales con
   nombres: el repositorio tiene que seguir **privado** hasta que se limpie.
 
 ---
 
-## 6. Lo que falta: envío por FTP
+## 3. Lo que falta: envío por FTP
 
-### 6.1 Estado
+### 3.1 Estado
 
 | Pieza | Estado | Dónde |
 | --- | --- | --- |
@@ -129,9 +93,9 @@ pytest tests          # tienen que pasar todos antes de cada commit
 | **Subir los archivos** | ❌ | `envio.enviar()`: lanza `NotImplementedError`; la especificación está en su docstring |
 | **Registro de envíos** | ❌ | `DATA_DIR/envios/envios_AAAA.csv` (especificado en `enviar()`) |
 | **Botón «Enviar»** | ❌ (deshabilitado) | `app.py`, pestaña «Archivo» → «Envío por FTP» |
-| `pronostico_navegante_mapa2.html` | — no corresponde: es de Marambio (sección 8) | **no se envía nunca**: pisaría el de ellos (test lo controla) |
+| `pronostico_navegante_mapa2.html` | — no corresponde: es de Marambio (sección 5) | **no se envía nunca**: pisaría el de ellos (test lo controla) |
 
-### 6.2 Destinos
+### 3.2 Destinos
 
 **Los nombres de archivo no se cambian: los leen otros sistemas.**
 
@@ -147,7 +111,7 @@ Qué texto lleva cada archivo:
 - `BULLETINNAV.txt`: WWST02 (inglés).
 - `BULLETINNAVTEX.txt` y `BOLNAVTEX.TXT`: WWST03 (NAVTEX).
 
-### 6.3 Qué hay que averiguar (en los PHP viejos o con cada área)
+### 3.3 Qué hay que averiguar (en los PHP viejos o con cada área)
 
 1. **WIS**:
    - la codificación (¿ASCII / latin-1?);
@@ -176,11 +140,14 @@ Qué texto lleva cada archivo:
    - ¿quién puede enviar?
    - ¿se puede reenviar una corrida corregida?
 
-### 6.4 Cómo implementar `enviar()`
+### 3.4 Cómo implementar `enviar()`
 
 La especificación completa está en el docstring de `core/envio.py`. En
 resumen:
 
+0. Solo con `ENVIO_HABILITADO=true` (`entorno.envio_habilitado()`), que la
+   app acepta únicamente con `ENTORNO=produccion`: en desarrollo y testing
+   nunca se envía.
 1. Solo una corrida archivada y sin errores, con confirmación del usuario.
 2. Por destino activo y listo (`plan()`):
    - `ftplib.FTP(host, puerto, timeout=30)`;
@@ -199,8 +166,14 @@ resumen:
    `pyftpdlib`, **nunca los servidores reales**.
 7. Habilitar un destino recién cuando funcione: `activo: true` en
    `envio.yaml` (hoy todos en `false`).
+8. Cada envío también al log (`log.info`): destino, archivo, bytes y
+   resultado, nunca la contraseña.
 
-### 6.5 Contraseñas y red
+La guía del SMN pide SFTP (o rsync sobre SSH) en vez de FTP plano: preguntar a
+cada área si lo acepta; si no, pedir la excepción a DPS
+([decisión 0012](decisiones/0012-envio-por-ftp.md)).
+
+### 3.5 Contraseñas y red
 
 - Las contraseñas van **solo** en las variables `ENVIO_WEB_CLAVE`,
   `ENVIO_WIS_CLAVE` y `ENVIO_INTRAMET_CLAVE`. Nunca van en `envio.yaml` ni en
@@ -219,7 +192,7 @@ resumen:
   - www3 rechaza la conexión;
   - wis1 e intramet no contestan.
 
-### 6.6 Probar sin enviar
+### 3.6 Probar sin enviar
 
 En «Archivo», elegir un boletín y abrir «Envío por FTP»:
 
@@ -233,29 +206,38 @@ Desde código:
 
 ```python
 from core import envio
+
 conf = envio.cargar()
-envio.plan(conf, "20261130_12Z")                 # qué falta
+envio.plan(conf, "20261130_12Z")  # qué falta
 envio.probar_conexion(conf, "wis", clave="...")  # no sube nada
 ```
 
 ---
 
-## 7. Otras tareas antes de producción (1.0.0)
+## 4. Otras tareas antes de producción (1.0.0)
 
-Ver «Pendiente y por revisar» → «Falta implementar» en el README:
+Lo que falta del checklist de pase a producción de la guía del SMN (17.2).
+Lo del repositorio ya está hecho (estructura, ruff, CI con imagen, Python
+3.12, `.env.example`, logs, UTC, documentación); esto depende de DPS, DIT o
+del área:
 
-- respaldo automático de `DATA_DIR`;
-- manual de contingencia;
-- proteger `master`;
-- limpiar la historia de git (tiene los borradores antes de anonimizarlos);
-- definir dónde corre (hoy no hay servidor del SMN).
-
-Opcional, no requisito: ingreso obligatorio con cuenta y registro de actividad
-(ver «A futuro» en el README).
+| Pendiente | Con quién |
+| --- | --- |
+| Repositorio en la organización del SMN (GitLab), privado, con dos administradores. Subir una copia **sin la historia** que tiene los borradores con nombres ([0016](decisiones/0016-historia-de-git-con-nombres.md)) | DPS |
+| Proteger la rama principal: solo por PR/MR revisado y con CI en verde | DPS |
+| Registro de imágenes y publicar la imagen desde el CI al crear una etiqueta `v*` | DIT |
+| Servidores de testing y producción, puerto, disco (1 GB para `DATA_DIR`, [almacenamiento](almacenamiento.md)) | DIT |
+| Respaldo automático diario de `data/` fuera de la máquina, con una prueba de restauración por año | DIT |
+| Monitoreo y alertas (servicio caído, corrida que no se generó, disco > 80 %) | DIT |
+| Envío por FTP: `enviar()` y la excepción por FTP plano ([0012](decisiones/0012-envio-por-ftp.md)) | Desarrollo, cada área |
+| Ingreso obligatorio con roles y registro de acciones, o excepción ([0009](decisiones/0009-ingreso-con-cuenta-opcional.md)) | Área, DPS |
+| Responsables funcional y técnico, con reemplazo (README) | Área, DPS |
+| Validación por escrito de los `REVISAR` del catálogo y acta de validación del área usuaria | Pronóstico |
+| Procedimiento de contingencia con el sistema anterior ([runbook](runbook.md#8-contingencia-si-la-app-no-anda)) | Pronóstico |
 
 ---
 
-## 8. A futuro: Marambio (documentado, no resuelto)
+## 5. A futuro: Marambio (documentado, no resuelto)
 
 La oficina de **Marambio** hace su propio pronóstico y sigue usando el
 **sistema anterior**. Ese sistema genera y sube a la web

@@ -2,6 +2,7 @@
 
 Errores: impiden generar. Advertencias: se muestran pero dejan seguir.
 """
+
 import datetime as dt
 import re
 
@@ -38,8 +39,7 @@ def _hora(txt, b, donde, err, adv):
     base = inicio if d == inicio.day else fin
     momento = base.replace(hour=h, minute=mi)
     if not inicio <= momento <= fin:
-        adv.append(f"{donde}: «{txt}» está fuera del período de validez "
-                   f"({inicio:%d/%H%M} a {fin:%d/%H%M} UTC).")
+        adv.append(f"{donde}: «{txt}» está fuera del período de validez ({inicio:%d/%H%M} a {fin:%d/%H%M} UTC).")
 
 
 def _fuerza(txt, donde, err, obligatoria=True):
@@ -104,7 +104,12 @@ def _division(d, donde, err):
         if not d.get("cuadrante"):
             err.append(f"{donde}: elegí el cuadrante.")
     elif d["tipo"] == "coordenadas":
-        for k, rx, ej in (("lat1", RE_LAT, "40S"), ("lat2", RE_LAT, "45S"), ("lon1", RE_LON, "30W"), ("lon2", RE_LON, "40W")):
+        for k, rx, ej in (
+            ("lat1", RE_LAT, "40S"),
+            ("lat2", RE_LAT, "45S"),
+            ("lon1", RE_LON, "30W"),
+            ("lon2", RE_LON, "40W"),
+        ):
             val = render.normalizar(d.get(k, ""))
             if not rx.match(val):
                 err.append(f"{donde}: coordenada «{val or '(vacía)'}» inválida (ej. {ej}).")
@@ -175,13 +180,16 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
         en = render.hielos(cat, b["hielos"], "en")
         restos = [p for p in cat["hielos"]["palabras_sospechosas"] if p in en]
         if restos:
-            adv.append(f"Hielos: después de traducir quedan palabras en castellano ({', '.join(restos)}). Revisá el texto en inglés.")
+            adv.append(
+                f"Hielos: después de traducir quedan palabras en castellano ({', '.join(restos)}). Revisá el texto en inglés."
+            )
     else:
         adv.append("Hielos: el bloque de información de hielos está vacío.")
 
     # ---------- olas
     if (b.get("olas") or "").strip():
         from . import olas
+
         datos = olas.leer(b["olas"])
         zonas_cat = {z["id"]: z for z in todas_las_zonas(cat)}
         if datos["valido"]:
@@ -190,8 +198,10 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
             try:
                 desde = dt.datetime(t0.year, mes, dia, hora)
                 if abs((desde - t0).total_seconds()) > 6 * 3600:
-                    adv.append(f"Olas: el archivo es válido desde el {dia:02d}/{mes:02d} {hora:02d} UTC; "
-                               "no parece corresponder a este boletín.")
+                    adv.append(
+                        f"Olas: el archivo es válido desde el {dia:02d}/{mes:02d} {hora:02d} UTC; "
+                        "no parece corresponder a este boletín."
+                    )
             except ValueError:
                 pass
         else:
@@ -203,8 +213,10 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
                 adv.append(f"Olas: «{a['evol']}» no tiene traducción en el catálogo (aviso de {a['area']}).")
         otras = sorted({a["area"] for a in olas.seleccionados(b, cat) if olas.area_info(cat, a["area"]) is None})
         if otras:
-            adv.append("Olas: hay avisos en áreas que no son del boletín (" + ", ".join(otras) + "). "
-                       "Destildalas si no corresponden.")
+            adv.append(
+                "Olas: hay avisos en áreas que no son del boletín (" + ", ".join(otras) + "). "
+                "Destildalas si no corresponden."
+            )
 
     # ---------- zonas
     excluidas = []
@@ -249,7 +261,9 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
         if zid in cubiertas and maximo < cubiertas[zid]:
             adv.append(f"{nombre(zid)}: tiene aviso de fuerza {cubiertas[zid]} pero el pronóstico llega a {maximo}.")
         if maximo >= 8 and zid not in cubiertas:
-            adv.append(f"{nombre(zid)}: el pronóstico llega a fuerza {maximo} y ningún aviso nombra la zona (puede estar cubierta por coordenadas).")
+            adv.append(
+                f"{nombre(zid)}: el pronóstico llega a fuerza {maximo} y ningún aviso nombra la zona (puede estar cubierta por coordenadas)."
+            )
 
     # ---------- textos libres sin traducir
     pendientes = [t for t in render.textos_libres(b) if t not in b.get("traducciones", {})]
@@ -259,7 +273,9 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
     # ---------- numeración (registro de avisos)
     ri = b.get("registro_info") or {}
     for n in ri.get("vigentes_sin_mencionar", []):
-        adv.append(f"Aviso {n}: estaba vigente y no aparece en el borrador. ¿Cesó? Se puede agregar el cese con un botón.")
+        adv.append(
+            f"Aviso {n}: estaba vigente y no aparece en el borrador. ¿Cesó? Se puede agregar el cese con un botón."
+        )
     for n in ri.get("no_vigentes", []):
         adv.append(f"Aviso {n}: se actualiza o cesa, pero no figura como vigente en el registro de avisos.")
     for n in ri.get("ya_usados", []):
@@ -271,12 +287,14 @@ def validar(cat: dict, b: dict) -> tuple[list[str], list[str]]:
 
     # ---------- escala de viento
     if not cat["viento"]["escala"].get("confirmada"):
-        adv.append("La tabla de palabras → Beaufort (leves, moderados, regulares…) todavía no está "
-                   "confirmada por el área de pronóstico. Revisá las fuerzas.")
+        adv.append(
+            "La tabla de palabras → Beaufort (leves, moderados, regulares…) todavía no está "
+            "confirmada por el área de pronóstico. Revisá las fuerzas."
+        )
 
     # ---------- fecha
     t = render.tiempos(b)
-    if t["inicio"] < dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(hours=12):
+    if t["inicio"] < dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(hours=12):
         adv.append("La fecha del boletín es anterior a hoy. ¿Es la correcta?")
 
     return err, adv

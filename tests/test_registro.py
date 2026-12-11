@@ -1,4 +1,5 @@
 """Numeración de avisos: correlativa anual, serie propia para olas, reinicio el 1 de enero."""
+
 from pathlib import Path
 
 from core import catalogo, modelo, registro, render
@@ -50,19 +51,19 @@ def test_reinicio_el_1_de_enero():
     registro.registrar(CAT, b, reg)
     b2 = boletin("2027-01-01", "12", [aviso("521", "actualiza", ["norte"]), aviso()])
     registro.numerar(CAT, b2, reg)
-    assert [a["numero"] for a in b2["avisos"]] == ["521", "1"]      # el vigente conserva su número
+    assert [a["numero"] for a in b2["avisos"]] == ["521", "1"]  # el vigente conserva su número
 
 
 def test_olas_serie_propia_por_area():
     reg = {"arranque": {"anio": 2026, "viento": 300, "olas": 10, "vigentes_viento": []}, "corridas": {}}
-    olas4 = (DIR / "olas_4.txt").read_text(encoding="utf-8")   # avisos en Drake y Centro Oeste
-    olas3 = (DIR / "olas_3.txt").read_text(encoding="utf-8")   # avisos en Drake y Centro Oeste
-    olas1 = (DIR / "olas_1.txt").read_text(encoding="utf-8")   # sin avisos
+    olas4 = (DIR / "olas_4.txt").read_text(encoding="utf-8")  # avisos en Drake y Centro Oeste
+    olas3 = (DIR / "olas_3.txt").read_text(encoding="utf-8")  # avisos en Drake y Centro Oeste
+    olas1 = (DIR / "olas_1.txt").read_text(encoding="utf-8")  # sin avisos
     b1 = boletin("2026-11-26", "12", [aviso()], olas4)
     registro.numerar(CAT, b1, reg)
     es = render.generar(CAT, b1, "es")
     assert "AVISO DE OLAS 11: AREA PASAJE DE DRAKE" in es and "AVISO DE OLAS 12: AREA CENTRO OESTE" in es
-    assert b1["avisos"][0]["numero"] == "301"                       # series separadas
+    assert b1["avisos"][0]["numero"] == "301"  # series separadas
     registro.registrar(CAT, b1, reg)
     b2 = boletin("2026-11-27", "00", [], olas3)
     registro.numerar(CAT, b2, reg)

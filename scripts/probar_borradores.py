@@ -12,6 +12,7 @@ dos .txt, y muestra las dudas y los controles. Si existe
 <borrador>_esperado_ia.json al lado del borrador, compara el boletín que
 sale contra el esperado, línea por línea.
 """
+
 import argparse
 import datetime as dt
 import difflib
@@ -38,7 +39,9 @@ def main():
         print("=" * 80, f"\n{ruta.name}\n" + "=" * 80)
         texto = interpretar.leer_archivo(ruta.read_bytes(), ruta.name)
         datos = interpretar.interpretar_texto(cat, texto)
-        (salida / f"{ruta.stem}_datos.json").write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
+        (salida / f"{ruta.stem}_datos.json").write_text(
+            json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
         base = {"fecha": args.fecha, "corrida": args.corrida, "hielos": ""}
         b, dudas = interpretar.a_boletin(cat, datos, base)
         es, en = render.generar(cat, b, "es"), render.generar(cat, b, "en")

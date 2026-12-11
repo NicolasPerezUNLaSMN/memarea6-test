@@ -5,7 +5,10 @@ services:
       args:
         # Commit que muestra la app como «Última actualización» (opcional, ver README)
         APP_COMMIT: ${APP_COMMIT:-}
-    image: smn/memareavi:latest
+        VERSION: ${VERSION:-dev}
+    # Etiqueta = versión de la app (VERSION=v0.10.0 docker compose up -d --build); «dev» si no se indica.
+    # Para volver a la versión anterior: VERSION=<la anterior> docker compose up -d (ver docs/runbook.md).
+    image: memareavi:${VERSION:-dev}
     container_name: memareavi
     restart: unless-stopped
     # Logs del contenedor con rotación: como máximo 3 archivos de 10 MB (30 MB en total)

@@ -1,4 +1,5 @@
 """Carga del catálogo de términos (config/catalogo.yaml)."""
+
 import os
 from pathlib import Path
 

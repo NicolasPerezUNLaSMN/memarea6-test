@@ -8,11 +8,12 @@ Escribe app/static/costa_polar.json: lista de polígonos [[lon, lat], …], reco
 CAJA y simplificados (se descartan puntos a menos de TOL grados del anterior). Incluye la
 Antártida, que no está en costa.json (llega hasta 66S).
 """
+
 import json
 import sys
 from pathlib import Path
 
-CAJA = (-90.0, -84.0, 0.0, -20.0)        # oeste, sur, este, norte
+CAJA = (-90.0, -84.0, 0.0, -20.0)  # oeste, sur, este, norte
 TOL = 0.12
 SALIDA = Path(__file__).resolve().parent.parent / "app" / "static" / "costa_polar.json"
 
@@ -68,8 +69,10 @@ def main(origen):
             if p:
                 poligonos.append(p)
     SALIDA.write_text(json.dumps(poligonos, separators=(",", ":")), encoding="utf-8", newline="\n")
-    print(f"{SALIDA.name}: {len(poligonos)} polígonos, {sum(map(len, poligonos))} puntos, "
-          f"{SALIDA.stat().st_size // 1024} KB")
+    print(
+        f"{SALIDA.name}: {len(poligonos)} polígonos, {sum(map(len, poligonos))} puntos, "
+        f"{SALIDA.stat().st_size // 1024} KB"
+    )
 
 
 if __name__ == "__main__":

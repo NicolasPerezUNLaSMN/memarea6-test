@@ -10,6 +10,7 @@
 Se arman desde los datos del boletín (como el mapa .svg); los renglones son los mismos de WWST01/02.
 Los textos fijos de las páginas están en `catalogo.yaml` → `web_mapa`.
 """
+
 import html
 import json
 
@@ -34,8 +35,10 @@ def renglones_zonas(cat: dict, b: dict) -> dict:
         if not zd or not zd.get("incluir"):
             continue
         dividida = len(zd["subzonas"]) > 1
-        out[z["id"]] = {lang: [render.linea_subzona(cat, b, z, sz, dividida, lang) for sz in zd["subzonas"]]
-                        for lang in ("es", "en")}
+        out[z["id"]] = {
+            lang: [render.linea_subzona(cat, b, z, sz, dividida, lang) for sz in zd["subzonas"]]
+            for lang in ("es", "en")
+        }
     return out
 
 
@@ -55,9 +58,11 @@ def anterior(cat: dict, b: dict) -> str:
         texto = _texto(renglones, a["zonas"])
         if texto:
             areas.append(f'<area shape="circle" coords="{a["coords"]}" href="#" title="{_esc(texto)}">')
-    enlaces = "\n".join(f'<p><img src="{wc["icono"]}" width="12" height="16" border="0">\n'
-                        f'<a href="{_esc(e["url"])}" style="text-decoration:none">{_esc(e["texto"])}</a></p>'
-                        for e in wc["enlaces"])
+    enlaces = "\n".join(
+        f'<p><img src="{wc["icono"]}" width="12" height="16" border="0">\n'
+        f'<a href="{_esc(e["url"])}" style="text-decoration:none">{_esc(e["texto"])}</a></p>'
+        for e in wc["enlaces"]
+    )
     return f"""<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
@@ -140,18 +145,19 @@ def nuevo(cat: dict, b: dict, tipo: str | None = None) -> str:
     t = render.tiempos(b)
     e = cat["encabezado"]["es"]
     validez = e["parte3"].format(ini=t["ini"], fin=t["fin_hora"], fecha_fin=render.fecha_txt(e["fecha_fin"], t["fin"]))
-    validez = validez.split(" ", 2)[2] if validez[:1].isdigit() else validez      # sin «3 PARTE»
+    validez = validez.split(" ", 2)[2] if validez[:1].isdigit() else validez  # sin «3 PARTE»
     emision = render.fecha_txt(e["linea_fecha"], t["emision"], f"{t['emision']:%H:%M}")
     lista = []
     for z in todas_las_zonas(cat):
         if z["id"] in renglones:
             lista.append(f"<dt>{_esc(z['es'])}</dt>")
             # sin el nombre de la zona: «texto» o, en una zona dividida, «E DE 25W: texto»
-            lista += [f"<dd>{_esc(x[len(z['es']):].lstrip(' :'))}</dd>" for x in renglones[z["id"]]["es"]]
+            lista += [f"<dd>{_esc(x[len(z['es']) :].lstrip(' :'))}</dd>" for x in renglones[z["id"]]["es"]]
     datos = json.dumps(renglones, ensure_ascii=True).replace("</", "<\\/")
     # La página va en un iframe del sitio: los enlaces abren en otra pestaña, no adentro del recuadro.
-    enlaces = " &middot; ".join(f'<a href="{_esc(x["url"])}" target="_blank" rel="noopener">{_esc(x["texto"])}</a>'
-                                for x in wc["enlaces"])
+    enlaces = " &middot; ".join(
+        f'<a href="{_esc(x["url"])}" target="_blank" rel="noopener">{_esc(x["texto"])}</a>' for x in wc["enlaces"]
+    )
     return f"""<!DOCTYPE html>
 <html lang="es">
 <head>

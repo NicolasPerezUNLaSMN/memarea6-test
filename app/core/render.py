@@ -3,6 +3,7 @@
 Todo sale del catálogo. La IA solo interviene en los textos libres, cuyas
 traducciones llegan ya resueltas en b["traducciones"].
 """
+
 import datetime as dt
 import html as html_lib
 import re
@@ -10,8 +11,20 @@ import unicodedata
 
 from .catalogo import todas_las_zonas
 
-MESES_EN = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY",
-            "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"]
+MESES_EN = [
+    "JANUARY",
+    "FEBRUARY",
+    "MARCH",
+    "APRIL",
+    "MAY",
+    "JUNE",
+    "JULY",
+    "AUGUST",
+    "SEPTEMBER",
+    "OCTOBER",
+    "NOVEMBER",
+    "DECEMBER",
+]
 LANGS = ("es", "en")
 
 
@@ -43,11 +56,15 @@ def tiempos(b: dict) -> dict:
         emision = dt.datetime(fecha.year, fecha.month, fecha.day, 12, 0)
         sinop, ini = "09:00", "12:00"
     else:
-        emision = dt.datetime(fecha.year, fecha.month, fecha.day)       # «020000», como el emitido el 02/12/2026
+        emision = dt.datetime(fecha.year, fecha.month, fecha.day)  # «020000», como el emitido el 02/12/2026
         sinop, ini = "21:00", "00:00"
     fin = fecha + dt.timedelta(days=1)
     return {
-        "emision": emision, "sinop": sinop, "ini": ini, "fin_hora": ini, "fin": fin,
+        "emision": emision,
+        "sinop": sinop,
+        "ini": ini,
+        "fin_hora": ini,
+        "fin": fin,
         "inicio": dt.datetime(fecha.year, fecha.month, fecha.day, int(ini[:2])),
         "id": emision.strftime("%d%H%M"),
     }
@@ -60,8 +77,12 @@ def fecha_txt(formato: str, d, hora: str = "") -> str:
 
 def nombre_archivos(b: dict) -> dict:
     t = tiempos(b)
-    return {"es": f"WWST01_SABM_{t['id']}.txt", "en": f"WWST02_SABM_{t['id']}.txt",
-            "comb": f"WWST_SABM_{t['id']}_ES_EN.txt", "navtex": f"WWST03_SABM_{t['id']}.txt"}
+    return {
+        "es": f"WWST01_SABM_{t['id']}.txt",
+        "en": f"WWST02_SABM_{t['id']}.txt",
+        "comb": f"WWST_SABM_{t['id']}_ES_EN.txt",
+        "navtex": f"WWST03_SABM_{t['id']}.txt",
+    }
 
 
 # ------------------------------------------------------------------ viento
@@ -78,8 +99,14 @@ def viento(cat, v, lang):
     partes = [v["dir"], v["fuerza"], _rafagas(cat, v["rafagas"], v.get("raf_int", ""), lang)]
     for c in v.get("cambios", []):
         hora = cat["viento"]["hora"][lang].format(h=c["hora"].strip()) if c.get("hora", "").strip() else ""
-        partes += [cat["viento"]["tempo"] if c.get("tempo") else "", c["tipo"], c.get("dir", ""),
-                   c.get("fuerza", ""), _rafagas(cat, c.get("rafagas", ""), c.get("raf_int", ""), lang), hora]
+        partes += [
+            cat["viento"]["tempo"] if c.get("tempo") else "",
+            c["tipo"],
+            c.get("dir", ""),
+            c.get("fuerza", ""),
+            _rafagas(cat, c.get("rafagas", ""), c.get("raf_int", ""), lang),
+            hora,
+        ]
     return unir(*partes)
 
 
@@ -96,7 +123,7 @@ def _item(cat, it, lang):
     fc = cat["fenomenos"]
     nombres = [fc["lista"][f][lang] for f in it.get("fen", []) if f in fc["lista"]]
     union = fc.get("union", {}).get(lang, " ")
-    if union.strip() and len(nombres) > 1:      # si la unión fuera « AND »: «RAIN, SH AND STORMS»
+    if union.strip() and len(nombres) > 1:  # si la unión fuera « AND »: «RAIN, SH AND STORMS»
         fen = ", ".join(nombres[:-1]) + union + nombres[-1]
     else:
         fen = unir(*nombres)
@@ -105,7 +132,7 @@ def _item(cat, it, lang):
     mom_d = fc["momento"].get(it.get("momento", ""), {})
     mom = mom_d.get(lang, "")
     evo = fc["evolucion"].get(it.get("evol", ""), {}).get(lang, "")
-    if "{f}" in cal:            # «TORMENTAS AISLADAS, ALGUNAS FUERTES» / «ISOL STORMS, SOME HVY»
+    if "{f}" in cal:  # «TORMENTAS AISLADAS, ALGUNAS FUERTES» / «ISOL STORMS, SOME HVY»
         nucleo = unir(prob, cal.replace("{f}", fen))
     else:
         nucleo = unir(prob, fen, cal) if lang == "es" else unir(prob, cal, fen)
@@ -149,8 +176,7 @@ def etiqueta_division(cat, d, lang):
         return sc["cuadrante"][lang].format(c=d.get("cuadrante", ""))
     if d["tipo"] == "coordenadas":
         return sc["coordenadas"][lang].format(**{k: normalizar(d.get(k, "")) for k in ("lat1", "lat2", "lon1", "lon2")})
-    return sc["union"].join(f"{sc['relaciones'][c['rel']][lang]} {normalizar(c['valor'])}"
-                            for c in d.get("conds", []))
+    return sc["union"].join(f"{sc['relaciones'][c['rel']][lang]} {normalizar(c['valor'])}" for c in d.get("conds", []))
 
 
 def linea_subzona(cat, b, zona, sz, dividida, lang, continuacion=False):
@@ -168,8 +194,9 @@ def linea_subzona(cat, b, zona, sz, dividida, lang, continuacion=False):
     obs = ""
     if sz.get("obs", "").strip():
         obs = normalizar(sz["obs"]) if lang == "es" else traduccion(b, sz["obs"])
-    cuerpo = unir(viento(cat, sz["viento"], lang), fenomenos(cat, sz["fenomenos"], lang), obs,
-                  visibilidad(cat, sz["vis"], lang))
+    cuerpo = unir(
+        viento(cat, sz["viento"], lang), fenomenos(cat, sz["fenomenos"], lang), obs, visibilidad(cat, sz["vis"], lang)
+    )
     return f"{etiqueta}: {cuerpo}"
 
 
@@ -181,8 +208,9 @@ def bloques_grupo(cat, b, grupo, lang) -> list[list[str]]:
         if not zd or not zd.get("incluir"):
             continue
         dividida = len(zd["subzonas"]) > 1
-        out.append([linea_subzona(cat, b, z, sz, dividida, lang, continuacion=i > 0)
-                    for i, sz in enumerate(zd["subzonas"])])
+        out.append(
+            [linea_subzona(cat, b, z, sz, dividida, lang, continuacion=i > 0) for i, sz in enumerate(zd["subzonas"])]
+        )
     return out
 
 
@@ -235,9 +263,12 @@ def linea_aviso(cat, b, a, lang):
         detalle = normalizar(a["detalle"]) if lang == "es" else traduccion(b, a["detalle"])
     else:
         detalle = normalizar(a.get("detalle", ""))
-    partes = [causa[lang].format(d=detalle), ac["verbo"][a["verbo"]][lang],
-              _viento_aviso(ac, a, lang),
-              ac["rafagas"][lang] if a.get("rafagas") else ""]
+    partes = [
+        causa[lang].format(d=detalle),
+        ac["verbo"][a["verbo"]][lang],
+        _viento_aviso(ac, a, lang),
+        ac["rafagas"][lang] if a.get("rafagas") else "",
+    ]
     zonas = {z["id"]: z for z in todas_las_zonas(cat)}
     nombres = []
     for zid in a.get("zonas", []):
@@ -265,21 +296,25 @@ def linea_sistema(cat, s, lang):
         pos = f"{t['prefijo_pos'][lang]} {pos}"
     zonas_cat = {z["id"]: z for z in todas_las_zonas(cat)}
     zonas = [zonas_cat[z] for z in s.get("zonas") or [] if z in zonas_cat]
-    if zonas and not pos and s["tipo"] in sc.get("en_zona", {}):     # «CFNT EN AREA PASAJE DE DRAKE …»
+    if zonas and not pos and s["tipo"] in sc.get("en_zona", {}):  # «CFNT EN AREA PASAJE DE DRAKE …»
         nombres = " ".join(z.get(f"aviso_{lang}", z[lang]) for z in zonas)
         base = sc["en_zona"][s["tipo"]][lang].format(p=s.get("presion", "").strip(), z=nombres)
     else:
         base = t[lang].format(p=s.get("presion", "").strip(), pos=pos)
     partes = [base, s.get("mov", ""), *s.get("evol", [])]
     if s.get("exp_pos", "").strip() or s.get("exp_hora", "").strip():
-        partes.append(sc["esperado"][lang].format(pos=normalizar(s.get("exp_pos", "")), h=s.get("exp_hora", "").strip()))
+        partes.append(
+            sc["esperado"][lang].format(pos=normalizar(s.get("exp_pos", "")), h=s.get("exp_hora", "").strip())
+        )
     if s.get("ext_tipo"):
         frente = sc["frentes_extiende"].get(s["ext_tipo"], {}).get(lang, s["ext_tipo"])
-        partes += [sc["extiende"][lang].format(f=frente, pos=normalizar(s.get("ext_pos", ""))),
-                   s.get("ext_mov", "")]
+        partes += [sc["extiende"][lang].format(f=frente, pos=normalizar(s.get("ext_pos", ""))), s.get("ext_mov", "")]
         if s.get("ext_exp_pos", "").strip() or s.get("ext_exp_hora", "").strip():
-            partes.append(sc["esperado"][lang].format(pos=normalizar(s.get("ext_exp_pos", "")),
-                                                      h=s.get("ext_exp_hora", "").strip()))
+            partes.append(
+                sc["esperado"][lang].format(
+                    pos=normalizar(s.get("ext_exp_pos", "")), h=s.get("ext_exp_hora", "").strip()
+                )
+            )
     if s.get("asoc_tipo") in sc["tipos"] and "asociado" in sc:
         frente = sc["tipos"][s["asoc_tipo"]][lang].format(p="", pos=normalizar(s.get("asoc_pos", "")))
         partes.append(sc["asociado"][lang].format(f=frente))
@@ -294,14 +329,17 @@ def bloques_hielo(cat, texto) -> dict:
     """
     hc = cat["hielos"]
     t = normalizar(texto)
-    marcas = sorted((t.find(normalizar(titulo)), lang, normalizar(titulo))
-                    for lang, titulo in hc.get("titulos", {}).items() if normalizar(titulo) in t)
+    marcas = sorted(
+        (t.find(normalizar(titulo)), lang, normalizar(titulo))
+        for lang, titulo in hc.get("titulos", {}).items()
+        if normalizar(titulo) in t
+    )
     if not marcas:
         return {"es": _limpiar_hielo(hc, t)}
     out = {}
     for i, (pos, lang, titulo) in enumerate(marcas):
         fin = marcas[i + 1][0] if i + 1 < len(marcas) else len(t)
-        out[lang] = _limpiar_hielo(hc, t[pos + len(titulo):fin])
+        out[lang] = _limpiar_hielo(hc, t[pos + len(titulo) : fin])
     return out
 
 
@@ -316,6 +354,7 @@ def _limpiar_hielo(hc, t):
 def lineas_olas(cat, b, lang) -> list[str]:
     """Avisos de olas numerados (ver registro.numerar) y sus ceses."""
     from . import olas
+
     if not (b.get("olas") or "").strip():
         return []
     oc = cat["olas"]
@@ -351,8 +390,11 @@ def hielos_tal_cual(cat, texto, lang) -> list[str]:
         if nuevo:
             actual = nuevo
         bloques.setdefault(actual, []).append(r)
-    for lang_, rs in bloques.items():         # sin el pedido final de informar témpanos
-        corte = next((i for i, r in enumerate(rs) if any(normalizar(f) in normalizar(r) for f in hc.get("quitar_desde", []))), None)
+    for lang_, rs in bloques.items():  # sin el pedido final de informar témpanos
+        corte = next(
+            (i for i, r in enumerate(rs) if any(normalizar(f) in normalizar(r) for f in hc.get("quitar_desde", []))),
+            None,
+        )
         bloques[lang_] = rs[:corte]
     if lang in bloques:
         return bloques[lang]
@@ -388,8 +430,14 @@ def generar(cat: dict, b: dict, lang: str) -> str:
     def blanco(clave):
         n = enc.get("renglones_en_blanco", {}).get(clave, 0)
         return [""] * (n.get(lang, 0) if isinstance(n, dict) else n)
+
     control = enc.get("caracteres_control", False)
-    L = (["\x01"] if control else []) + [f"{e['id']} {t['id']}", *e["lineas_fijas_1"], linea_fecha, *e["lineas_fijas_2"]]
+    L = (["\x01"] if control else []) + [
+        f"{e['id']} {t['id']}",
+        *e["lineas_fijas_1"],
+        linea_fecha,
+        *e["lineas_fijas_2"],
+    ]
 
     avisos = ordenar_avisos(cat, avisos_visibles(cat, b), "texto")
     if avisos:
@@ -465,22 +513,29 @@ def generar_navtex(cat: dict, b: dict) -> str:
     t = tiempos(b)
     em = t["emision"]
     extra = nc.get("renglones_extra", {})
-    L = [f"{nc['id']} {t['id']}", nc["titulo"],
-         nc["fecha"].format(mes=MESES_EN[em.month - 1], dia=em.day, dd=f"{em.day:02d}", hora=f"{em:%H:%M}"),
-         *nc["lineas_fijas"]]
+    L = [
+        f"{nc['id']} {t['id']}",
+        nc["titulo"],
+        nc["fecha"].format(mes=MESES_EN[em.month - 1], dia=em.day, dd=f"{em.day:02d}", hora=f"{em:%H:%M}"),
+        *nc["lineas_fijas"],
+    ]
     avisos = ordenar_avisos(cat, [a for a in avisos_visibles(cat, b) if a.get("navtex")], "navtex")
 
     def blancos(clave):
         n = extra.get(clave, 0)
         return [""] * (n["con_avisos" if avisos else "sin_avisos"] if isinstance(n, dict) else n)
+
     L += blancos("despues_encabezado")
     L += [nc["avisos_titulo"], *(linea_aviso(cat, b, a, "en") for a in avisos)] if avisos else [nc["sin_avisos"]]
     L += blancos("despues_avisos")
 
     L.append(nc["sinopsis_titulo"])
     L += [linea_sistema(cat, s, "en") for s in b["sinopsis"] if s.get("navtex")]
-    L.append(nc["pronostico"].format(ini=t["ini"], fin=t["fin_hora"],
-                                     fecha_fin=fecha_txt(cat["encabezado"]["en"]["fecha_fin"], t["fin"])))
+    L.append(
+        nc["pronostico"].format(
+            ini=t["ini"], fin=t["fin_hora"], fecha_fin=fecha_txt(cat["encabezado"]["en"]["fecha_fin"], t["fin"])
+        )
+    )
 
     L.append(nc["estaciones_titulo"])
     zonas = {z["id"]: z for z in todas_las_zonas(cat)}
@@ -498,8 +553,11 @@ def generar_navtex(cat: dict, b: dict) -> str:
                 if nc.get("repetir_iguales") or linea not in textos:
                     textos.append(linea)
         if textos:
-            L.append(f"{est['nombre']}:{est.get('separador', '    ')}" + nc["separador_zonas"].join(textos)
-                     + est.get("final", ""))
+            L.append(
+                f"{est['nombre']}:{est.get('separador', '    ')}"
+                + nc["separador_zonas"].join(textos)
+                + est.get("final", "")
+            )
     L += [""] * extra.get("antes_pie", 0)
     L += cat["encabezado"]["pie"]
     return "\n".join(L) + "\n"
@@ -570,10 +628,21 @@ def html_secciones(cat, texto: str, lang: str) -> str:
     titulo = next((x for x in cab if "METAREA" in x), cab[0] if cab else "").strip(" -")
     fecha = next((x for x in cab if re.search(r"\d UTC\.?$", x)), "")
     resto_cab = [x for x in cab if x.strip(" -") != titulo and x != fecha]
-    out = ["<!DOCTYPE html>", f'<html lang="{lang}">', "<head>", '<meta charset="utf-8">',
-           f"<title>{_esc(titulo)} {_esc(fecha)}</title>", f"<style>{cat['html']['estilo']}</style>", "</head>",
-           "<body>", "<header>", f"<h1>{_esc(titulo)}</h1>", f'<p class="fecha">{_esc(fecha)}</p>',
-           "<p>" + "<br>\n".join(_esc(x) for x in resto_cab) + "</p>", "</header>"]
+    out = [
+        "<!DOCTYPE html>",
+        f'<html lang="{lang}">',
+        "<head>",
+        '<meta charset="utf-8">',
+        f"<title>{_esc(titulo)} {_esc(fecha)}</title>",
+        f"<style>{cat['html']['estilo']}</style>",
+        "</head>",
+        "<body>",
+        "<header>",
+        f"<h1>{_esc(titulo)}</h1>",
+        f'<p class="fecha">{_esc(fecha)}</p>',
+        "<p>" + "<br>\n".join(_esc(x) for x in resto_cab) + "</p>",
+        "</header>",
+    ]
 
     if "p1" in secciones:
         t, *avisos = secciones["p1"]
@@ -622,7 +691,7 @@ def html_anterior(cat, texto: str, lang: str) -> str:
     """Formato HTML del sistema anterior: un <p> por renglón (modelos navega*_021200.htm)."""
     hc = cat["html"][lang]
     sep = cat["encabezado"]["pie"][0]
-    limpio = re.sub(r"[\x00-\x08\x0b-\x1f]", "", texto.replace("\r\n", "\n"))     # sin SOH/ETX
+    limpio = re.sub(r"[\x00-\x08\x0b-\x1f]", "", texto.replace("\r\n", "\n"))  # sin SOH/ETX
     renglones = [r.rstrip() for r in limpio.split("\n")]
     while renglones and not renglones[-1]:
         renglones.pop()
@@ -634,9 +703,8 @@ def html_anterior(cat, texto: str, lang: str) -> str:
         if r == sep:
             while items and items[-1] == "":
                 items.pop()
-            items.append(None)          # renglón vacío + separador, escrito a la manera de cada idioma
+            items.append(None)  # renglón vacío + separador, escrito a la manera de cada idioma
             continue
         items.append(r)
     cuerpo = "".join(f"{hc['antes_separador']}{sep}" if x is None else f"<p>{x}" for x in items)
     return f"{hc['prefijo']}{cuerpo}{hc['sufijo']}"
-

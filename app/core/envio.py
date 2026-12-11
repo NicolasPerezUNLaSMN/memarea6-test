@@ -18,6 +18,7 @@ Lo que ya funciona, sin conectarse a nada:
 Lo que falta es enviar() (ver su docstring): el enganche es el botón «Enviar»
 de la pestaña «Boletín», que se habilitaría solo con un boletín archivado.
 """
+
 import ftplib
 import io
 import os
@@ -26,11 +27,13 @@ from pathlib import Path
 
 import yaml
 
-from . import almacen, catalogo, mapa, render, web_mapa
+from . import almacen, catalogo, entorno, logs, mapa, render, web_mapa
+
+log = logs.logger(__name__)
 
 RUTA = Path(__file__).resolve().parent.parent / "config" / "envio.yaml"
-TEXTOS = {"es", "en", "navtex"}          # orígenes que ya existen en el archivo de boletines
-HTML = {"html_es": "es", "html_en": "en"}   # páginas web: se arman del texto archivado (render.html)
+TEXTOS = {"es", "en", "navtex"}  # orígenes que ya existen en el archivo de boletines
+HTML = {"html_es": "es", "html_en": "en"}  # páginas web: se arman del texto archivado (render.html)
 
 
 def cargar(ruta: Path = RUTA) -> dict:
@@ -57,7 +60,7 @@ def paquete(conf: dict, destino: str, corrida: str) -> list[dict]:
     """
     dest = conf["destinos"][destino]
     aj = _ajustes(conf, dest)
-    textos = almacen.textos(corrida)          # {'es': (archivo, texto), …}: lo emitido
+    textos = almacen.textos(corrida)  # {'es': (archivo, texto), …}: lo emitido
     out = []
     for nombre in dest["archivos"]:
         origen = conf["archivos"][nombre]["origen"]
@@ -66,14 +69,14 @@ def paquete(conf: dict, destino: str, corrida: str) -> list[dict]:
         elif origen in HTML and HTML[origen] in textos:
             pagina = render.html(catalogo.cargar(), textos[HTML[origen]][1], HTML[origen])
             datos, motivo = codificar(pagina, aj.get("codificacion"), aj.get("fin_de_linea")), ""
-        elif origen in ("html_mapa", "html_mapa_nuevo"):   # páginas del mapa con texto por zona (web_mapa)
+        elif origen in ("html_mapa", "html_mapa_nuevo"):  # páginas del mapa con texto por zona (web_mapa)
             try:
                 b = almacen.cargar(corrida)
                 pagina = (web_mapa.anterior if origen == "html_mapa" else web_mapa.nuevo)(catalogo.cargar(), b)
                 datos, motivo = codificar(pagina, aj.get("codificacion"), aj.get("fin_de_linea")), ""
             except FileNotFoundError:
                 datos, motivo = None, "La corrida no tiene los datos archivados (.json)."
-        elif origen in ("mapa_svg", "mapa_svg_polar"):   # los mapas de la pestaña «Mapa», desde los datos archivados
+        elif origen in ("mapa_svg", "mapa_svg_polar"):  # los mapas de la pestaña «Mapa», desde los datos archivados
             try:
                 tipo = "polar" if origen == "mapa_svg_polar" else "rectangular"
                 datos, motivo = mapa.svg(catalogo.cargar(), almacen.cargar(corrida), tipo=tipo).encode("utf-8"), ""
@@ -95,16 +98,31 @@ def plan(conf: dict, corrida: str) -> list[dict]:
         archivos = paquete(conf, did, corrida)
         faltan = [f"{a['nombre']}: {a['motivo']}" for a in archivos if a["datos"] is None]
         if not dest.get("ruta"):
-            faltan.append("Carpeta del servidor sin confirmar (ruta en config/envio.yaml; "
-                          "«Probar conexión» muestra en cuál entra el usuario).")
+            faltan.append(
+                "Carpeta del servidor sin confirmar (ruta en config/envio.yaml; "
+                "«Probar conexión» muestra en cuál entra el usuario)."
+            )
         if not os.getenv(dest["clave_env"]):
             faltan.append(f"Contraseña: falta la variable {dest['clave_env']}.")
-        if not aj.get("activo"):
-            faltan.append("Envío desactivado a propósito (activo: false en config/envio.yaml) "
-                          "hasta que se implemente el envío.")
-        out.append({"id": did, "nombre": dest["nombre"], "host": dest["host"], "puerto": aj.get("puerto", 21),
-                    "ruta": dest.get("ruta"), "usuario": dest["usuario"], "pasivo": aj.get("pasivo", True),
-                    "archivos": archivos, "faltan": faltan, "listo": not faltan})
+        apagado = [] if aj.get("activo") else ["activo: false en config/envio.yaml"]
+        if not entorno.envio_habilitado():
+            apagado.append("ENVIO_HABILITADO no es true en este ambiente")
+        if apagado:
+            faltan.append(f"Envío desactivado a propósito ({' y '.join(apagado)}) hasta que se implemente el envío.")
+        out.append(
+            {
+                "id": did,
+                "nombre": dest["nombre"],
+                "host": dest["host"],
+                "puerto": aj.get("puerto", 21),
+                "ruta": dest.get("ruta"),
+                "usuario": dest["usuario"],
+                "pasivo": aj.get("pasivo", True),
+                "archivos": archivos,
+                "faltan": faltan,
+                "listo": not faltan,
+            }
+        )
     return out
 
 
@@ -117,16 +135,19 @@ def simulacro(conf: dict, corrida: str) -> bytes:
             for a in d["archivos"]:
                 if a["datos"] is not None:
                     z.writestr(f"{d['id']}/{a['nombre']}", a["datos"])
-            z.writestr(f"{d['id']}/LEEME.txt",
-                       f"{d['nombre']}: ftp://{d['usuario']}@{d['host']}:{d['puerto']}{d['ruta'] or '(carpeta inicial)'}\n"
-                       f"Modo pasivo: {'sí' if d['pasivo'] else 'no'}\n"
-                       f"Archivos: {', '.join(a['nombre'] for a in d['archivos'])}\n"
-                       + ("Falta:\n" + "".join(f"- {f}\n" for f in d["faltan"]) if d["faltan"] else "Listo.\n"))
+            z.writestr(
+                f"{d['id']}/LEEME.txt",
+                f"{d['nombre']}: ftp://{d['usuario']}@{d['host']}:{d['puerto']}{d['ruta'] or '(carpeta inicial)'}\n"
+                f"Modo pasivo: {'sí' if d['pasivo'] else 'no'}\n"
+                f"Archivos: {', '.join(a['nombre'] for a in d['archivos'])}\n"
+                + ("Falta:\n" + "".join(f"- {f}\n" for f in d["faltan"]) if d["faltan"] else "Listo.\n"),
+            )
     return buf.getvalue()
 
 
-def probar_conexion(conf: dict, destino: str, clave: str | None = None, timeout: float = 15,
-                    ftp_cls=ftplib.FTP) -> dict:
+def probar_conexion(
+    conf: dict, destino: str, clave: str | None = None, timeout: float = 15, ftp_cls=ftplib.FTP
+) -> dict:
     """Prueba de conexión a un destino: conecta, entra, va a la carpeta, lista y sale.
 
     NO sube, no renombra ni borra nada. La contraseña sale de `clave` (escrita en la app,
@@ -144,22 +165,32 @@ def probar_conexion(conf: dict, destino: str, clave: str | None = None, timeout:
     def paso(nombre, f):
         try:
             detalle = f()
-        except Exception as e:                       # noqa: BLE001 — se informa cualquier error
+        except Exception as e:  # noqa: BLE001 — se informa cualquier error
             pasos.append({"paso": nombre, "ok": False, "detalle": f"{type(e).__name__}: {e}"})
+            log.warning("Prueba de conexión %s: %s → falló (%s: %s)", destino, nombre, type(e).__name__, e)
             return None, False
         pasos.append({"paso": nombre, "ok": True, "detalle": detalle or ""})
+        log.info("Prueba de conexión %s: %s → bien", destino, nombre)
         return detalle, True
 
     ftp = ftp_cls()
-    _, ok = paso(f"Conectar a {dest['host']}:{aj.get('puerto', 21)}",
-                 lambda: ftp.connect(dest["host"], int(aj.get("puerto", 21)), timeout=timeout))
+    _, ok = paso(
+        f"Conectar a {dest['host']}:{aj.get('puerto', 21)}",
+        lambda: ftp.connect(dest["host"], int(aj.get("puerto", 21)), timeout=timeout),
+    )
     if not ok:
         return res
     try:
         if not clave:
-            pasos.append({"paso": f"Entrar como {dest['usuario']}", "ok": False,
-                          "detalle": f"Falta la contraseña (variable {dest['clave_env']} o escribirla para la prueba). "
-                                     "El servidor responde: la red llega."})
+            pasos.append(
+                {
+                    "paso": f"Entrar como {dest['usuario']}",
+                    "ok": False,
+                    "detalle": f"Falta la contraseña (variable {dest['clave_env']} o escribirla para la prueba). "
+                    "El servidor responde: la red llega.",
+                }
+            )
+            log.warning("Prueba de conexión %s: falta la contraseña (%s)", destino, dest["clave_env"])
             return res
         _, ok = paso(f"Entrar como {dest['usuario']}", lambda: ftp.login(dest["usuario"], clave))
         if not ok:
@@ -170,8 +201,9 @@ def probar_conexion(conf: dict, destino: str, clave: str | None = None, timeout:
             if not ok:
                 return res
         res["carpeta"], _ = paso("Carpeta actual", ftp.pwd)
-        nombres, ok = paso(f"Listar la carpeta (modo {'pasivo' if aj.get('pasivo', True) else 'activo'})",
-                           lambda: ftp.nlst())
+        nombres, ok = paso(
+            f"Listar la carpeta (modo {'pasivo' if aj.get('pasivo', True) else 'activo'})", lambda: ftp.nlst()
+        )
         if not ok:
             return res
         pasos[-1]["detalle"] = f"{len(nombres)} elementos"
@@ -183,13 +215,15 @@ def probar_conexion(conf: dict, destino: str, clave: str | None = None, timeout:
     finally:
         try:
             ftp.quit()
-        except Exception:                            # noqa: BLE001
+        except Exception:  # noqa: BLE001
             ftp.close()
 
 
 def enviar(conf: dict, corrida: str, destinos: list[str] | None = None) -> list[dict]:
     """NO IMPLEMENTADO. Especificación para cuando se haga:
 
+    0. Solo si entorno.envio_habilitado() (ENVIO_HABILITADO=true, que solo se acepta con
+       ENTORNO=produccion: en desarrollo y testing nunca se envía) y el destino tiene activo: true.
     1. Solo para una corrida archivada (sin errores) y con confirmación del usuario.
     2. Por destino activo y listo (plan()): ftplib.FTP(host, puerto, timeout=30),
        login(usuario, os.environ[clave_env]), set_pasv(pasivo), cwd(ruta).
@@ -202,5 +236,8 @@ def enviar(conf: dict, corrida: str, destinos: list[str] | None = None) -> list[
        muestra el resultado por destino.
     6. Los tests usan un servidor FTP falso (pyftpdlib) o un mock de ftplib;
        nunca los servidores reales.
+    7. Cada envío se registra también en el log (destino, archivo, bytes, resultado), sin la contraseña.
+    La guía de desarrollo del SMN pide SFTP en vez de FTP plano (sin cifrar): si un destino no lo
+    admite, se usa FTP como excepción documentada (docs/decisiones/0012-envio-por-ftp.md).
     """
     raise NotImplementedError("El envío por FTP todavía no está implementado (ver core/envio.py).")

@@ -9,11 +9,13 @@ Quién puede entrar se limita en la sección [acceso] del mismo archivo:
     correos  = ["alguien@gmail.com"]   # y además estas cuentas sueltas
 Si no hay [acceso], entra cualquiera que se identifique (no recomendado con Google).
 """
+
 NOMBRES = {"microsoft": "Microsoft", "google": "Google"}
 
 
 def _secretos() -> dict:
     import streamlit as st
+
     try:
         return st.secrets.to_dict()
     except Exception:  # noqa: BLE001 — sin secrets.toml
@@ -29,8 +31,10 @@ def proveedores(secretos: dict | None = None) -> list[str]:
 
 def reglas(secretos: dict | None = None) -> dict:
     a = (secretos if secretos is not None else _secretos()).get("acceso") or {}
-    return {"dominios": [d.lower().lstrip("@") for d in a.get("dominios", [])],
-            "correos": [c.lower() for c in a.get("correos", [])]}
+    return {
+        "dominios": [d.lower().lstrip("@") for d in a.get("dominios", [])],
+        "correos": [c.lower() for c in a.get("correos", [])],
+    }
 
 
 def permitido(correo: str, r: dict) -> bool:

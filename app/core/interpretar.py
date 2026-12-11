@@ -8,13 +8,15 @@ Dos partes:
   llamar_ia()   llama al modelo con el texto y devuelve su JSON crudo.
   a_boletin()   convierte ese JSON en un boletín (sin IA, testeable).
 """
+
 import copy
 import io
-import json
 import os
 
-from . import modelo
+from . import logs, modelo
 from .catalogo import todas_las_zonas
+
+log = logs.logger(__name__)
 
 MODELO_DEFECTO = "claude-sonnet-5-5"
 
@@ -109,49 +111,113 @@ def _esquema(cat: dict) -> dict:
     O = lambda props, req=None: {"type": "object", "properties": props, "required": req or list(props)}
 
     rafagas = E(["", "CON", "INT"])
-    cambio = O({"tempo": {"type": "boolean"}, "tipo": E(cat["viento"]["cambios"]), "dir": E(dirs),
-                "fuerza": A(E(fuerzas)), "rafagas": rafagas, "raf_int": E([""] + fuerzas),
-                "hora": S(description="DD/HHMM o vacío")})
-    viento = O({"dir": E(dirs), "fuerza": A(E(fuerzas)), "rafagas": rafagas, "raf_int": E([""] + fuerzas),
-                "cambios": A(cambio)})
-    item = O({"conector": E(fen["conector"]), "prob": E(fen["probabilidad"]), "fen": A(E(fen["lista"])),
-              "cal": E(fen["calificativo"]), "momento": E(fen["momento"]), "evol": E(fen["evolucion"]),
-              "momento_evol": E(fen["momento"]), "hora_evol": S(description="DD/HHMM de la evolución o vacío"),
-              "hora_evol_tipo": E(["el", "desde"])})
+    cambio = O(
+        {
+            "tempo": {"type": "boolean"},
+            "tipo": E(cat["viento"]["cambios"]),
+            "dir": E(dirs),
+            "fuerza": A(E(fuerzas)),
+            "rafagas": rafagas,
+            "raf_int": E([""] + fuerzas),
+            "hora": S(description="DD/HHMM o vacío"),
+        }
+    )
+    viento = O(
+        {
+            "dir": E(dirs),
+            "fuerza": A(E(fuerzas)),
+            "rafagas": rafagas,
+            "raf_int": E([""] + fuerzas),
+            "cambios": A(cambio),
+        }
+    )
+    item = O(
+        {
+            "conector": E(fen["conector"]),
+            "prob": E(fen["probabilidad"]),
+            "fen": A(E(fen["lista"])),
+            "cal": E(fen["calificativo"]),
+            "momento": E(fen["momento"]),
+            "evol": E(fen["evolucion"]),
+            "momento_evol": E(fen["momento"]),
+            "hora_evol": S(description="DD/HHMM de la evolución o vacío"),
+            "hora_evol_tipo": E(["el", "desde"]),
+        }
+    )
     vis_vals = [""] + list(cat["visibilidad"]["valores"])
-    division = O({"tipo": E(["entera", "condiciones", "coordenadas", "cuadrante", "resto"]),
-                  "conds": A(O({"rel": E(["N", "S", "E", "W"]), "valor": S(description="ej. 45S o 40W")})),
-                  "lat1": S(), "lat2": S(), "lon1": S(), "lon2": S(),
-                  "cuadrante": E([""] + cat["subdivision"]["cuadrantes"])})
-    subzona = O({"division": division, "viento": viento,
-                 "fenomenos": O({"sin_fenomenos": {"type": "boolean"}, "items": A(item)}),
-                 "vis": O({"v1": E(vis_vals), "hasta": E(vis_vals), "ocnl": E(vis_vals),
-                           "ocnl_antes": {"type": "boolean"}}),
-                 "obs": S(description="Lo que no entra en los campos, en castellano. Vacío si no hay."),
-                 "obs_en": S(description="Traducción al inglés de obs, estilo boletín marino.")})
+    division = O(
+        {
+            "tipo": E(["entera", "condiciones", "coordenadas", "cuadrante", "resto"]),
+            "conds": A(O({"rel": E(["N", "S", "E", "W"]), "valor": S(description="ej. 45S o 40W")})),
+            "lat1": S(),
+            "lat2": S(),
+            "lon1": S(),
+            "lon2": S(),
+            "cuadrante": E([""] + cat["subdivision"]["cuadrantes"]),
+        }
+    )
+    subzona = O(
+        {
+            "division": division,
+            "viento": viento,
+            "fenomenos": O({"sin_fenomenos": {"type": "boolean"}, "items": A(item)}),
+            "vis": O({"v1": E(vis_vals), "hasta": E(vis_vals), "ocnl": E(vis_vals), "ocnl_antes": {"type": "boolean"}}),
+            "obs": S(description="Lo que no entra en los campos, en castellano. Vacío si no hay."),
+            "obs_en": S(description="Traducción al inglés de obs, estilo boletín marino."),
+        }
+    )
     zona = O({"zona": E(zonas), "copiar_de": E([""] + zonas), "subzonas": A(subzona)})
-    aviso = O({"numero": S(), "estado": E(cat["avisos"]["estados"]), "causa": E(cat["avisos"]["causas"]),
-               "detalle": S(description="Presión y/o posición de la causa, ej. '997HPA 52S 43W'; texto si causa=OTRA"),
-               "detalle_en": S(description="Traducción si causa=OTRA; si no, vacío"),
-               "verbo": E(cat["avisos"]["verbo"]), "fuerza": E(["TEMPORAL", "TEMPORAL_FUERTE", "TEMPORAL_MUY_FUERTE", "8", "9", "10", "11", "12"]),
-               "dir": E([*dirs, "ALREDEDOR"]), "rafagas": {"type": "boolean"}, "zonas": A(E(zonas)),
-               "coords": S(description="ej. 45S-50S 30W-40W, o vacío"),
-               "desde": S(description="DD/HHMM o vacío"), "hasta": S(description="DD/HHMM o vacío"),
-               "navtex": {"type": "boolean"}})
-    sistema = O({"tipo": E(cat["sinopsis"]["tipos"]), "presion": S(), "pos": S(description="ej. 47S 55W"),
-                 "mov": E(cat["sinopsis"]["movimientos"]), "evol": A(E(cat["sinopsis"]["evoluciones"])),
-                 "exp_pos": S(), "exp_hora": S(), "ext_tipo": E([""] + list(cat["sinopsis"]["frentes_extiende"])),
-                 "ext_pos": S(), "ext_mov": E(cat["sinopsis"]["movimientos"]), "ext_exp_pos": S(), "ext_exp_hora": S(),
-                 "asoc_tipo": E([""] + list(cat["sinopsis"]["frentes_extiende"])), "asoc_pos": S(),
-                 "navtex": {"type": "boolean"}})
-    duda = O({"donde": S(description="Sección o zona"), "texto": S(description="Fragmento original"),
-              "motivo": S(description="Qué hay que revisar y qué se asumió")})
+    aviso = O(
+        {
+            "numero": S(),
+            "estado": E(cat["avisos"]["estados"]),
+            "causa": E(cat["avisos"]["causas"]),
+            "detalle": S(description="Presión y/o posición de la causa, ej. '997HPA 52S 43W'; texto si causa=OTRA"),
+            "detalle_en": S(description="Traducción si causa=OTRA; si no, vacío"),
+            "verbo": E(cat["avisos"]["verbo"]),
+            "fuerza": E(["TEMPORAL", "TEMPORAL_FUERTE", "TEMPORAL_MUY_FUERTE", "8", "9", "10", "11", "12"]),
+            "dir": E([*dirs, "ALREDEDOR"]),
+            "rafagas": {"type": "boolean"},
+            "zonas": A(E(zonas)),
+            "coords": S(description="ej. 45S-50S 30W-40W, o vacío"),
+            "desde": S(description="DD/HHMM o vacío"),
+            "hasta": S(description="DD/HHMM o vacío"),
+            "navtex": {"type": "boolean"},
+        }
+    )
+    sistema = O(
+        {
+            "tipo": E(cat["sinopsis"]["tipos"]),
+            "presion": S(),
+            "pos": S(description="ej. 47S 55W"),
+            "mov": E(cat["sinopsis"]["movimientos"]),
+            "evol": A(E(cat["sinopsis"]["evoluciones"])),
+            "exp_pos": S(),
+            "exp_hora": S(),
+            "ext_tipo": E([""] + list(cat["sinopsis"]["frentes_extiende"])),
+            "ext_pos": S(),
+            "ext_mov": E(cat["sinopsis"]["movimientos"]),
+            "ext_exp_pos": S(),
+            "ext_exp_hora": S(),
+            "asoc_tipo": E([""] + list(cat["sinopsis"]["frentes_extiende"])),
+            "asoc_pos": S(),
+            "navtex": {"type": "boolean"},
+        }
+    )
+    duda = O(
+        {
+            "donde": S(description="Sección o zona"),
+            "texto": S(description="Fragmento original"),
+            "motivo": S(description="Qué hay que revisar y qué se asumió"),
+        }
+    )
     return O({"avisos": A(aviso), "sinopsis": A(sistema), "zonas": A(zona), "dudas": A(duda)})
 
 
 def _instrucciones(cat: dict) -> str:
-    zonas = "\n".join(f"- {z['id']}: {z['es']} (también: {', '.join(z.get('alias', []))})"
-                      for z in todas_las_zonas(cat))
+    zonas = "\n".join(
+        f"- {z['id']}: {z['es']} (también: {', '.join(z.get('alias', []))})" for z in todas_las_zonas(cat)
+    )
     fen = cat["fenomenos"]
     lista = lambda d: ", ".join(f"{k}={v['es']}" for k, v in d.items() if k)
     escala = ", ".join(f"{k}" for k in cat["viento"]["escala"]["valores"])
@@ -187,11 +253,11 @@ VIENTO
 FENÓMENOS (cada fenómeno o grupo es un item, en el orden del texto)
 - Probabilidad: "probables" / "probabilidad de" = PROB; "baja probabilidad" = BAJA; "desmejorando con
   probabilidad de" = DESMEJORANDO; sin palabra de probabilidad o "(sin proba)" = "".
-- Fenómenos: {lista(fen['lista'])}. "Chaparrones" = SH. "Chaparrones de nieve" = SH_NIEVE.
+- Fenómenos: {lista(fen["lista"])}. "Chaparrones" = SH. "Chaparrones de nieve" = SH_NIEVE.
   "Chaparrones de granizo" = SH_GRANIZO. "Lluvias y chaparrones" = ["LLUVIAS","SH"].
-- Calificativo: {lista(fen['calificativo'])}.
-- Momento: {lista(fen['momento'])}.
-- Evolución: {lista(fen['evolucion'])}. "Mejorando" suelto al final = MEJORANDO.
+- Calificativo: {lista(fen["calificativo"])}.
+- Momento: {lista(fen["momento"])}.
+- Evolución: {lista(fen["evolucion"])}. "Mejorando" suelto al final = MEJORANDO.
 - "Luego" = conector LUEGO en el item siguiente.
 - Si la zona no menciona ningún fenómeno, sin_fenomenos = true (así lo escriben cuando no hay).
 
@@ -238,9 +304,11 @@ def motor() -> str:
 
 
 def interpretar_texto(cat: dict, texto: str) -> dict:
+    log.info("Interpretación del borrador (%s, %d caracteres)", motor(), len(texto))  # nunca el texto
     if motor() == "ia":
         return llamar_ia(cat, texto)
     from . import reglas
+
     return reglas.interpretar(cat, texto)
 
 
@@ -248,9 +316,11 @@ def interpretar_texto(cat: dict, texto: str) -> dict:
 def llamar_ia(cat: dict, texto: str) -> dict:
     from anthropic import Anthropic
 
-    herramienta = {"name": "cargar_boletin",
-                   "description": "Carga los datos interpretados del borrador del boletín.",
-                   "input_schema": _esquema(cat)}
+    herramienta = {
+        "name": "cargar_boletin",
+        "description": "Carga los datos interpretados del borrador del boletín.",
+        "input_schema": _esquema(cat),
+    }
     resp = Anthropic().messages.create(
         model=os.getenv("CLAUDE_MODEL", MODELO_DEFECTO),
         max_tokens=16000,
@@ -290,18 +360,34 @@ def _subzona(cat, d) -> dict:
     }
     v = d.get("viento") or {}
     sz["viento"] = {
-        "dir": v.get("dir", ""), "fuerza": _fuerza(cat, v.get("fuerza")), "rafagas": v.get("rafagas", ""),
+        "dir": v.get("dir", ""),
+        "fuerza": _fuerza(cat, v.get("fuerza")),
+        "rafagas": v.get("rafagas", ""),
         "raf_int": _fuerza(cat, [v.get("raf_int", "")]),
-        "cambios": [{**modelo.nuevo_cambio(), "tempo": bool(c.get("tempo")), "tipo": c.get("tipo", "BACK"),
-                     "dir": c.get("dir", ""), "fuerza": _fuerza(cat, c.get("fuerza")),
-                     "rafagas": c.get("rafagas", ""), "raf_int": _fuerza(cat, [c.get("raf_int", "")]),
-                     "hora": c.get("hora", "")} for c in v.get("cambios", [])],
+        "cambios": [
+            {
+                **modelo.nuevo_cambio(),
+                "tempo": bool(c.get("tempo")),
+                "tipo": c.get("tipo", "BACK"),
+                "dir": c.get("dir", ""),
+                "fuerza": _fuerza(cat, c.get("fuerza")),
+                "rafagas": c.get("rafagas", ""),
+                "raf_int": _fuerza(cat, [c.get("raf_int", "")]),
+                "hora": c.get("hora", ""),
+            }
+            for c in v.get("cambios", [])
+        ],
     }
     f = d.get("fenomenos") or {}
-    items = [{**modelo.nuevo_item_fenomeno(),
-              **{k: it.get(k, "") for k in ("conector", "prob", "cal", "momento", "evol", "momento_evol", "hora_evol")},
-              "hora_evol_tipo": it.get("hora_evol_tipo") or "el",
-              "fen": list(it.get("fen", []))} for it in f.get("items", [])]
+    items = [
+        {
+            **modelo.nuevo_item_fenomeno(),
+            **{k: it.get(k, "") for k in ("conector", "prob", "cal", "momento", "evol", "momento_evol", "hora_evol")},
+            "hora_evol_tipo": it.get("hora_evol_tipo") or "el",
+            "fen": list(it.get("fen", [])),
+        }
+        for it in f.get("items", [])
+    ]
     sz["fenomenos"] = {"sin_fenomenos": bool(f.get("sin_fenomenos")), "items": items}
     vis = d.get("vis") or {}
     sz["vis"] = {**{k: vis.get(k, "") for k in ("v1", "hasta", "ocnl")}, "ocnl_antes": bool(vis.get("ocnl_antes"))}
@@ -325,13 +411,18 @@ def a_boletin(cat: dict, datos: dict, base: dict) -> tuple[dict, list[dict]]:
     # ---- avisos
     for a in datos.get("avisos", []):
         n = modelo.nuevo_aviso()
-        n.update({k: a.get(k, n[k]) for k in ("numero", "estado", "causa", "detalle", "verbo", "dir", "coords", "desde", "hasta",
-                                              "navtex")})
+        n.update(
+            {
+                k: a.get(k, n[k])
+                for k in ("numero", "estado", "causa", "detalle", "verbo", "dir", "coords", "desde", "hasta", "navtex")
+            }
+        )
         n["fuerza"] = _fuerza(cat, [a.get("fuerza", "TEMPORAL")]) or "8"
         n["rafagas"] = bool(a.get("rafagas"))
         n["zonas"] = [z for z in a.get("zonas", []) if z in nombres]
         if n["causa"] == "OTRA" and a.get("detalle_en"):
             from .render import normalizar
+
             b["traducciones"][normalizar(n["detalle"])] = normalizar(a["detalle_en"])
         b["avisos"].append(n)
 
@@ -351,13 +442,19 @@ def a_boletin(cat: dict, datos: dict, base: dict) -> tuple[dict, list[dict]]:
         if z.get("copiar_de") and not z.get("subzonas"):
             fuente = z["copiar_de"]
             if fuente in visitadas or fuente not in crudo:
-                dudas.append({"donde": nombres[zid], "texto": "",
-                              "motivo": f"Debía copiarse de {nombres.get(fuente, fuente)}, que no tiene pronóstico."})
+                dudas.append(
+                    {
+                        "donde": nombres[zid],
+                        "texto": "",
+                        "motivo": f"Debía copiarse de {nombres.get(fuente, fuente)}, que no tiene pronóstico.",
+                    }
+                )
                 return None
             return resolver(fuente, visitadas + (zid,))
         return z.get("subzonas", [])
 
     from .render import normalizar
+
     for zid in crudo:
         subs = resolver(zid)
         if not subs:

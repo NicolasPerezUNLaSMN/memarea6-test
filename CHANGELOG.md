@@ -7,6 +7,40 @@ etiqueta en git (`v0.9.0`).
 
 ## [Sin publicar]
 
+Adecuación a la guía de desarrollo del SMN (lo que se resuelve desde el
+repositorio). Los boletines, las páginas, los mapas, los paquetes de envío y las
+estadísticas salen idénticos: se comprobó byte por byte sobre las corridas
+archivadas y los borradores reales.
+
+### Agregado
+- Logs a la salida estándar con fecha UTC, nivel y módulo (`core/logs.py`,
+  `LOG_LEVEL`): arranque, interpretación, archivo, numeración, estadísticas,
+  prueba de conexión y errores. Sin contraseñas, borrador ni datos personales.
+- Variables `ENTORNO` (desarrollo, testing o produccion; fuera de producción
+  la app muestra una franja de aviso) y `ENVIO_HABILITADO` (interruptor general
+  del envío por FTP, apagado por defecto; `true` solo se acepta en producción).
+- Control de la configuración al arrancar: si una variable tiene un valor
+  imposible, la app se detiene con un mensaje claro en vez de arrancar mal.
+- `pyproject.toml`, `requirements-dev.txt` (pytest y ruff) y ruff en el CI
+  (formato y lint). El CI además construye la imagen de Docker y prueba que
+  arranque y responda.
+- Documentación según la guía: `docs/arquitectura.md`, `entradas-salidas.md`,
+  `almacenamiento.md`, `runbook.md` (con contingencia), `red-y-acceso.md` y
+  `docs/decisiones/` (16 decisiones). El README declara el nivel (N1 – Piloto),
+  los responsables (a definir) y la tabla de variables.
+- `tests/test_proyecto.py`: versión y Python 3.12 coherentes en todos lados,
+  `.env.example` completo, valores de las variables y formato de los logs.
+
+### Cambiado
+- Python 3.12 en todos lados (el README decía 3.11 o más; el devcontainer usaba 3.11).
+- Fechas en UTC: «guardado» de los boletines y «generado» del registro (antes,
+  hora local de la máquina), año por defecto de la numeración y rango de
+  «Estadísticas».
+- La imagen de Docker se etiqueta con la versión (`memareavi:v0.10.0`;
+  `VERSION` en el `.env`) en vez de `latest`, con LABELs y chequeo de salud
+  con tiempo de arranque.
+- Código formateado con ruff (sin cambios de comportamiento).
+
 ### Corregido
 - `pronostico_navegante_mapa_nuevo.html` (va en el mismo iframe de la web que el
   mapa viejo): los enlaces al boletín completo y a las METAREAS abren en otra

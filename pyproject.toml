@@ -1,0 +1,23 @@
+# Metadatos del proyecto y configuración de las herramientas (ruff, pytest).
+# Las dependencias fijadas están en requirements.txt (ejecución) y requirements-dev.txt (desarrollo).
+[project]
+name = "memareavi"
+version = "0.10.0"                      # la misma que app/version.py (lo controla un test)
+description = "Boletín meteorológico para navegantes METAREA VI (SMN)"
+requires-python = ">=3.12,<3.13"        # la misma que el Dockerfile, el CI y el README
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# Errores, avisos, imports, bugs frecuentes y modernización.
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",   # largo de renglón: lo resuelve ruff format; no parte textos del boletín
+    "E741",   # «l» como nombre de renglón: es la costumbre del intérprete (reglas.py)
+    "E731",   # lambdas con nombre: se usan como funciones cortas de formato
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -7,6 +7,7 @@ escribe primero en un temporal de la misma carpeta y después se renombra
 (os.replace es atómico): queda la versión vieja entera o la nueva entera,
 nunca una mezcla.
 """
+
 import io
 import os
 import tempfile

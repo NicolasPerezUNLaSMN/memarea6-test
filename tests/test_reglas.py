@@ -1,4 +1,5 @@
 """Intérprete por reglas (sin IA) con los borradores reales de pronosticadores."""
+
 import json
 from pathlib import Path
 
@@ -25,8 +26,8 @@ def test_24_7_igual_a_lo_esperado():
 
 def test_01_7_avisos_copias_y_sinopsis():
     b, dudas, es = boletin("navegante_01-07.docx", "2026-07-01")
-    assert any(a["numero"] == "298" and a["estado"] == "cese" for a in b["avisos"])   # queda en los datos…
-    assert "AVISO 298" not in es                                                       # …pero no se escribe
+    assert any(a["numero"] == "298" and a["estado"] == "cese" for a in b["avisos"])  # queda en los datos…
+    assert "AVISO 298" not in es  # …pero no se escribe
     for linea in [
         "AVISO 300: FUERA DEL AREA",
         "AVISO 302: DEPRESION 997HPA 52S 43W PROVOCA VIENTO FUERZA 8 DEL SECTOR W CON RAFAGAS ENTRE 45S-50S 40W-30W HASTA EL 01/1800",
@@ -41,8 +42,8 @@ def test_01_7_avisos_copias_y_sinopsis():
     ]:
         assert linea in es, linea
     motivos = " ".join(d["motivo"] for d in dudas)
-    assert "horario o antihorario" in motivos      # «en el sentido que su corazón diga»
-    assert "45S-50S" in motivos                    # área del aviso 302
+    assert "horario o antihorario" in motivos  # «en el sentido que su corazón diga»
+    assert "45S-50S" in motivos  # área del aviso 302
     assert validar.validar(CAT, b)[0] == []
 
 
@@ -59,13 +60,15 @@ def test_05_7_sin_proba_ciclogenesis_y_copia_explicita():
         assert linea in es, linea
     errores, advertencias = validar.validar(CAT, b)
     assert errores == []
-    assert any("16/0000" in a for a in advertencias)   # «el 16 a las 0», fuera de validez
+    assert any("16/0000" in a for a in advertencias)  # «el 16 a las 0», fuera de validez
 
 
 def test_19_9_plantilla_vacia():
     b, dudas, es = boletin("navegante_19-09-12utc.txt", "2026-09-19")
-    assert "AVISO 427 ACTUALIZADO: FUERTE GRADIENTE BARICO PROVOCA VIENTO FUERZA 8 DEL SECTOR N CON RAFAGAS " \
-           "EN AREA SUDOESTE (50S- 60S Y 40W- 60W) HASTA EL 19/1800" in es
+    assert (
+        "AVISO 427 ACTUALIZADO: FUERTE GRADIENTE BARICO PROVOCA VIENTO FUERZA 8 DEL SECTOR N CON RAFAGAS "
+        "EN AREA SUDOESTE (50S- 60S Y 40W- 60W) HASTA EL 19/1800" in es
+    )
     assert "No hay pronóstico para ninguna zona." in validar.validar(CAT, b)[0]
 
 
@@ -86,18 +89,23 @@ def test_pronosticador_f_letras_y_sinopsis_en_un_renglon():
         "RESTO DEL AREA: VRB 5 BACK SECTOR N BAJA PROB DE LLUVIAS AISLADAS VIS REGULAR",
     ]:
         assert linea in es, linea
-    assert [(s["tipo"], s["navtex"]) for s in b["sinopsis"]] == [("ANTICICLON", True), ("CFNT", False),
-                                                                  ("DEPRESION", True)]
+    assert [(s["tipo"], s["navtex"]) for s in b["sinopsis"]] == [
+        ("ANTICICLON", True),
+        ("CFNT", False),
+        ("DEPRESION", True),
+    ]
     motivos = [d["motivo"] for d in dudas]
     assert len(motivos) == 3, motivos
-    assert "No se encontró la visibilidad." in motivos              # Malvinas no la trae
-    assert any("«ENTERA»" in m for m in motivos)                    # «ENTERA» suelta en el área norte
+    assert "No se encontró la visibilidad." in motivos  # Malvinas no la trae
+    assert any("«ENTERA»" in m for m in motivos)  # «ENTERA» suelta en el área norte
 
 
 def test_eje_de_cuna_como_sistema():
     """Modelo del 30/11: «EJE DE CUÑA 48S 70W 47S 64W 44S 59W MOV E» va como sistema propio."""
-    texto = ("SINOPSIS:\nDEP 998 EN 53/36 SE MUEVE AL E, SE DEBILITA, EXTIENDE FF EN 53/36 45/53 39/64 "
-             "EJE DE CUÑA EN 48/70 47/64 44/59 SE MUEVE AL E\n")
+    texto = (
+        "SINOPSIS:\nDEP 998 EN 53/36 SE MUEVE AL E, SE DEBILITA, EXTIENDE FF EN 53/36 45/53 39/64 "
+        "EJE DE CUÑA EN 48/70 47/64 44/59 SE MUEVE AL E\n"
+    )
     sis = reglas.interpretar(CAT, texto)["sinopsis"]
     assert [s["tipo"] for s in sis] == ["DEPRESION", "CUNA"]
     assert sis[1]["pos"] == "48S 70W 47S 64W 44S 59W" and sis[1]["mov"] == "MOV E"
@@ -119,8 +127,11 @@ def test_aviso_con_zonas_y_coordenadas_juntas():
     """«en Mar del Plata, Bahía Blanca y entre 35S-40S, 20W-40W»: van las zonas y el área por
     coordenadas (antes se perdían las coordenadas; pedido del 10/12/2026)."""
     from core import modelo
-    for donde in ("en Mar del Plata, Bahía Blanca y entre 35S- 40S, 20W-40W",
-                  "en Mar del Plata, Bahia Blanca, etc... y entre 35S-40S, 20W-40W"):
+
+    for donde in (
+        "en Mar del Plata, Bahía Blanca y entre 35S- 40S, 20W-40W",
+        "en Mar del Plata, Bahia Blanca, etc... y entre 35S-40S, 20W-40W",
+    ):
         txt = f"Avisos:\nAviso de temporal: vientos muy fuertes del sector sur con ráfagas {donde}"
         b, _ = interpretar.a_boletin(CAT, interpretar.interpretar_texto(CAT, txt), modelo.nuevo_boletin(CAT))
         a = b["avisos"][0]

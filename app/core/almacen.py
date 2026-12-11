@@ -5,6 +5,7 @@ WWST01 (castellano), WWST02 (inglés), el combinado y WWST03 (NAVTEX), más sus
 datos estructurados (.json) para poder reabrirlos y partir de ellos. El
 borrador en texto claro del pronosticador NO se guarda.
 """
+
 import datetime as dt
 import json
 import os
@@ -12,7 +13,9 @@ from pathlib import Path
 
 from version import __version__
 
-from . import disco, render
+from . import disco, logs, render
+
+log = logs.logger(__name__)
 
 # Datos que no se guardan: el borrador del pronosticador
 NO_SE_GUARDA = ("texto_claro",)
@@ -51,10 +54,15 @@ def guardar(b: dict, textos: dict, autor: str = "") -> str:
     """Guarda un boletín final (datos + los cuatro textos). Reemplaza la misma corrida."""
     base = nombre_base(b)
     d = carpeta()
-    datos = {**sin_borrador(b), "autor": autor, "guardado": dt.datetime.now().isoformat(timespec="seconds"),
-             "version_app": __version__}
+    datos = {
+        **sin_borrador(b),
+        "autor": autor,
+        "guardado": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),  # UTC
+        "version_app": __version__,
+    }
     disco.escribir(d / f"{base}.json", json.dumps(datos, ensure_ascii=False, indent=1))
     guardar_textos(b, textos)
+    log.info("Boletín archivado: %s (versión %s)", base, __version__)
     return base
 
 
@@ -89,5 +97,5 @@ def textos(nombre: str) -> dict:
         clave = {"WWST01": "es", "WWST02": "en", "WWST03": "navtex"}.get(ruta.name.split("_")[2])
         if clave:
             crudo = ruta.read_bytes().decode(os.getenv("TXT_ENCODING", "utf-8"), errors="replace")
-            out[clave] = (ruta.name[len(nombre) + 1:], crudo.replace("\r\n", "\n"))
+            out[clave] = (ruta.name[len(nombre) + 1 :], crudo.replace("\r\n", "\n"))
     return out

@@ -5,12 +5,13 @@ con el orden y la forma que mejor interpreta la app. Los renglones de ayuda
 empiezan con «»» y el intérprete los ignora (reglas.separar_secciones), así que
 no hace falta borrarlos.
 """
+
 import io
 import re
 
 from .catalogo import todas_las_zonas
 
-AYUDA = "»"   # marca de los renglones de ayuda (el intérprete los saltea)
+AYUDA = "»"  # marca de los renglones de ayuda (el intérprete los saltea)
 
 INTRO = [
     "Completá a la derecha de cada zona. Las zonas que no uses, dejalas vacías.",
@@ -23,21 +24,31 @@ INTRO = [
     "Los renglones que empiezan con » no se tienen en cuenta: no hace falta borrarlos.",
 ]
 SECCIONES = [
-    ("AVISOS:", [
-        "Uno por renglón: número y texto. «NUEVO:» si todavía no tiene número; «489: CESE» para cesarlo.",
-        ("Ej. que va al NAVTEX (resaltado con el marcador): ",
-         "494: FGB MOV E, PROVOCARA T SECTOR S CON R EN PENINSULA VALDES Y GOLFO SAN JORGE A PARTIR DEL 01/09"),
-    ]),
-    ("SINOPSIS:", [
-        "Un sistema por renglón. Posición como 53/36 o 53S 36W, o la zona: «FF EN AREA PASAJE DE DRAKE».",
-        "Ej. que va al NAVTEX (con la palabra): NAVTEX DEP 998 EN 53/36 SE MUEVE AL E, SE DEBILITA, "
-        "EXTIENDE FF EN 53/36 45/53 39/64",
-        "Ej. que NO va al NAVTEX: ANTICICLON 1020 EN 38/40 SE MUEVE AL E",
-    ]),
+    (
+        "AVISOS:",
+        [
+            "Uno por renglón: número y texto. «NUEVO:» si todavía no tiene número; «489: CESE» para cesarlo.",
+            (
+                "Ej. que va al NAVTEX (resaltado con el marcador): ",
+                "494: FGB MOV E, PROVOCARA T SECTOR S CON R EN PENINSULA VALDES Y GOLFO SAN JORGE A PARTIR DEL 01/09",
+            ),
+        ],
+    ),
+    (
+        "SINOPSIS:",
+        [
+            "Un sistema por renglón. Posición como 53/36 o 53S 36W, o la zona: «FF EN AREA PASAJE DE DRAKE».",
+            "Ej. que va al NAVTEX (con la palabra): NAVTEX DEP 998 EN 53/36 SE MUEVE AL E, SE DEBILITA, "
+            "EXTIENDE FF EN 53/36 45/53 39/64",
+            "Ej. que NO va al NAVTEX: ANTICICLON 1020 EN 38/40 SE MUEVE AL E",
+        ],
+    ),
 ]
 EJEMPLO_COSTA = "Ej.: R SECTOR N CON R, ROTANDO AH A F SECTOR S EL 01/15. PROB DE LLUVIAS AISLADAS. VIS B A R"
-AYUDA_OCEANICAS = ("Si el área se divide, cambiá «ENTERA:» por las partes, una por renglón: "
-                   "«AL ESTE DE 30:», «AL SUR DE 45 Y W DE 30:», «RESTO:».")
+AYUDA_OCEANICAS = (
+    "Si el área se divide, cambiá «ENTERA:» por las partes, una por renglón: "
+    "«AL ESTE DE 30:», «AL SUR DE 45 Y W DE 30:», «RESTO:»."
+)
 
 
 def nombre_zona(z: dict) -> str:

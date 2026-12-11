@@ -9,3 +9,9 @@ tests/
 .devcontainer/
 .claude/
 prueba_ia/
+# No hacen falta en la imagen (guía de desarrollo del SMN, 7.1)
+docs/
+.github/
+.gitlab-ci.yml
+requirements-dev.txt
+.ruff_cache/

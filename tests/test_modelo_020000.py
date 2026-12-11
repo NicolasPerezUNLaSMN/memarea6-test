@@ -13,6 +13,7 @@ El pronóstico por zonas ya está cubierto por los otros modelos; acá se compar
 todo menos esos renglones. Son finales (ya revisados): mandan sobre el espaciado
 pedido el 01/12, que se sacó.
 """
+
 from pathlib import Path
 
 from core import catalogo, modelo, reglas, render
@@ -23,9 +24,15 @@ EJ = Path(__file__).parent / "ejemplos"
 
 # Única diferencia de contenido a propósito: el emitido del 02/12 dice «PROVOCARÁ» y el
 # del 30/11 «PROVOCARA»; queda sin tilde (todo el boletín va sin tildes, salvo la Ñ).
-CORRECCIONES = [("PROVOCARÁ", "PROVOCARA"),
-                # Pedido del 04/12/2026: el encabezado dice que las olas también las da el SHN.
-                ("INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,", "INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,"), ("SEA ICE AND ICEBERGS ISSUED BY SHN", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN")]
+CORRECCIONES = [
+    ("PROVOCARÁ", "PROVOCARA"),
+    # Pedido del 04/12/2026: el encabezado dice que las olas también las da el SHN.
+    (
+        "INFORMACION DE HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,",
+        "INFORMACION DE OLAS, HIELOS MARINOS Y TEMPANOS SUMINISTRADA POR EL SHN,",
+    ),
+    ("SEA ICE AND ICEBERGS ISSUED BY SHN", "WAVES, SEA ICE AND ICEBERGS ISSUED BY SHN"),
+]
 
 
 def modelo_ref(n):
@@ -37,8 +44,18 @@ def modelo_ref(n):
 
 def aviso(n, verbo, dir, zonas, desde=""):
     a = modelo.nuevo_aviso()
-    a.update(numero=n, causa="GRADIENTE", detalle="MOV NE", verbo=verbo, fuerza="8", dir=dir, rafagas=True,
-             zonas=zonas, desde=desde, navtex=True)
+    a.update(
+        numero=n,
+        causa="GRADIENTE",
+        detalle="MOV NE",
+        verbo=verbo,
+        fuerza="8",
+        dir=dir,
+        rafagas=True,
+        zonas=zonas,
+        desde=desde,
+        navtex=True,
+    )
     return a
 
 
@@ -46,25 +63,31 @@ def sinopsis_del_modelo():
     """La sinopsis del WWST01 emitido, pasada por el intérprete (como si la escribiera el pronosticador)."""
     L = modelo_ref(1).split("\n")
     ini = L.index("2 PARTE SINOPSIS GENERAL A LAS 21:00UTC") + 1
-    lineas = [reglas.normalizar(l) for l in L[ini:ini + 4]]
+    lineas = [reglas.normalizar(l) for l in L[ini : ini + 4]]
     dudas, al = [], reglas._alias(CAT)
     ss = reglas.sinopsis(lineas, dudas, sorted(al["costeras"] + al["oceanicas"], key=lambda x: -len(x[0])))
     assert dudas == []
     out = []
     for i, s in enumerate(ss):
         sis = modelo.nuevo_sistema()
-        sis.update(s, navtex=i in (1, 3))          # en el NAVTEX van la depresión de 985 y el gradiente
+        sis.update(s, navtex=i in (1, 3))  # en el NAVTEX van la depresión de 985 y el gradiente
         out.append(sis)
     return out
 
 
 def boletin_020000():
     b = modelo.nuevo_boletin(CAT)
-    b.update(fecha="2026-12-02", corrida="00", hielos="", sinopsis=sinopsis_del_modelo(), avisos=[
-        aviso("494", "presente", "SECTOR S", ["valdes"]),
-        aviso("495", "presente", "SW", ["findm", "drake"]),
-        aviso("496", "futuro", "SECTOR S", ["uruguay", "mdp", "bblanca", "norte", "coeste"], "02/0000"),
-    ])
+    b.update(
+        fecha="2026-12-02",
+        corrida="00",
+        hielos="",
+        sinopsis=sinopsis_del_modelo(),
+        avisos=[
+            aviso("494", "presente", "SECTOR S", ["valdes"]),
+            aviso("495", "presente", "SW", ["findm", "drake"]),
+            aviso("496", "futuro", "SECTOR S", ["uruguay", "mdp", "bblanca", "norte", "coeste"], "02/0000"),
+        ],
+    )
     return b
 
 
@@ -86,7 +109,9 @@ def test_wwst01_y_wwst02_salvo_pronostico():
 def test_wwst03_salvo_estaciones():
     out = render.generar_navtex(CAT, boletin_020000())
     ref = modelo_ref(3)
-    assert sin_pronostico(out, "NAVTEX STATIONS FCST:", "-----") == sin_pronostico(ref, "NAVTEX STATIONS FCST:", "-----")
+    assert sin_pronostico(out, "NAVTEX STATIONS FCST:", "-----") == sin_pronostico(
+        ref, "NAVTEX STATIONS FCST:", "-----"
+    )
     assert out.split("\n")[2] == "DECEMBER 02, 00:00UTC " and out.split("\n")[8] == "GALE WARNING: "
 
 

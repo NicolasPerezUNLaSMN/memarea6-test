@@ -1,4 +1,5 @@
 """Palabras habilitadas: lista de lo que entiende el intérprete, para consultar y compartir."""
+
 import csv
 import io
 from pathlib import Path
@@ -31,8 +32,12 @@ def filtrar(secciones: list[dict], buscar: str) -> list[dict]:
 
 
 def a_markdown(secciones: list[dict]) -> str:
-    out = ["# meMareaVI — Palabras habilitadas", "",
-           "Formas de escribir el borrador que el intérprete reconoce. Mayúsculas y tildes dan igual.", ""]
+    out = [
+        "# meMareaVI — Palabras habilitadas",
+        "",
+        "Formas de escribir el borrador que el intérprete reconoce. Mayúsculas y tildes dan igual.",
+        "",
+    ]
     for s in secciones:
         out += [f"## {s['titulo']}", ""]
         if s.get("nota"):
@@ -50,4 +55,4 @@ def a_csv(secciones: list[dict]) -> str:
     for s in secciones:
         for f in s["filas"]:
             w.writerow([s["titulo"], f["escribe"], f["significa"]])
-    return "﻿" + buf.getvalue()     # con BOM para que Excel respete las tildes
+    return "﻿" + buf.getvalue()  # con BOM para que Excel respete las tildes

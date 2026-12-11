@@ -8,6 +8,7 @@ Mientras sea 0.x la app está en prueba; la 1.0.0 es la primera puesta en operac
 Al cambiarla: actualizar CHANGELOG.md y etiquetar el commit (git tag v0.10.0).
 Se muestra en la app y queda guardada en cada boletín archivado y en el registro de avisos.
 """
+
 __version__ = "0.10.0"
 
 
@@ -26,8 +27,13 @@ def actualizacion() -> str:
         return os.environ["APP_COMMIT"].strip()
     raiz = Path(__file__).resolve().parent.parent
     try:
-        r = subprocess.run(["git", "log", "-1", "--date=format:%d/%m/%Y %H:%M", "--format=%cd (%h)"],
-                           cwd=raiz, capture_output=True, text=True, timeout=3)
+        r = subprocess.run(
+            ["git", "log", "-1", "--date=format:%d/%m/%Y %H:%M", "--format=%cd (%h)"],
+            cwd=raiz,
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
         if r.returncode == 0 and r.stdout.strip():
             return r.stdout.strip()
     except (OSError, subprocess.SubprocessError):

@@ -1,10 +1,10 @@
 """Archivo de boletines finales (sin borradores), estadísticas entre fechas y reglas de acceso."""
+
 import datetime as dt
 import json
 from pathlib import Path
 
 import pytest
-
 from core import acceso, almacen, catalogo, estadisticas, interpretar, render, tablero
 
 CAT = catalogo.cargar()
@@ -21,7 +21,7 @@ def emitir(nombre, fecha, autor):
     texto = interpretar.leer_archivo((DIR / nombre).read_bytes(), nombre)
     base = {"fecha": fecha, "corrida": "12", "hielos": "", "texto_claro": texto}
     b, _ = interpretar.a_boletin(CAT, interpretar.interpretar_texto(CAT, texto), base)
-    for i, a in enumerate(b["avisos"]):          # sin registro: numeración a mano
+    for i, a in enumerate(b["avisos"]):  # sin registro: numeración a mano
         a["numero"] = a["numero"] or str(900 + i)
     textos = render.generar_todo(CAT, b)
     almacen.guardar(b, textos, autor)
@@ -31,7 +31,7 @@ def emitir(nombre, fecha, autor):
 
 def test_no_se_guarda_el_borrador(datos):
     b, textos = emitir("pronosticador_f.docx", "2026-11-27", "Pronosticador F")
-    assert b["texto_claro"]                                         # en memoria sí estaba
+    assert b["texto_claro"]  # en memoria sí estaba
     guardado = json.loads((datos / "boletines" / "20261127_12Z.json").read_text(encoding="utf-8"))
     assert "texto_claro" not in guardado and guardado["autor"] == "Pronosticador F"
     assert "texto_claro" not in almacen.cargar("20261127_12Z")
@@ -58,7 +58,7 @@ def test_estadisticas_del_periodo(datos):
     emitir("navegante_01-07.docx", "2026-07-01", "Otro")
     r = tablero.calcular(dt.date(2026, 11, 27), dt.date(2026, 11, 27))
     assert r["boletines"] == 1 and r["fuerza_max"] == 8
-    assert r["avisos_temporal"] == 3                         # 490, 491 y el nuevo; 489 es solo un cese
+    assert r["avisos_temporal"] == 3  # 490, 491 y el nuevo; 489 es solo un cese
     assert list(r["por_autor"]["autor"]) == ["Pronosticador F"]
     zonas = r["por_zona"].set_index("zona_id")
     assert zonas.loc["norte", "fuerza_max"] == 8 and zonas.loc["rdp_int", "fuerza_max"] == 4
@@ -81,10 +81,18 @@ def test_proveedores_microsoft_primero():
     assert acceso.proveedores(s) == ["microsoft", "google"]
 
 
-@pytest.mark.parametrize("correo,ok", [
-    ("nperez@smn.gob.ar", True), ("NPerez@SMN.gob.ar", True), ("alguien@gmail.com", False),
-    ("invitado@gmail.com", True), ("x@otro.smn.gob.ar", False), ("", False), ("sin-arroba", False),
-])
+@pytest.mark.parametrize(
+    "correo,ok",
+    [
+        ("nperez@smn.gob.ar", True),
+        ("NPerez@SMN.gob.ar", True),
+        ("alguien@gmail.com", False),
+        ("invitado@gmail.com", True),
+        ("x@otro.smn.gob.ar", False),
+        ("", False),
+        ("sin-arroba", False),
+    ],
+)
 def test_permitido(correo, ok):
     r = acceso.reglas({"acceso": {"dominios": ["@smn.gob.ar"], "correos": ["Invitado@gmail.com"]}})
     assert acceso.permitido(correo, r) is ok
@@ -95,6 +103,8 @@ def test_sin_reglas_entra_cualquiera():
 
 
 def test_identidad_microsoft_sin_email():
-    assert acceso.identidad({"name": "Ana Pérez", "preferred_username": "aperez@smn.gob.ar"}) == \
-        ("Ana Pérez", "aperez@smn.gob.ar")
+    assert acceso.identidad({"name": "Ana Pérez", "preferred_username": "aperez@smn.gob.ar"}) == (
+        "Ana Pérez",
+        "aperez@smn.gob.ar",
+    )
     assert acceso.identidad({"email": "b@smn.gob.ar"}) == ("b@smn.gob.ar", "b@smn.gob.ar")

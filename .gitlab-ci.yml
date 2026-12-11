@@ -1,6 +1,11 @@
-# CI en GitLab: los tests en cada push y merge request. Si fallan, no se integra.
-# Mismos pasos que .github/workflows/tests.yml (el repositorio de prueba está en GitHub).
-# Requiere un runner con Docker (el de GitLab.com o uno propio del SMN).
+# CI en GitLab, en cada push y merge request. Si falla, no se integra.
+# Mismos pasos que .github/workflows/tests.yml:
+#   1. estilo (ruff format y ruff check)   2. pruebas (pytest)
+#   3. imagen de Docker: se construye, arranca y responde el chequeo de salud
+#   (aparte) vulnerabilidades conocidas en las dependencias: informativo.
+# El paso 3 necesita un runner con Docker-in-Docker (docker:dind); si el GitLab del SMN no lo
+# tiene, DIT define cómo se construyen las imágenes. Publicar la imagen queda para cuando DIT
+# defina el registro (docs/runbook.md).
 default:
   image: python:3.12-slim          # la misma que la imagen de Docker de la app
 
@@ -13,11 +18,14 @@ cache:
 
 stages:
   - test
+  - imagen
 
 tests:
   stage: test
   script:
-    - pip install -r requirements.txt pytest
+    - pip install -r requirements.txt -r requirements-dev.txt
+    - ruff format --check .
+    - ruff check .
     - pytest tests -q
 
 # Vulnerabilidades conocidas en las dependencias. Informativo: avisa, no frena.
@@ -27,3 +35,24 @@ dependencias:
   script:
     - pip install pip-audit
     - pip-audit -r requirements.txt
+
+imagen:
+  stage: imagen
+  image: docker:27
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: tcp://docker:2375
+  script:
+    - docker build --build-arg VERSION="$CI_COMMIT_REF_NAME" --build-arg APP_COMMIT="$CI_COMMIT_SHORT_SHA" -t memareavi:ci .
+    # Prueba de humo: arranca y responde el chequeo de salud
+    - docker run -d --name humo -p 8501:8501 memareavi:ci
+    - |
+      for i in $(seq 1 30); do
+        if wget -qO- http://docker:8501/_stcore/health; then echo; echo "Responde"; exit 0; fi
+        sleep 2
+      done
+      docker logs humo
+      exit 1

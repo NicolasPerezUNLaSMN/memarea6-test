@@ -4,6 +4,7 @@ El archivo trae, por área y por período, la altura de ola. Solo interesan las
 líneas «WARNING:», que se pasan al boletín (debajo de los avisos de temporal)
 en castellano y en inglés con el vocabulario del catálogo.
 """
+
 import re
 
 MESES = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
@@ -12,7 +13,8 @@ RE_PERIODO = re.compile(r"^(\d{6})\s*-\s*(\d{6})\s*UTC$")
 RE_AREA = re.compile(r"^(AREA .+|ZONA .+|MAR DE .+)$")
 RE_AVISO = re.compile(
     r"^WARNING:\s*(?:(AT)\s+(N|NE|E|SE|S|SW|W|NW)|(IN THE CENTER)|(IN THE REST))?,?\s*"
-    r"(\d+(?:\.\d)?)\s*/\s*(\d+(?:\.\d)?)\s*M\s*(.*?)\s*,\s*MOVING\s+(N|NE|E|SE|S|SW|W|NW)\s*\.?$")
+    r"(\d+(?:\.\d)?)\s*/\s*(\d+(?:\.\d)?)\s*M\s*(.*?)\s*,\s*MOVING\s+(N|NE|E|SE|S|SW|W|NW)\s*\.?$"
+)
 
 
 def _hora(ddhhmm: str) -> str:
@@ -44,10 +46,23 @@ def leer(texto: str) -> dict:
                 raros.append(linea)
                 continue
             at, rumbo, centro, resto, h1, h2, evol, mov = m.groups()
-            lugar = ("AT", rumbo) if at else ("IN THE CENTER", "") if centro else ("IN THE REST", "") if resto else ("", "")
-            avisos.append({"clave": f"{area}|{periodo[0]}|{linea}", "area": area, "desde": _hora(periodo[0]),
-                           "hasta": _hora(periodo[1]), "lugar": lugar, "h1": h1, "h2": h2,
-                           "evol": re.sub(r"\s+", " ", evol), "mov": mov, "original": linea})
+            lugar = (
+                ("AT", rumbo) if at else ("IN THE CENTER", "") if centro else ("IN THE REST", "") if resto else ("", "")
+            )
+            avisos.append(
+                {
+                    "clave": f"{area}|{periodo[0]}|{linea}",
+                    "area": area,
+                    "desde": _hora(periodo[0]),
+                    "hasta": _hora(periodo[1]),
+                    "lugar": lugar,
+                    "h1": h1,
+                    "h2": h2,
+                    "evol": re.sub(r"\s+", " ", evol),
+                    "mov": mov,
+                    "original": linea,
+                }
+            )
     return {"valido": valido, "avisos": avisos, "no_reconocidos": raros}
 
 
@@ -102,6 +117,7 @@ def incluido(cat, b: dict, a: dict) -> bool:
 
 def seleccionados(b: dict, cat: dict | None = None) -> list[dict]:
     from .catalogo import cargar
+
     cat = cat or cargar()
     datos = leer(b.get("olas", "") or "")
     return [a for a in datos["avisos"] if incluido(cat, b, a)]

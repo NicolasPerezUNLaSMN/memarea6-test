@@ -1,5 +1,7 @@
 # meMareaVI
 
+> **Nivel de madurez: N1 – Piloto** (guía de desarrollo del SMN). Objetivo: **N3 – Operativo**.
+
 <img src="app/static/logo.svg" width="96" alt="meMareaVI">
 
 Boletín meteorológico para navegantes · METAREA VI · Servicio Meteorológico Nacional
@@ -18,11 +20,50 @@ Estado: **versión de prueba** (0.x, ver `CHANGELOG.md`). El envío por FTP
 está preparado pero no implementado. Lo que falta está en
 [Pendiente y por revisar](#pendiente-y-por-revisar).
 
-> **Para desarrollo**: empezar por [`docs/DESARROLLO.md`](docs/DESARROLLO.md)
-> (flujo interno, datos, módulos, tests y lo que falta del envío por FTP) y
-> `CLAUDE.md` (reglas del proyecto y decisiones ya tomadas). El documento
-> funcional con diagramas es «meMareaVI — Documentación del sistema»
-> (`docs/`).
+**Para quién**: los pronosticadores del COP que arman el boletín para
+navegantes (pronóstico marino), dos veces por día (00 y 12 UTC).
+
+## Responsables
+
+| Rol | Quién | Reemplazo |
+| --- | --- | --- |
+| Funcional (pronóstico marino, COP) | A DEFINIR | A DEFINIR |
+| Técnico (mantenimiento del código) | A DEFINIR (DPS) | A DEFINIR |
+
+## Documentación
+
+| Documento | Para qué |
+| --- | --- |
+| [`docs/arquitectura.md`](docs/arquitectura.md) | Cómo funciona por dentro: flujo, datos, módulos, otros sistemas |
+| [`docs/DESARROLLO.md`](docs/DESARROLLO.md) | Guía para desarrolladores: cómo trabajar, tests y **lo que falta del envío por FTP** |
+| [`docs/entradas-salidas.md`](docs/entradas-salidas.md) | Ficha de cada archivo que entra o sale: formato, nombre, frecuencia, tamaño |
+| [`docs/almacenamiento.md`](docs/almacenamiento.md) | Cuánto disco usa, retención y proyección |
+| [`docs/runbook.md`](docs/runbook.md) | Operación: desplegar, actualizar, volver atrás, errores frecuentes, contingencia |
+| [`docs/red-y-acceso.md`](docs/red-y-acceso.md) | Red, quién accede, login, puertos, conexiones |
+| [`docs/decisiones/`](docs/decisiones/README.md) | Decisiones tomadas (ADR), con fecha |
+| [`CHANGELOG.md`](CHANGELOG.md) | Historial de versiones |
+| `CLAUDE.md` | Contexto para asistentes de IA: reglas del proyecto y decisiones |
+| Pestaña «Tutorial» de la app | Manual de usuario (video) |
+| «meMareaVI — Documentación del sistema» (`docs/`, PDF) | Documento funcional con diagramas |
+
+## Configuración
+
+Variables de entorno, todas opcionales (con valores por defecto seguros). La
+lista completa con comentarios está en [`.env.example`](.env.example); se
+copian a `.env` (que no se sube a git). Al arrancar, la app controla los
+valores y se detiene con un mensaje claro si alguno está mal escrito.
+
+| Variable | Para qué | Por defecto |
+| --- | --- | --- |
+| `ENTORNO` | `desarrollo`, `testing` o `produccion`; fuera de producción la app muestra una franja de aviso | vacío (sin franja) |
+| `LOG_LEVEL` | Nivel de los logs (salida estándar, UTC) | `INFO` |
+| `DATA_DIR` | Carpeta de datos | `./data` (`/data` en Docker) |
+| `PUERTO`, `VERSION` | Puerto en la máquina y etiqueta de la imagen (Docker) | `8501`, `dev` |
+| `INTERPRETE` | `reglas` (sin IA) o `ia` | `reglas` |
+| `TXT_ENCODING`, `TXT_NEWLINE` | Codificación y fin de línea de los `.txt` | `utf-8`, `lf` |
+| `ENVIO_HABILITADO` | Interruptor general del envío por FTP; `true` solo se acepta con `ENTORNO=produccion` | `false` |
+| `ENVIO_WEB_CLAVE`, `ENVIO_WIS_CLAVE`, `ENVIO_INTRAMET_CLAVE` | Contraseñas FTP (nunca en el repositorio) | vacías |
+| `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Solo con `INTERPRETE=ia` | vacía |
 
 ---
 
@@ -216,7 +257,7 @@ Por eso:
   bien, Marambio podría usarlo: olas e hielos son los mismos; falta definir si
   su pronóstico es un borrador propio o centralizado y si sus salidas son
   propias o se unifican. Detalle en
-  [`docs/DESARROLLO.md`](docs/DESARROLLO.md#8-a-futuro-marambio-documentado-no-resuelto).
+  [`docs/DESARROLLO.md`](docs/DESARROLLO.md#5-a-futuro-marambio-documentado-no-resuelto).
 
 ### Falta implementar
 
@@ -226,13 +267,14 @@ Por eso:
       especificación), el registro de envíos, la ruta y los archivos
       de INTRAMET, codificación/CRLF/SOH-ETX de WIS y las contraseñas (variables
       `ENVIO_*_CLAVE`, nunca en el repositorio). Todo detallado en
-      [`docs/DESARROLLO.md`](docs/DESARROLLO.md#6-lo-que-falta-envío-por-ftp).
+      [`docs/DESARROLLO.md`](docs/DESARROLLO.md#3-lo-que-falta-envío-por-ftp).
 - [ ] **Respaldo automático** y diario de `data/` fuera de la máquina, con una
       prueba de restauración.
-- [ ] **Manual de contingencia**: qué hacer si la app no levanta, cómo
-      restaurar una copia, cómo volver al sistema anterior y a quién avisar.
+- [x] **Manual de contingencia**: en [`docs/runbook.md`](docs/runbook.md#8-contingencia-si-la-app-no-anda)
+      (falta confirmar con pronóstico si se vuelve al sistema anterior y a quién avisar).
 - [ ] **Proteger `master`** y publicar en producción solo versiones
-      etiquetadas.
+      etiquetadas (con DPS; el resto del checklist de la guía del SMN está en
+      [`docs/DESARROLLO.md`](docs/DESARROLLO.md#4-otras-tareas-antes-de-producción-100)).
 - [ ] Sacar del contenedor lo que no se usa con el intérprete por reglas
       (librería `anthropic`).
 - [x] **Anonimizar** `tests/borradores/`: hecho el 10/12/2026 (nombres de
@@ -244,8 +286,10 @@ Por eso:
 - [ ] **Dónde corre**: hoy no hay servidor del SMN previsto; corre en una
       máquina personal del COP (local o Docker) y en Streamlit Cloud para pruebas.
 
-Hecho: CI en cada push, versión visible y guardada, escritura atómica y copia
-de seguridad manual, dependencias sin vulnerabilidades conocidas.
+Hecho: CI en cada push (ruff, tests, imagen de Docker con prueba de humo),
+versión visible y guardada, escritura atómica y copia de seguridad manual,
+dependencias sin vulnerabilidades conocidas, logs en UTC, control de la
+configuración al arrancar, documentación según la guía de desarrollo del SMN.
 
 ---
 
@@ -266,6 +310,7 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/core/estadisticas.py` / `tablero.py` | CSV de estadísticas y su resumen entre fechas |
 | `app/core/almacen.py` / `disco.py` | Archivo de boletines, copia de seguridad, escritura atómica |
 | `app/core/acceso.py` | Ingreso con Microsoft/Google |
+| `app/core/entorno.py` / `logs.py` | `.env`, ambiente, interruptor del envío y control de la configuración; logs a la salida estándar (UTC) |
 | `app/core/web_mapa.py` | Páginas web del mapa con el texto de cada zona |
 | `app/core/envio.py` | Envío por FTP: paquete, plan, simulacro y prueba de conexión (subir no está implementado) |
 | `app/core/plantilla.py` | Template de Word para el borrador |
@@ -273,6 +318,8 @@ Texto claro → interpretación (reglas, sin IA) → datos del boletín → cont
 | `app/config/envio.yaml` | Destinos FTP, archivos y accesos a Iridium/Inmarsat |
 | `app/config/palabras_habilitadas.yaml` | Lista que consultan los pronosticadores |
 | `tests/` | Reproducen boletines y borradores reales (`ejemplos/`, `borradores/`) |
+| `pyproject.toml`, `requirements*.txt` | Metadatos, configuración de ruff y pytest; dependencias fijadas (ejecución y desarrollo) |
+| `docs/` | Arquitectura, desarrollo, entradas y salidas, almacenamiento, runbook, red y acceso, decisiones |
 | `scripts/grabar_tutorial.py` | Graba el video tutorial recorriendo la app (borrador inventado en `scripts/tutorial_borrador.txt`) |
 | `app/static/tutorial/` | El video tutorial (.mp4, unos 4 MB) que muestra la pestaña «Tutorial» |
 
@@ -285,7 +332,7 @@ mano en el código.
 
 Hoy la app corre en (no hay servidor en el SMN):
 
-- **Una máquina personal del COP**, con Python 3.11 o más:
+- **Una máquina personal del COP**, con Python 3.12:
 
   ```bash
   python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\Activate.ps1
@@ -304,6 +351,7 @@ Hoy la app corre en (no hay servidor en el SMN):
   ```bash
   docker compose up -d --build              # construye y levanta en http://localhost:8501
   PUERTO=8502 docker compose up -d --build  # en otro puerto, si el 8501 está ocupado
+  VERSION=v0.10.0 docker compose up -d --build   # imagen etiquetada con la versión (si no, «dev»)
   docker compose logs -f                    # ver qué pasa
   docker compose down                       # detener
   ```
@@ -600,7 +648,7 @@ Secrets*; en Docker se monta (línea comentada en `docker-compose.yml`).
 
 ## Envío por FTP (preparado, todavía no envía)
 
-Estado, preguntas abiertas y cómo implementarlo: [`docs/DESARROLLO.md`](docs/DESARROLLO.md#6-lo-que-falta-envío-por-ftp).
+Estado, preguntas abiertas y cómo implementarlo: [`docs/DESARROLLO.md`](docs/DESARROLLO.md#3-lo-que-falta-envío-por-ftp).
 
 Destinos del sistema anterior en `app/config/envio.yaml`:
 
@@ -640,20 +688,24 @@ boletines reales y avisan si un cambio altera el formato.
 ## Tests
 
 ```bash
-pip install -r requirements.txt pytest
+pip install -r requirements.txt -r requirements-dev.txt
+ruff format . && ruff check .     # formato y lint
 pytest tests
 ```
 
 Tienen que pasar todos antes de cualquier commit. Corren en cada push (GitHub
-Actions y GitLab CI) junto con una revisión informativa de vulnerabilidades
-en las dependencias (`pip-audit`; si aparece una, el job «dependencias» queda
-en rojo sin frenar el resto).
+Actions y GitLab CI), junto con la construcción de la imagen de Docker (con
+una prueba de humo: arranca y responde) y una revisión informativa de
+vulnerabilidades en las dependencias (`pip-audit`; si aparece una, el job
+«dependencias» queda en rojo sin frenar el resto).
 
 - `test_modelo_301200.py`, `test_modelo_020000.py`: reproducen los boletines
   finales carácter por carácter.
 - `test_reglas.py`, `test_borrador_*.py`: interpretan borradores reales.
 - `test_ejemplos.py`: boletines reales del 23/11 y 24/11 desde datos.
 - `test_persistencia.py`, `test_envio.py`, `test_html_web.py`, `test_estilos.py`…
+- `test_proyecto.py`: coherencia con la guía del SMN (versión, Python 3.12,
+  `.env.example`, variables, logs).
 
 Para probar borradores a mano (deja la salida en `./prueba_ia/`, que no se sube):
 
@@ -668,8 +720,10 @@ prueba; la 1.0.0 es la primera puesta en operación. La versión se ve en la
 barra lateral, junto con la «Última actualización» (fecha y commit, de git
 o de `APP_COMMIT`; en Docker sin git, la fecha de la imagen) y los «Últimos
 cambios» (el primer bloque del `CHANGELOG.md`), y queda guardada en cada
-boletín y en el registro (`version_app`). Para publicar: subir el número, pasar lo de «Sin publicar»
-del `CHANGELOG.md` a la versión nueva, commit y `git tag v0.10.0`.
+boletín y en el registro (`version_app`). Para publicar: subir el número en
+`app/version.py` y `pyproject.toml`, pasar lo de «Sin publicar» del
+`CHANGELOG.md` a la versión nueva, commit, `git tag v0.10.0`, y construir la
+imagen con la misma etiqueta (`VERSION=v0.10.0 docker compose up -d --build`).
 
 ## Diferencias con los boletines anteriores
 

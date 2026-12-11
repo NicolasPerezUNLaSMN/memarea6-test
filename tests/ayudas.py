@@ -1,4 +1,5 @@
 """Atajos para armar boletines de prueba sin escribir todo el dict."""
+
 from core import modelo
 
 
@@ -49,6 +50,7 @@ def hielos_al_final(txt: str) -> str:
     el 10/12/2026 van después de los frentes, depresiones, etc. (pedido explícito).
     """
     import re
+
     L, i = txt.split("\n"), 0
     while i < len(L):
         resumen = re.match(r"\d{6} UTC 1\.", L[i])
@@ -59,9 +61,9 @@ def hielos_al_final(txt: str) -> str:
         fin = i
         while titulo and not re.match(r"\d{6} UTC 1\.", L[fin]):
             fin += 1
-        bloque, j = L[i:fin + 1], fin + 1
+        bloque, j = L[i : fin + 1], fin + 1
         while j < len(L) and L[j].strip():
             j += 1
-        L[i:j] = L[fin + 1:j] + bloque
+        L[i:j] = L[fin + 1 : j] + bloque
         i = j
     return "\n".join(L)

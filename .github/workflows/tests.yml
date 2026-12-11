@@ -1,5 +1,9 @@
-# CI en GitHub: los tests en cada push y pull request. Si fallan, no se integra.
-# Mismos pasos que .gitlab-ci.yml (para cuando el repositorio pase a GitLab).
+# CI en GitHub, en cada push y pull request. Si falla, no se integra.
+# Mismos pasos que .gitlab-ci.yml (para cuando el repositorio pase a GitLab):
+#   1. estilo (ruff format y ruff check)   2. pruebas (pytest)
+#   3. imagen de Docker: se construye, arranca y responde el chequeo de salud
+#   (aparte) vulnerabilidades conocidas en las dependencias: informativo.
+# Publicar la imagen en un registro queda para cuando DIT defina cuál (docs/runbook.md).
 name: tests
 
 on:
@@ -13,10 +17,29 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"          # la misma que la imagen de Docker
+          python-version: "3.12"          # la misma que la imagen de Docker y pyproject.toml
           cache: pip
-      - run: pip install -r requirements.txt pytest
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: ruff format --check .
+      - run: ruff check .
       - run: pytest tests -q
+
+  imagen:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir la imagen
+        run: docker build --build-arg VERSION="${GITHUB_REF_NAME}" --build-arg APP_COMMIT="${GITHUB_SHA::7}" -t memareavi:ci .
+      - name: Prueba de humo (arranca y responde el chequeo de salud)
+        run: |
+          docker run -d --name humo -p 8501:8501 memareavi:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8501/_stcore/health; then echo; echo "Responde"; exit 0; fi
+            sleep 2
+          done
+          docker logs humo
+          exit 1
 
   # Vulnerabilidades conocidas en las dependencias. Informativo: avisa, no frena.
   dependencias:
