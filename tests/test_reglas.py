@@ -143,3 +143,58 @@ def test_aviso_con_zonas_y_coordenadas_juntas():
     txt = "Avisos:\nAviso de temporal: vientos muy fuertes del sector sur en Mar del Plata a partir del 11 a las 12"
     b, _ = interpretar.a_boletin(CAT, interpretar.interpretar_texto(CAT, txt), modelo.nuevo_boletin(CAT))
     assert (b["avisos"][0]["zonas"], b["avisos"][0]["coords"]) == (["mdp"], "")
+
+
+def _costa(linea):
+    """Interpreta un renglón de la parte costera y devuelve el renglón de Golfo San Jorge y las dudas."""
+    from core import modelo
+
+    datos = interpretar.interpretar_texto(CAT, "Pronósticos costeros\n" + linea)
+    b, dudas = interpretar.a_boletin(CAT, datos, modelo.nuevo_boletin(CAT))
+    renglon = next((x for x in render.generar(CAT, b, "es").splitlines() if "SAN JORGE" in x), "")
+    return renglon, [d["motivo"] for d in dudas]
+
+
+def test_comas_entre_las_partes():
+    """Borrador con comas entre las oraciones (pedido del 14/12/2026): la visibilidad no se pierde."""
+    esperado = "GOLFO DE SAN JORGE(45ºS - 48ºS): SE 4/3 BACK NE 3/4 PROB DE LLUVIAS LLOVIZNAS VIS REGULAR OCNL BUENA"
+    for linea in (
+        "GOLFO DE SAN JORGE(45ºS - 48ºS): MOD A LEVES SE CAMB ANTIHORARIO A LEVES A MOD NE PROB LLUVIAS Y "
+        "LLOVIZNAS VIS REG OCNL BUENA",
+        "GOLFO DE SAN JORGE(45ºS - 48ºS): MOD A LEVES SE, CAMB ANTIHORARIO A LEVES A MOD NE, PROB LLUVIAS Y "
+        "LLOVIZNAS, VIS REG, OCNL BUENA",
+    ):
+        assert _costa(linea) == (esperado, [])
+    renglon, dudas = _costa(
+        "Golfo San Jorge: moderados del SE, prob de lluvias, visibilidad buena, a regular, ocasionalmente mala"
+    )
+    assert renglon.endswith(": SE 4 PROB DE LLUVIAS VIS BUENA A REGULAR OCNL MALA") and dudas == []
+    # lo que viene después de la visibilidad, separado por coma, se interpreta aparte
+    assert _costa("Golfo San Jorge: moderados del SE, vis regular, prob de lluvias")[0].endswith(
+        ": SE 4 PROB DE LLUVIAS VIS REGULAR"
+    )
+    assert _costa("Golfo San Jorge: moderados del SE, visibilidad: buena, ocasionalmente regular")[0].endswith(
+        ": SE 4 VIS BUENA OCNL REGULAR"
+    )
+
+
+def test_signo_de_grados_en_la_zona():
+    """«GOLFO DE SAN JORGE(45ºS - 48ºS)» sin «:» no se tomaba (pedido del 14/12/2026): los º se ignoran."""
+    for cabecera in (
+        "GOLFO DE SAN JORGE(45ºS - 48ºS)",
+        "GOLFO DE SAN JORGE (45ºS-48ºS)",
+        "GOLFO DE SAN JORGE(45ºS - 48ºS) -",
+        "GOLFO DE SAN JORGE (45° S – 48° S):",
+        "GOLFO DE SAN JORGE (45ª S - 48ª S):",
+        "GOLFO SAN JORGE 45ºS - 48ºS:",
+    ):
+        assert _costa(f"{cabecera} MOD A LEVES SE VIS BUENA") == (
+            "GOLFO DE SAN JORGE(45ºS - 48ºS): SE 4/3 VIS BUENA",
+            [],
+        )
+    # en un aviso, las coordenadas con º también se toman
+    from core import modelo
+
+    txt = "Avisos:\nAviso de temporal: vientos muy fuertes del sector sur con ráfagas entre 45ºS-50ºS 40ºW-30ºW"
+    b, _ = interpretar.a_boletin(CAT, interpretar.interpretar_texto(CAT, txt), modelo.nuevo_boletin(CAT))
+    assert b["avisos"][0]["coords"] == "45S-50S 40W-30W"

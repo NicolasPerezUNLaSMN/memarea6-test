@@ -42,6 +42,13 @@ archivadas y los borradores reales.
 - Código formateado con ruff (sin cambios de comportamiento).
 
 ### Corregido
+- Intérprete: las comas entre las partes de un pronóstico ya no hacen perder la
+  visibilidad («visibilidad buena, a regular, ocasionalmente mala», «VIS REG, OCNL
+  BUENA»); lo que viene después de la visibilidad, separado por coma, se interpreta
+  aparte.
+- Intérprete: el signo de grados (º, °, ª) se ignora. Una zona con sus coordenadas
+  («GOLFO DE SAN JORGE(45ºS - 48ºS)», con o sin paréntesis) se reconoce aunque no
+  lleve «:» después.
 - `pronostico_navegante_mapa_nuevo.html` (va en el mismo iframe de la web que el
   mapa viejo): los enlaces al boletín completo y a las METAREAS abren en otra
   pestaña en vez de adentro del recuadro, y el mapa se achica para entrar en la

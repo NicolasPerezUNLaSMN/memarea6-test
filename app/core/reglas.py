@@ -376,6 +376,8 @@ def normalizar(texto: str) -> str:
     t = t.replace("\x00", "ñ").lower()
     t = re.sub(r"[*_♥❤✓✔“”\"·•…!¡¿?]", " ", t)
     t = re.sub(r"[–—]", "-", t)
+    # Signo de grados: «45ºS», «45° S», «45ª S» → «45S». Se deja «45º30» (grados y minutos).
+    t = re.sub(r"(?<=\d)\s*[º°ª˚](?!\s*\d)", "", t)
     t = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", t)  # centro-este → centro este
     t = re.sub(r"[ \t]+", " ", t)
     for rx, bien in PRE_ERRATAS:
@@ -635,12 +637,20 @@ def _alias(cat):
 
 
 def zona_al_inicio(linea, alias):
+    """Zona con que empieza el renglón. Se reconoce si después del nombre viene un separador (: . ; , o « - »),
+    sus coordenadas («(45S - 48S)», con o sin paréntesis, aunque no haya «:»), una etiqueta o nada más."""
     for nombre, zid in alias:
-        m = re.match(rf"^{re.escape(nombre)}\b(?:\s*\([^)]*\)|\s*\([\dswoy\s,º-]*$)?\s*([:.;,]+|$)?\s*", linea)
+        m = re.match(
+            rf"^{re.escape(nombre)}\b"
+            r"(?P<coord>\s*\([^)]*\)|\s*\([\dswoy\s,º-]*$|\s*\d{2}\s*s?\s*(?:-|a)\s*\d{2}\s*s\b)?"
+            r"\s*(?P<sep>[:.;,]+|-(?=\s)|$)?\s*",
+            linea,
+        )
         if not m:
             continue
         resto = linea[m.end() :]
-        if m.group(1) is not None or not resto or etiqueta(resto)[0] is not None:
+        coord = m.group("coord") and re.search(r"\d", m.group("coord"))
+        if m.group("sep") is not None or coord or not resto or etiqueta(resto)[0] is not None:
             return zid, resto
     return None, linea
 
@@ -893,7 +903,8 @@ def es_cambio(oracion):
 
 # ====================================================================== fenómenos y visibilidad
 def visibilidad(texto):
-    t = texto.strip()
+    # Comas o dos puntos entre las partes no cambian nada: «vis buena, a regular, ocasionalmente mala»
+    t = re.sub(r"\s*[,;:]\s*", " ", texto).strip(" .")
     if not VIS_FRASE.match(t):
         return None
     out = {"v1": "", "hasta": "", "ocnl": "", "ocnl_antes": False}
@@ -1079,6 +1090,14 @@ def pronostico_zona(cuerpo, dudas, donde):
         trozos = [x.strip() for x in o.split(",")]
         if len(trozos) > 1 and visibilidad(trozos[-1]) and not es_viento(o):
             sz["vis"], o = visibilidad(trozos[-1]), ", ".join(trozos[:-1])
+        if o.startswith("vis") and not visibilidad(o) and "," in o:
+            # «vis regular, prob de lluvias»: después de la visibilidad, separado por coma, viene otra cosa
+            trozos = o.split(",")
+            k = next((k for k in range(len(trozos) - 1, 0, -1) if visibilidad(",".join(trozos[:k]))), 0)
+            if k:
+                sz["vis"], o = visibilidad(",".join(trozos[:k])), ",".join(trozos[k:]).strip(" ,")
+                if not o:
+                    continue
         if visibilidad(o):
             sz["vis"] = visibilidad(o)
         elif o.startswith("vis"):
