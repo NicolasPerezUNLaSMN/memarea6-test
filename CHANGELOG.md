@@ -42,6 +42,12 @@ archivadas y los borradores reales.
 - Código formateado con ruff (sin cambios de comportamiento).
 
 ### Corregido
+- Numeración en el cambio de año: un aviso de diciembre que sigue en enero (actualizado,
+  copiado sin «ACTUALIZADO» o cesado) ya no hace que los avisos nuevos del año sigan desde
+  su número. Antes, el 1/1 a las 12 UTC el siguiente salía 521 en vez de 2.
+- Intérprete: se leen los números de aviso de una cifra («AVISO 7: CESE», «AVISO 1
+  ACTUALIZADO»), que antes quedaban como aviso nuevo sin número. Los ceros adelante se
+  sacan («AVISO 001» → 1).
 - Intérprete: las comas entre las partes de un pronóstico ya no hacen perder la
   visibilidad («visibilidad buena, a regular, ocasionalmente mala», «VIS REG, OCNL
   BUENA»); lo que viene después de la visibilidad, separado por coma, se interpreta

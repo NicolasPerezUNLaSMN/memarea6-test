@@ -80,7 +80,9 @@ def estado_previo(reg: dict, clave: str) -> tuple[dict, dict]:
         for serie in ("viento", "olas"):
             for e in reg["corridas"][k].get(serie, []):
                 n = int(e["numero"])
-                if int(k[:4]) == anio:
+                # Cuentan solo los números emitidos como nuevos en el año: un aviso del año anterior que
+                # sigue vigente (actualizado o cesado en enero) no corre la serie, que vuelve a 1.
+                if int(k[:4]) == anio and e["estado"] == "nuevo" and n not in vig[serie]:
                     ult[serie] = max(ult[serie], n)
                 if e["estado"] in ("cese", "fuera_area"):
                     vig[serie].pop(n, None)
@@ -114,6 +116,7 @@ def numerar(cat: dict, b: dict, reg: dict | None = None) -> dict:
         if str(a.get("numero", "")).strip().isdigit()
         and not a.get("numero_auto")
         and a.get("estado", "nuevo") == "nuevo"
+        and int(a["numero"]) not in vig["viento"]  # un vigente copiado como «AVISO 520:» no corre la serie
     ]
     siguiente = max([ult["viento"], *escritos])
     mencionados = set()

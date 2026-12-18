@@ -1193,9 +1193,9 @@ def avisos(lineas, alias_todos, dudas):
             "navtex": "navtex" in texto,
         }
         t = re.sub(r"\bnavtex\b", " ", texto)
-        m = re.search(r"aviso\s*(\d{2,4})", t) or re.match(r"^\s*(\d{3,4})\b", t)
+        m = re.search(r"aviso\s*(\d{1,4})", t) or re.match(r"^\s*(\d{3,4})\b", t)
         if m:
-            a["numero"] = m.group(1)
+            a["numero"] = str(int(m.group(1)))  # «AVISO 7», «AVISO 007» → 7
             cuerpo = t[m.end() :]
         else:
             cuerpo = re.sub(r"^.*?\b(?:nuevo aviso|aviso nuevo|nuevo)\s*:?", "", t)
@@ -1462,12 +1462,12 @@ def sinopsis(lineas, dudas, alias_todos=()):
 def marcar_navtex(sistemas, avisos_, lineas, dudas):
     """Sección NAVTEX al final del borrador: marca los avisos y sistemas que nombra."""
     for l in [p for renglon in lineas for p in separar_sistemas(renglon)]:
-        ma = re.search(r"aviso\s*(\d{2,4})|\b(aviso nuevo|nuevo aviso|nuevo)\b", l)
+        ma = re.search(r"aviso\s*(\d{1,4})|\b(aviso nuevo|nuevo aviso|nuevo)\b", l)
         if ma:
             elegidos = [
                 a
                 for a in avisos_
-                if (ma.group(1) and a["numero"] == ma.group(1))
+                if (ma.group(1) and a["numero"] == str(int(ma.group(1))))
                 or (ma.group(2) and (not a["numero"] or a["estado"] == "nuevo"))
             ]
             for a in elegidos[:1]:

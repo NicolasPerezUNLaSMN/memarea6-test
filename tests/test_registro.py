@@ -54,6 +54,47 @@ def test_reinicio_el_1_de_enero():
     assert [a["numero"] for a in b2["avisos"]] == ["521", "1"]  # el vigente conserva su número
 
 
+def test_vigentes_del_anio_anterior_no_corren_la_serie():
+    """Un aviso de diciembre que sigue en enero (actualizado, copiado sin «ACTUALIZADO» o cesado) no hace
+    que los nuevos del año sigan desde él: antes, el 01/01 12 UTC salía 521 en vez de 2 (pedido del 18/12/2026)."""
+    reg = {"arranque": {"anio": 2026, "viento": 519, "olas": 0, "vigentes_viento": []}, "corridas": {}}
+
+    def corrida(fecha, hora, avisos):
+        b = boletin(fecha, hora, avisos)
+        registro.numerar(CAT, b, reg)
+        registro.registrar(CAT, b, reg)
+        return [a["numero"] for a in b["avisos"]]
+
+    assert corrida("2026-12-31", "12", [aviso()]) == ["520"]
+    assert corrida("2027-01-01", "00", [aviso("520"), aviso()]) == ["520", "1"]  # copiado sin «ACTUALIZADO»
+    assert corrida("2027-01-01", "12", [aviso("520", "actualiza"), aviso("1", "actualiza"), aviso()]) == [
+        "520",
+        "1",
+        "2",
+    ]
+    assert corrida("2027-01-02", "00", [aviso("520", "cese"), aviso()]) == ["520", "3"]
+    assert corrida("2027-02-15", "12", [aviso()]) == ["4"]
+    # a mitad de año, un número vigente escrito sin «ACTUALIZADO» sigue igual que antes
+    assert corrida("2027-02-16", "00", [aviso("4"), aviso()]) == ["4", "5"]
+
+
+def test_numeros_de_aviso_de_una_cifra():
+    """«AVISO 7: CESE» no se leía (pedía 2 cifras) y quedaba como aviso nuevo sin número."""
+    from core import interpretar
+
+    g = "FUERTE GRADIENTE PROVOCA TEMPORAL DEL SECTOR S EN MAR DEL PLATA"
+    for linea, esperado in (
+        ("AVISO 7: CESE", ("7", "cese")),
+        (f"AVISO 1 ACTUALIZADO: {g}", ("1", "actualiza")),
+        (f"AVISO 001 ACTUALIZADO: {g}", ("1", "actualiza")),  # sin ceros adelante en el boletín
+        (f"AVISO 496 ACTUALIZADO: {g}", ("496", "actualiza")),
+    ):
+        a = interpretar.interpretar_texto(CAT, f"AVISOS:\n{linea}")["avisos"][0]
+        assert (a["numero"], a["estado"]) == esperado, linea
+    datos = interpretar.interpretar_texto(CAT, f"AVISOS:\nAVISO 3 ACTUALIZADO: {g}\nNAVTEX\nAVISO 3")
+    assert datos["avisos"][0]["navtex"]
+
+
 def test_olas_serie_propia_por_area():
     reg = {"arranque": {"anio": 2026, "viento": 300, "olas": 10, "vigentes_viento": []}, "corridas": {}}
     olas4 = (DIR / "olas_4.txt").read_text(encoding="utf-8")  # avisos en Drake y Centro Oeste
